@@ -1,0 +1,16 @@
+**
+!package*.json
+!tsconfig.json
+!src/
+!src/**
+!public/
+!public/**
+public/vendor/
+!migrations/
+!migrations/postgres/
+!migrations/postgres/**
+!scripts/
+!scripts/prepare-pdf-viewer.mjs
+!infra/
+!infra/aws/
+!infra/aws/rds-ca.pem

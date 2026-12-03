@@ -1,5 +1,5 @@
 import { choices, type Choice, type ExamForm, type TextItem } from '../corpus/catalog'
-import { maxOutputTokens, type OpenAIConfig } from './config'
+import type { AiConfig } from './config'
 import type { AiTurn, Usage } from './store'
 
 export const promptVersion = 1
@@ -27,14 +27,14 @@ export function buildInput(exam: ExamForm, item: TextItem, selected: Choice, his
   })
 }
 
-export function costMicros(config: OpenAIConfig, usage: Usage) {
+export function costMicros(config: AiConfig, usage: Usage) {
   return Math.ceil(usage.input * config.inputRate + usage.output * config.outputRate)
 }
 
-export function estimatedCost(config: OpenAIConfig, input: string) {
+export function estimatedCost(config: AiConfig, input: string) {
   // The byte count upper-bounds text tokenization. Allow for the message wrapper as well.
   const inputBound = new TextEncoder().encode(instructions + input).length + 512
-  return costMicros(config, { input: inputBound, output: maxOutputTokens })
+  return costMicros(config, { input: inputBound, output: config.maxOutputTokens })
 }
 
 function readUsage(value: { input_tokens?: number; output_tokens?: number } | undefined): Usage | null {
@@ -50,13 +50,14 @@ type ResponseEvent = {
 }
 
 export async function explain(
-  config: OpenAIConfig, input: string, signal: AbortSignal, onDelta?: (delta: string) => Promise<void>,
+  config: AiConfig, input: string, signal: AbortSignal, onDelta?: (delta: string) => Promise<void>,
 ): Promise<{ answer: string; usage: Usage | null; incomplete: boolean }> {
+  if (config.provider === 'ergo') return config.infer(instructions, input, config.maxOutputTokens, signal, onDelta)
   const response = await fetch('https://api.openai.com/v1/responses', {
     method: 'POST',
     redirect: 'manual',
     headers: { Authorization: `Bearer ${config.apiKey}`, 'Content-Type': 'application/json' },
-    body: JSON.stringify({ model: config.model, instructions, input, store: false, stream: true, max_output_tokens: maxOutputTokens }),
+    body: JSON.stringify({ model: config.model, instructions, input, store: false, stream: true, max_output_tokens: config.maxOutputTokens }),
     signal,
   })
   if (!response.ok || !response.body) {

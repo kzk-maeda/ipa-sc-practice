@@ -1,4 +1,5 @@
-import { responseTimeoutMs, type OpenAIConfig } from './config'
+import type { Database } from '../database'
+import type { AiConfig } from './config'
 import { costMicros, explain } from './responses'
 import { finishRequest, type AiTurn, type Thread } from './store'
 
@@ -17,13 +18,13 @@ export type AiReply = AiTurn & { incomplete?: boolean }
 
 export type AiPanel =
   | { mode: 'stub'; hint?: import('./stub').StubPrompt }
-  | { mode: 'openai'; turns: AiTurn[]; notice?: string }
+  | { mode: 'openai' | 'ergo'; turns: AiTurn[]; notice?: string }
 
 export async function completeQuestion(
-  db: D1Database, thread: Thread, id: string, question: string, input: string, reserve: number,
-  config: OpenAIConfig, requestSignal: AbortSignal, onDelta?: (delta: string) => Promise<void>,
+  db: Database, thread: Thread, id: string, question: string, input: string, reserve: number,
+  config: AiConfig, requestSignal: AbortSignal, onDelta?: (delta: string) => Promise<void>,
 ): Promise<{ reply: AiReply } | { problem: 'provider' | 'storage' }> {
-  const signal = AbortSignal.any([requestSignal, AbortSignal.timeout(responseTimeoutMs)])
+  const signal = AbortSignal.any([requestSignal, AbortSignal.timeout(config.responseTimeoutMs)])
   let result: Awaited<ReturnType<typeof explain>>
   try {
     result = await explain(config, input, signal, onDelta)

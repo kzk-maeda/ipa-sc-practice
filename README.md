@@ -41,6 +41,10 @@ OpenAI Responses APIには現在の問題・公式正答・選択した回答と
 
 検証・本番それぞれのD1、R2、AccessをTerraformで管理し、その出力からWorkerのWrangler設定を生成します。[Cloudflare構成管理の手順](infra/cloudflare/README.md)
 
+## AWSへのデプロイ
+
+AWS版はCognitoのメール登録とCloudflare Zero Trust Accessの許可リストを組み合わせます。演習履歴はAurora Serverless v2に保存し、「AIに聞く」はAmazon BedrockのErgoを使います。PRごとのAuroraブランチも設定できます。[AWSの初回デプロイと利用者登録](infra/aws/README.md)
+
 ## 検証
 
 ```sh

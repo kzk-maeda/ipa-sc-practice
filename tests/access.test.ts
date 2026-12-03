@@ -60,6 +60,11 @@ test('the cloud Worker checks Access before serving assets or selecting a learne
   }
 
   assert.equal(await (await request(asset, await token())).text(), 'styles')
+  const aws = { ...env, APP_ENV: 'aws' }
+  assert.equal((await request(asset, undefined, aws)).status, 403)
+  assert.equal((await request('https://direct.example.com/styles.css', await token(), aws)).status, 403)
+  assert.equal((await request(asset, await token({ aud: 'another-app' }), aws)).status, 403)
+  assert.equal((await request(asset, await token(), aws)).status, 200)
   const catalog = `${origin}/catalog`
   assert.equal((await request(catalog, await token())).status, 200)
   assert.equal((await request(catalog, await token({ sub: 'learner-two' }))).status, 200)

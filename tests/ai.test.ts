@@ -4,7 +4,7 @@ import { DatabaseSync, type SQLInputValue } from 'node:sqlite'
 import test from 'node:test'
 import { type AppEnv } from '../src/auth/access'
 import { pruneAi, reserveRequest } from '../src/ai/store'
-import { openAIConfig } from '../src/ai/config'
+import { aiConfig } from '../src/ai/config'
 import { app } from '../src/index'
 
 function database() {
@@ -154,7 +154,7 @@ test('reservations enforce one request at a time, a JST daily limit and a shared
   const { sqlite, db } = database()
   t.after(() => sqlite.close())
   const start = Date.parse('2026-11-30T14:57:00Z')
-  const config = openAIConfig({ ...settings, AI_DAILY_LIMIT: '1', AI_MONTHLY_BUDGET_USD: '0.01' })!
+  const config = aiConfig({ ...settings, AI_DAILY_LIMIT: '1', AI_MONTHLY_BUDGET_USD: '0.01' })!
   const reserve = (userId: string, now: number, micros = 6000) => reserveRequest(db, {
     userId, now, sessionId, position: 1, reserve: micros, id: crypto.randomUUID(), hash: 'test', promptVersion: 1,
   }, config)

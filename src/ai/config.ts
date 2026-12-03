@@ -1,8 +1,5 @@
 export const maxQuestionLength = 1500
-export const maxOutputTokens = 800
 export const historyLimit = 6
-export const responseTimeoutMs = 35_000
-export const leaseMs = responseTimeoutMs + 45_000
 
 export const presetQuestions = {
   reason: '公式正答が正しい理由を説明してください。',
@@ -10,7 +7,14 @@ export const presetQuestions = {
   alternatives: 'ほかの選択肢が適切でない理由をそれぞれ説明してください。',
 } as const
 
+export type InferenceResult = {
+  answer: string; usage: { input: number; output: number } | null; incomplete: boolean
+}
+export type ErgoInference = (instructions: string, input: string, limit: number, signal: AbortSignal,
+  onDelta?: (delta: string) => Promise<void>) => Promise<InferenceResult>
+
 export type AiBindings = {
+  ERGO_INFERENCE?: ErgoInference
   AI_MODE?: string
   OPENAI_API_KEY?: string
   OPENAI_MODEL?: string
@@ -20,8 +24,11 @@ export type AiBindings = {
   AI_OUTPUT_USD_PER_MILLION?: string
 }
 
-export type OpenAIConfig = {
-  apiKey: string
+type Provider = { provider: 'openai'; apiKey: string } | { provider: 'ergo'; infer: ErgoInference }
+
+export type AiConfig = Provider & {
+  responseTimeoutMs: number
+  maxOutputTokens: number
   model: string
   dailyLimit: number
   monthlyBudgetMicros: number
@@ -35,17 +42,35 @@ function positive(value: string | undefined, fallback: number) {
   return Number.isFinite(number) && number > 0 ? number : NaN
 }
 
-export function openAIConfig(env: AiBindings): OpenAIConfig | null {
-  if (env.AI_MODE !== 'openai' || !env.OPENAI_API_KEY?.trim()) return null
-  const model = env.OPENAI_MODEL?.trim() || 'gpt-4.1-mini'
-  const defaultPricing = model === 'gpt-4.1-mini'
-  const inputRate = positive(env.AI_INPUT_USD_PER_MILLION, defaultPricing ? 0.4 : NaN)
-  const outputRate = positive(env.AI_OUTPUT_USD_PER_MILLION, defaultPricing ? 1.6 : NaN)
+export function aiConfig(env: AiBindings): AiConfig | null {
+  let provider: Provider
+  let model: string
+  let inputPrice: number
+  let outputPrice: number
+  if (env.AI_MODE === 'ergo' && env.ERGO_INFERENCE) {
+    provider = { provider: 'ergo', infer: env.ERGO_INFERENCE }
+    model = 'us.amazon.ergo-1.0'
+    inputPrice = 1.1
+    outputPrice = 3.3
+  } else if (env.AI_MODE === 'openai' && env.OPENAI_API_KEY?.trim()) {
+    provider = { provider: 'openai', apiKey: env.OPENAI_API_KEY.trim() }
+    model = env.OPENAI_MODEL?.trim() || 'gpt-4.1-mini'
+    inputPrice = model === 'gpt-4.1-mini' ? 0.4 : NaN
+    outputPrice = model === 'gpt-4.1-mini' ? 1.6 : NaN
+  } else {
+    return null
+  }
+  const inputRate = positive(env.AI_INPUT_USD_PER_MILLION, inputPrice)
+  const outputRate = positive(env.AI_OUTPUT_USD_PER_MILLION, outputPrice)
   const dailyLimit = positive(env.AI_DAILY_LIMIT, 20)
   const monthlyBudgetMicros = Math.floor(positive(env.AI_MONTHLY_BUDGET_USD, 5) * 1_000_000)
   if (!Number.isFinite(inputRate) || !Number.isFinite(outputRate) || !Number.isSafeInteger(dailyLimit) ||
     !Number.isSafeInteger(monthlyBudgetMicros) || monthlyBudgetMicros < 1) return null
-  return { apiKey: env.OPENAI_API_KEY.trim(), model, inputRate, outputRate, dailyLimit, monthlyBudgetMicros }
+  return {
+    ...provider, model, inputRate, outputRate, dailyLimit, monthlyBudgetMicros,
+    maxOutputTokens: provider.provider === 'ergo' ? 8192 : 800,
+    responseTimeoutMs: provider.provider === 'ergo' ? 90_000 : 35_000,
+  }
 }
 
 export function questionText(input: Record<string, unknown>) {

@@ -17,7 +17,7 @@ app.use('*', async (c, next) => {
   if (c.env.APP_ENV === 'local') {
     c.set('userId', 'local-learner')
   } else {
-    const settings = c.env.APP_ENV === 'cloudflare' && accessSettings(c.env)
+    const settings = (c.env.APP_ENV === 'aws' || c.env.APP_ENV === 'cloudflare') && accessSettings(c.env)
     if (!settings) return pageError(c, 503, 'Cloudflare Accessの設定を確認してください。')
     const token = c.req.header('Cf-Access-Jwt-Assertion')
     if (!token || new URL(c.req.url).origin !== settings.origin) {
@@ -48,7 +48,7 @@ app.onError((error, c) => {
     return pageError(c, 403, 'アプリの画面から操作してください。')
   }
   console.error('Study request failed', error.name)
-  return pageError(c, 500, 'データを読み込めませんでした。D1の初期化を確認してください。')
+  return pageError(c, 500, 'データを読み込めませんでした。データベースの初期化を確認してください。')
 })
 
 export { app }
