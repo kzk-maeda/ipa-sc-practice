@@ -1,3 +1,8 @@
+locals {
+  # Also accept the name-only value from existing tfvars for this repository.
+  github_oidc_repository = var.github_repository == "kzk-maeda/ipa-sc-practice" ? "kzk-maeda@18380243/ipa-sc-practice@1465586136" : var.github_repository
+}
+
 resource "aws_iam_role" "pr" {
   count = var.github_oidc_provider_arn == null ? 0 : 1
   name  = "${var.name}-pr-branches"
@@ -5,7 +10,7 @@ resource "aws_iam_role" "pr" {
     Effect = "Allow", Principal = { Federated = var.github_oidc_provider_arn }, Action = "sts:AssumeRoleWithWebIdentity",
     Condition = { StringEquals = {
       "token.actions.githubusercontent.com:aud" = "sts.amazonaws.com",
-      "token.actions.githubusercontent.com:sub" = "repo:${var.github_repository}:environment:aurora-branches"
+      "token.actions.githubusercontent.com:sub" = "repo:${local.github_oidc_repository}:environment:aurora-branches"
     } }
   }] })
 }

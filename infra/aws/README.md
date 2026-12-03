@@ -61,7 +61,8 @@ Cloudflare TunnelはECS Fargateから外向きに接続します。タスクの�
 ## 利用者・モデル・更新の運用
 
 - アクセス許可の追加・削除は `allowed_emails` を変更してTerraformで適用します。直ちに利用を止める場合はCloudflare Zero Trustで対象者の既存セッションも失効させます。Cognitoの標準メール配信には日次送信枠があるため、多人数への登録メールはCognitoのSES設定で運用します。
-- 「AIに聞く」は採点後の本文付き問題で、タスクロールからBedrockの `us.amazon.ergo-1.0` を呼び出します。既定の予約枠は1人1日20回、環境全体で月5 USD相当です。これは推論の概算枠です。Fargate、IPv4、Auroraとブランチ、ストレージ、ログ等の料金は別に発生します。
+- 「AIに聞く」は採点後の本文付き問題で、タスクロールからBedrockの `us.amazon.ergo-1.0` を呼び出します。既定の予約枠は1人1日20回、環境全体で月5 USD相当です。予約時は入力のキャッシュ書き込みも見込み、応答後は通常の入出力とキャッシュの読み書きを各単価で精算します。これは推論の概算枠です。Fargate、IPv4、Auroraとブランチ、ストレージ、ログ等の料金は別に発生します。
+- AI履歴の期限切れデータは、稼働中のアプリが毎日3時（日本時間）にまとめて削除します。自動停止したAuroraへの接続は1回につき最大45秒待ち、接続確立時の一時エラーを再試行します。
 - 更新時は新しいイメージを登録し、まず `migration_image_digest` だけを新しいダイジェストにして適用します。稼働中のバージョンと互換性のある変更をマイグレーションし、成功後に `image_digest` を同じ値に更新して適用します。互換性のない変更は先に `serve = false` でタスクを停止し、停止完了後に実行します。
 - Ohio用のRDS CAバンドルはコンテナに同梱し、接続時にサーバー名と証明書を検証します。AWSのCA更新時はバンドルを更新し、イメージを再配備します。[RDSのCAバンドル](https://truststore.pki.rds.amazonaws.com/us-east-2/us-east-2-bundle.pem)
 
@@ -69,7 +70,7 @@ Cloudflare TunnelはECS Fargateから外向きに接続します。タスクの�
 
 Aurora Database Branchesのプレビューを使います。ブランチには作成時の親データが含まれるため、以下の自動化は検証データを持つステージング環境に設定します。各ブランチは独立した読み書き用エンドポイント、最大2 ACU、有効期間24時間です。[Auroraの対応リージョン・制限](https://docs.aws.amazon.com/AmazonRDS/latest/AuroraUserGuide/aurora-branching-limitations.html)
 
-1. AWSのGitHub Actions OIDCプロバイダーのARNを `github_oidc_provider_arn` に設定して適用します。`github_repository` は利用するリポジトリに合わせます。
+1. AWSのGitHub Actions OIDCプロバイダーのARNを `github_oidc_provider_arn` に設定します。このリポジトリのIAM信頼ポリシーはGitHubが発行する `repo:kzk-maeda@18380243/ipa-sc-practice@1465586136:environment:aurora-branches` と完全一致するトークンを許可します。他のリポジトリでは `gh api repos/OWNER/REPO/actions/oidc/customization/sub --jq .sub_claim_prefix` でプレフィックスを確認し、先頭の `repo:` を除いた値を `github_repository` に設定して適用します。
 2. GitHubに環境 `aurora-branches` を作成し、デプロイ可能なブランチを保護された `main` に限定します。リポジトリのActions変数 `AURORA_BRANCH_ROLE_ARN` と `AURORA_CLUSTER` にTerraform出力 `pr_role_arn`、`db_cluster` をそれぞれ設定し、`AURORA_BRANCHES_ENABLED=true` にします。
 3. ワークフローが `main` に入ると、同一リポジトリのPRを開いた時・更新時に `pr-<番号>` を作成または再利用し、クローズ時に削除します。期限切れのブランチは次の更新時に作り直します。AWS資格情報を使うジョブはベース側のコードだけを実行します。
 4. レビュー済みイメージを `migration_image_digest` に指定して適用後、例えば `bash scripts/aws/migrate.sh 123` でPR 123のブランチに対してマイグレーションを実行できます。引数なしの実行先は親DBです。ブランチの変更は親DBへ自動反映されません。

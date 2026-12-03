@@ -1,12 +1,12 @@
 import { readdir, readFile } from 'node:fs/promises'
 import pg from 'pg'
 import { GetSecretValueCommand, SecretsManagerClient } from '@aws-sdk/client-secrets-manager'
-import { connectionOptions, required } from './connection'
+import { connectAurora, connectionOptions, required } from './connection'
 
 const secret = await new SecretsManagerClient({}).send(new GetSecretValueCommand({ SecretId: required('DB_ADMIN_SECRET_ARN') }))
 const { username, password } = JSON.parse(secret.SecretString!)
-const client = new pg.Client({ ...connectionOptions(), user: username, password })
-await client.connect()
+const pool = new pg.Pool({ ...connectionOptions(), user: username, password, max: 1 })
+const client = await connectAurora(pool)
 try {
   await client.query('BEGIN')
   await client.query('SELECT pg_advisory_xact_lock(4131728)')
@@ -26,5 +26,6 @@ try {
   await client.query('GRANT USAGE ON ALL SEQUENCES IN SCHEMA public TO study_app')
   await client.query('COMMIT')
 } finally {
-  await client.end()
+  client.release(true)
+  await pool.end()
 }

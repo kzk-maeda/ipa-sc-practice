@@ -102,3 +102,17 @@ run "reserved_cognito_prefix" {
   }
   expect_failures = [var.name]
 }
+
+run "pr_role_trusts_only_the_repository_environment" {
+  command = plan
+  variables {
+    github_oidc_provider_arn = "arn:aws:iam::123456789012:oidc-provider/token.actions.githubusercontent.com"
+  }
+  assert {
+    condition = jsondecode(aws_iam_role.pr[0].assume_role_policy).Statement[0].Condition.StringEquals == {
+      "token.actions.githubusercontent.com:aud" = "sts.amazonaws.com"
+      "token.actions.githubusercontent.com:sub" = "repo:kzk-maeda@18380243/ipa-sc-practice@1465586136:environment:aurora-branches"
+    }
+    error_message = "The branch role must require the exact GitHub subject and STS audience."
+  }
+}

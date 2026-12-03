@@ -101,6 +101,7 @@ variable "github_oidc_provider_arn" {
   default     = null
 }
 variable "github_repository" {
-  type    = string
-  default = "kzk-maeda/ipa-sc-practice"
+  description = "Repository part of GitHub's OIDC sub_claim_prefix (after repo:), including immutable IDs when issued."
+  type        = string
+  default     = "kzk-maeda/ipa-sc-practice"
 }

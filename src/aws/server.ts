@@ -8,6 +8,7 @@ import type { AppEnv } from '../auth/access'
 import { PgDatabase } from './postgres'
 import { required, runtimePool } from './connection'
 import { ergoInference } from './ergo'
+import { scheduleDailyCleanup } from './retention'
 
 const root = resolve('public')
 const mime: Record<string, string> = {
@@ -39,10 +40,8 @@ const server = serve({ hostname: '127.0.0.1', port: 8080, fetch(request) {
   url.protocol = 'https:'
   return app.fetch(new Request(url, request), env)
 } })
-const cleanup = () => pruneAi(db, Date.now()).catch(() => console.error('AI retention cleanup failed'))
-void cleanup()
-const timer = setInterval(cleanup, 3600000)
+const stopCleanup = scheduleDailyCleanup(() => pruneAi(db, Date.now()))
 process.once('SIGTERM', () => {
-  clearInterval(timer)
+  stopCleanup()
   server.close(() => void pool.end())
 })

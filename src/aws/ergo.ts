@@ -23,7 +23,11 @@ export function ergoInference(client: BedrockRuntimeClient): ErgoInference {
       if (event.messageStop) stop = event.messageStop.stopReason
       const tokens = event.metadata?.usage
       if (tokens?.inputTokens != null && tokens.outputTokens != null) {
-        usage = { input: tokens.inputTokens, output: tokens.outputTokens }
+        const counts = {
+          input: tokens.inputTokens, output: tokens.outputTokens,
+          cacheReadInput: tokens.cacheReadInputTokens ?? 0, cacheWriteInput: tokens.cacheWriteInputTokens ?? 0,
+        }
+        usage = Object.values(counts).every(count => Number.isSafeInteger(count) && count >= 0) ? counts : null
       }
     }
     if (!answer.trim() || !stop || !['end_turn', 'stop_sequence', 'max_tokens'].includes(stop)) {

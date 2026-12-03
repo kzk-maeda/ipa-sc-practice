@@ -26,6 +26,13 @@ test('Ergo streams visible text, budgets reasoning tokens and records reported u
   assert.equal(result.answer, '解説')
   assert.equal(result.incomplete, false)
   assert.equal(costMicros(config, result.usage!), 637)
+  events[3] = { metadata: { usage: {
+    inputTokens: 100, outputTokens: 100, cacheReadInputTokens: 1000, cacheWriteInputTokens: 2000, totalTokens: 3200,
+  }, metrics: { latencyMs: 300 } } }
+  const cached = await explain(config, 'test', new AbortController().signal)
+  assert.equal(costMicros(config, cached.usage!), 3223)
+  const extraInput = 'a'.repeat(8000)
+  assert.equal(estimatedCost(config, extraInput) - estimatedCost(config, ''), 11000)
   events = [{ internalServerException: new InternalServerException({ message: 'unavailable', $metadata: {} }) }]
   await assert.rejects(explain(config, 'test', new AbortController().signal))
 })

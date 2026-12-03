@@ -1,4 +1,5 @@
 import pg from 'pg'
+import { connectAurora } from './connection'
 import type { Database, Statement } from '../database'
 
 // Counts, token costs and millisecond timestamps are read as numbers by both stores.
@@ -14,7 +15,14 @@ class PgStatement implements Statement {
   constructor(readonly db: PgDatabase, readonly sql: string, readonly values: Scalar[] = []) {}
   bind(...values: Scalar[]) { return new PgStatement(this.db, this.sql, values) }
   async first<T>() { return (await this.all<T>()).results[0] ?? null }
-  async all<T>() { return { results: (await this.db.pool.query(this.sql, this.values)).rows as T[] } }
+  async all<T>() {
+    const client = await connectAurora(this.db.pool)
+    try {
+      return { results: (await client.query(this.sql, this.values)).rows as T[] }
+    } finally {
+      client.release()
+    }
+  }
   async run() {
     const [result] = await this.db.execute([this])
     return { meta: { changes: result.rowCount ?? 0 } }
@@ -33,7 +41,7 @@ export class PgDatabase implements Database {
   async execute(statements: PgStatement[]) {
     // Quota checks and reservations must see a serial order, including across ECS tasks.
     for (let attempt = 1; ; attempt++) {
-      const conn = await this.pool.connect()
+      const conn = await connectAurora(this.pool)
       try {
         await conn.query('BEGIN ISOLATION LEVEL SERIALIZABLE')
         const results = []

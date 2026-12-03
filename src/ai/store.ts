@@ -1,12 +1,11 @@
 import type { Database } from '../database'
-import { historyLimit, type AiConfig } from './config'
+import { historyLimit, type AiConfig, type Usage } from './config'
 
 const contentLifetime = 30 * 86_400_000
 const usageLifetime = 90 * 86_400_000
 
 export type Thread = { userId: string; sessionId: string; position: number }
 export type AiTurn = { question: string; answer: string }
-export type Usage = { input: number; output: number }
 type Reservation = Thread & {
   id: string
   hash: string
@@ -69,12 +68,13 @@ export async function reserveRequest(db: Database, request: Reservation, config:
 export async function finishRequest(
   db: Database, userId: string, id: string, now: number, result: AiTurn | null, usage: Usage | null, micros: number,
 ) {
+  const inputTokens = usage ? usage.input + (usage.cacheReadInput ?? 0) + (usage.cacheWriteInput ?? 0) : null
   const { meta } = await db.prepare(`
     UPDATE ai_requests SET state = ?, finished_at = ?, question = ?, answer = ?,
       input_tokens = ?, output_tokens = ?, charged_micros = ?
     WHERE user_id = ? AND id = ? AND state = 'pending' AND lease_until > ?`)
     .bind(result ? 'complete' : 'failed', now, result?.question ?? null, result?.answer ?? null,
-      usage?.input ?? null, usage?.output ?? null, micros, userId, id, now).run()
+      inputTokens, usage?.output ?? null, micros, userId, id, now).run()
   return meta.changes === 1
 }
 
