@@ -1,10 +1,10 @@
-name                  = "ipa-sc-aws-staging"
+name                  = "ipa-sc-staging"
 region                = "us-east-2"
 engine_version        = "17.7" # Verify availability in your account before applying.
 cloudflare_account_id = "replace-with-your-account-id"
-cloudflare_zone_id    = "replace-with-your-zone-id"
+cloudflare_zone_name  = "kzk-maeda.com"
 access_team_name      = "replace-with-your-team"
-hostname              = "aws-study.example.com"
+hostname              = "ipa.kzk-maeda.com"
 allowed_emails        = ["learner@example.com"]
 # cloudflare/cloudflared:2026.11.0, linux/amd64
 cloudflared_image = "cloudflare/cloudflared@sha256:bf723075c9a1a35e785bdcac0e8420f504e8074cc65784ed03300b8219aafadc"

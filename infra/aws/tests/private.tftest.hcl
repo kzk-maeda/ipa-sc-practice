@@ -6,12 +6,14 @@ mock_provider "aws" {
     defaults = { account_id = "123456789012" }
   }
 }
-mock_provider "cloudflare" {}
+mock_provider "cloudflare" {
+  mock_data "cloudflare_zone" {
+    defaults = { id = "00000000000000000000000000000003" }
+  }
+}
 
 variables {
   cloudflare_account_id = "00000000000000000000000000000001"
-  cloudflare_zone_id    = "00000000000000000000000000000002"
-  hostname              = "aws-study.example.net"
   access_team_name      = "example-team"
   engine_version        = "17.7"
   allowed_emails        = ["learner@example.net"]
@@ -20,6 +22,14 @@ variables {
 }
 run "private_origin_and_signup" {
   command = plan
+  variables {
+    cloudflare_zone_id = "00000000000000000000000000000002"
+    hostname           = "aws-study.example.net"
+  }
+  assert {
+    condition     = length(data.cloudflare_zone.app) == 0 && cloudflare_dns_record.app.zone_id == var.cloudflare_zone_id && cloudflare_dns_record.app.name == var.hostname
+    error_message = "An explicit zone ID and hostname must continue to work without zone discovery."
+  }
   assert {
     condition = (
       length(aws_security_group.tasks.ingress) == 0 &&
@@ -45,4 +55,50 @@ run "private_origin_and_signup" {
     )
     error_message = "Signup must use email verification and admission must use the configured Access allowlist."
   }
+}
+
+run "bootstrap_ipa_domain" {
+  command = plan
+  variables {
+    image_digest = null
+  }
+  override_resource {
+    target          = cloudflare_zero_trust_tunnel_cloudflared.study
+    override_during = plan
+    values          = { id = "2cd6d620-f089-4f2b-8464-125497a67890" }
+  }
+  assert {
+    condition     = aws_cognito_user_pool_domain.login.domain == "ipa-sc-staging-123456789012"
+    error_message = "The default Cognito login domain must use the staging prefix and AWS account ID."
+  }
+  assert {
+    condition = (
+      data.cloudflare_zone.app[0].filter.name == "kzk-maeda.com" &&
+      data.cloudflare_zone.app[0].filter.account.id == var.cloudflare_account_id &&
+      cloudflare_dns_record.app.zone_id == "00000000000000000000000000000003" &&
+      cloudflare_dns_record.app.type == "CNAME" &&
+      cloudflare_dns_record.app.name == "ipa.kzk-maeda.com" &&
+      cloudflare_dns_record.app.content == "2cd6d620-f089-4f2b-8464-125497a67890.cfargotunnel.com" &&
+      cloudflare_dns_record.app.proxied
+    )
+    error_message = "Bootstrap must create the proxied ipa CNAME in the existing account's kzk-maeda.com zone."
+  }
+  assert {
+    condition = (
+      cloudflare_zero_trust_access_application.study.domain == cloudflare_dns_record.app.name &&
+      cloudflare_zero_trust_access_application.study.destinations[0].uri == cloudflare_dns_record.app.name &&
+      cloudflare_zero_trust_tunnel_cloudflared_config.study.config.ingress[0].hostname == cloudflare_dns_record.app.name &&
+      cloudflare_zero_trust_tunnel_cloudflared_config.study.config.ingress[0].origin_request.http_host_header == cloudflare_dns_record.app.name &&
+      output.app_url == "https://ipa.kzk-maeda.com" &&
+      length(aws_ecs_service.app) == 0
+    )
+    error_message = "Access and Tunnel must use the same app hostname before the service is started."
+  }
+}
+run "reserved_cognito_prefix" {
+  command = plan
+  variables {
+    name = "ipa-sc-aws-staging"
+  }
+  expect_failures = [var.name]
 }

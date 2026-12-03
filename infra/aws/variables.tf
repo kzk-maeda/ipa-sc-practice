@@ -8,10 +8,14 @@ variable "region" {
 }
 variable "name" {
   type    = string
-  default = "ipa-sc-aws-staging"
+  default = "ipa-sc-staging"
   validation {
     condition     = can(regex("^[a-z][a-z0-9-]{2,26}[a-z0-9]$", var.name))
     error_message = "Use a unique lowercase resource prefix of 4–28 characters."
+  }
+  validation {
+    condition     = !can(regex("aws|amazon|cognito", var.name))
+    error_message = "The Cognito login domain prefix cannot contain aws, amazon, or cognito."
   }
 }
 variable "engine_version" {
@@ -23,7 +27,16 @@ variable "engine_version" {
   }
 }
 variable "cloudflare_account_id" { type = string }
-variable "cloudflare_zone_id" { type = string }
+variable "cloudflare_zone_name" {
+  type        = string
+  default     = "kzk-maeda.com"
+  description = "Existing DNS zone to look up in the Cloudflare account when no zone ID is supplied."
+}
+variable "cloudflare_zone_id" {
+  type        = string
+  default     = null
+  description = "Optional explicit zone ID to use instead of looking up the zone by name."
+}
 variable "access_team_name" {
   type = string
   validation {
@@ -32,7 +45,8 @@ variable "access_team_name" {
   }
 }
 variable "hostname" {
-  type = string
+  type    = string
+  default = "ipa.kzk-maeda.com"
   validation {
     condition     = can(regex("^([a-z0-9][a-z0-9-]*\\.)+[a-z]{2,}$", var.hostname))
     error_message = "Supply one lowercase DNS hostname."

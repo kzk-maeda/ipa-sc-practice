@@ -18,7 +18,9 @@ Cloudflare TunnelはECS Fargateから外向きに接続します。タスクの�
    aws bedrock get-inference-profile --inference-profile-identifier us.amazon.ergo-1.0
    ```
 
-2. Cloudflare Zero TrustチームとDNSゾーンを用意します。既存Workerと別の未使用ホスト名を指定します。`CLOUDFLARE_API_TOKEN` に対象アカウントのAccess Apps and Policies、Access Organizations, Identity Providers, and Groups、Cloudflare Tunnelの編集権限と、対象ゾーンのDNS編集権限を持つトークンを設定します。AWSには対象環境を管理する認証情報を設定します。
+2. Cloudflareの既存ゾーン `kzk-maeda.com` を使います。初回の適用で、Terraformが `ipa.kzk-maeda.com` にAccessポリシーとTunnelのルートを設定し、`ipa` のCNAMEを作成します。宛先は `<Tunnel ID>.cfargotunnel.com`、プロキシは有効です。事前に同名のレコードやWorkerのカスタムドメインが使われていないことを確認します。この経路にはCloudFrontのAlternate domain name（alias）の設定は不要です。
+
+   `CLOUDFLARE_API_TOKEN` には対象アカウントのAccess Apps and Policies、Access Organizations, Identity Providers, and Groups、Cloudflare Tunnelの編集権限と、対象ゾーンのZone読み取り・DNS編集権限を付与します。TerraformはアカウントIDとゾーン名からゾーンIDを取得します。ゾーンIDを直接指定する場合は `cloudflare_zone_id` を設定できます。AWSには対象環境を管理する認証情報を設定します。
 3. 非公開・バージョニング有効のTerraform state用S3バケットを用意し、次の `YOUR_STATE_BUCKET` を実名に置き換えます。stateと保存済みplanにはCognitoクライアントシークレット、Tunnelトークン、許可メールが含まれます。stateは暗号化とロックを有効にして保存し、バケットへのアクセスは配備担当者に限定します。
 
    ```sh
@@ -29,7 +31,7 @@ Cloudflare TunnelはECS Fargateから外向きに接続します。タスクの�
    cp infra/aws/environment.tfvars.example infra/aws/terraform.tfvars
    ```
 
-4. `terraform.tfvars` のホスト名、チーム名、アカウント・ゾーンID、許可メール、エンジンバージョンを設定します。初回は `image_digest = null` と `serve = false` で適用し、ECR・Aurora・Cognito・Access・Tunnelを作成します。この時点からAWSの利用料金が発生します。
+4. `terraform.tfvars` にCloudflareのアカウントID、Zero Trustのチーム名、許可メール、利用可能なAuroraのエンジンバージョンを設定します。既定の `name = "ipa-sc-staging"` はCognitoのログイン用ドメインにも使います。初回は `image_digest = null` と `serve = false` で適用し、ECR・Aurora・Cognito・Access・Tunnel・DNSレコードを作成します。この時点からAWSの利用料金が発生します。
 
    ```sh
    terraform -chdir=infra/aws plan -out=bootstrap.tfplan

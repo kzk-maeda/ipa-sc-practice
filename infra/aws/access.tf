@@ -92,8 +92,15 @@ resource "cloudflare_zero_trust_tunnel_cloudflared_config" "study" {
     ]
   }
 }
+data "cloudflare_zone" "app" {
+  count = var.cloudflare_zone_id == null ? 1 : 0
+  filter = {
+    name    = var.cloudflare_zone_name
+    account = { id = var.cloudflare_account_id }
+  }
+}
 resource "cloudflare_dns_record" "app" {
-  zone_id    = var.cloudflare_zone_id
+  zone_id    = var.cloudflare_zone_id == null ? data.cloudflare_zone.app[0].id : var.cloudflare_zone_id
   type       = "CNAME"
   name       = var.hostname
   content    = "${cloudflare_zero_trust_tunnel_cloudflared.study.id}.cfargotunnel.com"
