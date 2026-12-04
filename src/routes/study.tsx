@@ -1,7 +1,8 @@
+import type { Database } from '../database'
 import { Hono, type Context } from 'hono'
 import { streamSSE } from 'hono/streaming'
 import { aiMessages, completeQuestion, type AiPanel, type AiProblem, type AiReply } from '../ai/ask'
-import { openAIConfig, questionText } from '../ai/config'
+import { aiConfig, questionText } from '../ai/config'
 import { buildInput, estimatedCost, promptVersion } from '../ai/responses'
 import { clearThread, hashQuestion, previousRequest, recentTurns, reserveRequest, type Thread } from '../ai/store'
 import type { AppEnv } from '../auth/access'
@@ -46,7 +47,7 @@ function readSubmission(data: Record<string, unknown>): Submission | null {
   return { choice: choice as Choice, confidence: confidence || null, clientAttemptId }
 }
 
-async function findSession(db: D1Database, user: string, id: string) {
+async function findSession(db: Database, user: string, id: string) {
   if (!uuid.test(id)) return null
   const session = await openSession(db, user, id)
   const exam = session && getExam(session.form_id, session.corpus_version)
@@ -110,11 +111,12 @@ study.get('/sessions/:id/items/:position', async c => {
   let ai: AiPanel | undefined
   if (answered && item.format === 'text') {
     if (c.env.AI_MODE === 'stub') ai = { mode: 'stub', hint: parsePrompt(c.req.query('hint')) }
-    if (openAIConfig(c.env)) {
+    const config = aiConfig(c.env)
+    if (config) {
       const thread = { userId: c.get('userId'), sessionId: id, position: item.number }
       const problem = c.req.query('ai_error')
       const notice = problem && Object.hasOwn(aiMessages, problem) ? aiMessages[problem as AiProblem] : undefined
-      ai = { mode: 'openai', turns: await recentTurns(c.env.DB, thread, Date.now()).catch(() => []), notice }
+      ai = { mode: config.provider, turns: await recentTurns(c.env.DB, thread, Date.now()).catch(() => []), notice }
     }
   }
   return c.html(<StudyPage {...{ exam, item, session, attempts, marked, ai }} showPdf={c.req.query('booklet') === '1'} />)
@@ -155,7 +157,7 @@ function aiError(c: Context<AppEnv>, url: string, problem: AiProblem, status: 40
 }
 
 function aiSuccess(c: Context<AppEnv>, url: string, reply: AiReply) {
-  return jsonRequested(c) ? c.json({ mode: 'openai', ...reply }) : c.redirect(`${url}#ai`, 303)
+  return jsonRequested(c) ? c.json({ mode: c.env.AI_MODE, ...reply }) : c.redirect(`${url}#ai`, 303)
 }
 
 function privateAiStream(c: Context<AppEnv>, callback: Parameters<typeof streamSSE>[1]) {
@@ -176,7 +178,7 @@ async function aiTarget(c: Context<AppEnv>, id: string, position: number) {
 }
 
 study.post('/sessions/:id/items/:position/ai', async c => {
-  if (c.env.AI_MODE !== 'stub' && c.env.AI_MODE !== 'openai') return c.notFound()
+  if (c.env.AI_MODE !== 'stub' && c.env.AI_MODE !== 'openai' && c.env.AI_MODE !== 'ergo') return c.notFound()
   const target = await aiTarget(c, c.req.param('id'), Number(c.req.param('position')))
   if (!target) return c.notFound()
   const { exam, item, url, thread, attempt } = target
@@ -189,7 +191,7 @@ study.post('/sessions/:id/items/:position/ai', async c => {
     return c.redirect(`${url}?hint=${prompt}#ai`, 303)
   }
 
-  const config = openAIConfig(c.env)
+  const config = aiConfig(c.env)
   if (!config) return aiError(c, url, 'config', 503)
   const question = questionText(data)
   const requestId = data.clientRequestId
@@ -241,7 +243,7 @@ study.post('/sessions/:id/items/:position/ai', async c => {
 })
 
 study.post('/sessions/:id/items/:position/ai/clear', async c => {
-  if (!openAIConfig(c.env)) return c.notFound()
+  if (!aiConfig(c.env)) return c.notFound()
   const target = await aiTarget(c, c.req.param('id'), Number(c.req.param('position')))
   if (!target) return c.notFound()
   if (!target.attempt) return pageError(c, 403, '回答を確定してから会話を削除できます。')

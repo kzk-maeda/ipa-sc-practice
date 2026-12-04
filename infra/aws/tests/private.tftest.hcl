@@ -1,0 +1,118 @@
+mock_provider "aws" {
+  mock_data "aws_availability_zones" {
+    defaults = { names = ["us-east-2a", "us-east-2b"] }
+  }
+  mock_data "aws_caller_identity" {
+    defaults = { account_id = "123456789012" }
+  }
+}
+mock_provider "cloudflare" {
+  mock_data "cloudflare_zone" {
+    defaults = { id = "00000000000000000000000000000003" }
+  }
+}
+
+variables {
+  cloudflare_account_id = "00000000000000000000000000000001"
+  access_team_name      = "example-team"
+  engine_version        = "17.7"
+  allowed_emails        = ["learner@example.net"]
+  cloudflared_image     = "cloudflare/cloudflared@sha256:bf723075c9a1a35e785bdcac0e8420f504e8074cc65784ed03300b8219aafadc"
+  image_digest          = "sha256:0000000000000000000000000000000000000000000000000000000000000001"
+}
+run "private_origin_and_signup" {
+  command = plan
+  variables {
+    cloudflare_zone_id = "00000000000000000000000000000002"
+    hostname           = "aws-study.example.net"
+  }
+  assert {
+    condition     = length(data.cloudflare_zone.app) == 0 && cloudflare_dns_record.app.zone_id == var.cloudflare_zone_id && cloudflare_dns_record.app.name == var.hostname
+    error_message = "An explicit zone ID and hostname must continue to work without zone discovery."
+  }
+  assert {
+    condition = (
+      length(aws_security_group.tasks.ingress) == 0 &&
+      !aws_rds_cluster_instance.writer.publicly_accessible &&
+      aws_rds_cluster_instance.writer.instance_class == "db.serverless" &&
+      aws_rds_cluster.study.iam_database_authentication_enabled &&
+      cloudflare_dns_record.app.proxied &&
+      cloudflare_zero_trust_tunnel_cloudflared_config.study.config.ingress[0].service == "http://127.0.0.1:8080" &&
+      cloudflare_zero_trust_tunnel_cloudflared_config.study.config.ingress[0].origin_request.access.required &&
+      cloudflare_zero_trust_tunnel_cloudflared_config.study.config.ingress[1].service == "http_status:404"
+    )
+    error_message = "The app and database must have private ingress."
+  }
+  assert {
+    condition = (
+      cloudflare_zero_trust_access_policy.learners.decision == "allow" &&
+      toset([for rule in cloudflare_zero_trust_access_policy.learners.include : rule.email.email]) == var.allowed_emails &&
+      length(cloudflare_zero_trust_access_application.study.allowed_idps) == 1 &&
+      length(cloudflare_zero_trust_access_policy.learners.require) == 1 &&
+      !aws_cognito_user_pool.learners.admin_create_user_config[0].allow_admin_create_user_only &&
+      contains(aws_cognito_user_pool.learners.auto_verified_attributes, "email") &&
+      aws_ecs_service.app[0].desired_count == 0
+    )
+    error_message = "Signup must use email verification and admission must use the configured Access allowlist."
+  }
+}
+
+run "bootstrap_ipa_domain" {
+  command = plan
+  variables {
+    image_digest = null
+  }
+  override_resource {
+    target          = cloudflare_zero_trust_tunnel_cloudflared.study
+    override_during = plan
+    values          = { id = "2cd6d620-f089-4f2b-8464-125497a67890" }
+  }
+  assert {
+    condition     = aws_cognito_user_pool_domain.login.domain == "ipa-sc-staging-123456789012"
+    error_message = "The default Cognito login domain must use the staging prefix and AWS account ID."
+  }
+  assert {
+    condition = (
+      data.cloudflare_zone.app[0].filter.name == "kzk-maeda.com" &&
+      data.cloudflare_zone.app[0].filter.account.id == var.cloudflare_account_id &&
+      cloudflare_dns_record.app.zone_id == "00000000000000000000000000000003" &&
+      cloudflare_dns_record.app.type == "CNAME" &&
+      cloudflare_dns_record.app.name == "ipa.kzk-maeda.com" &&
+      cloudflare_dns_record.app.content == "2cd6d620-f089-4f2b-8464-125497a67890.cfargotunnel.com" &&
+      cloudflare_dns_record.app.proxied
+    )
+    error_message = "Bootstrap must create the proxied ipa CNAME in the existing account's kzk-maeda.com zone."
+  }
+  assert {
+    condition = (
+      cloudflare_zero_trust_access_application.study.domain == cloudflare_dns_record.app.name &&
+      cloudflare_zero_trust_access_application.study.destinations[0].uri == cloudflare_dns_record.app.name &&
+      cloudflare_zero_trust_tunnel_cloudflared_config.study.config.ingress[0].hostname == cloudflare_dns_record.app.name &&
+      cloudflare_zero_trust_tunnel_cloudflared_config.study.config.ingress[0].origin_request.http_host_header == cloudflare_dns_record.app.name &&
+      output.app_url == "https://ipa.kzk-maeda.com" &&
+      length(aws_ecs_service.app) == 0
+    )
+    error_message = "Access and Tunnel must use the same app hostname before the service is started."
+  }
+}
+run "reserved_cognito_prefix" {
+  command = plan
+  variables {
+    name = "ipa-sc-aws-staging"
+  }
+  expect_failures = [var.name]
+}
+
+run "pr_role_trusts_only_the_repository_environment" {
+  command = plan
+  variables {
+    github_oidc_provider_arn = "arn:aws:iam::123456789012:oidc-provider/token.actions.githubusercontent.com"
+  }
+  assert {
+    condition = jsondecode(aws_iam_role.pr[0].assume_role_policy).Statement[0].Condition.StringEquals == {
+      "token.actions.githubusercontent.com:aud" = "sts.amazonaws.com"
+      "token.actions.githubusercontent.com:sub" = "repo:kzk-maeda@18380243/ipa-sc-practice@1465586136:environment:aurora-branches"
+    }
+    error_message = "The branch role must require the exact GitHub subject and STS audience."
+  }
+}

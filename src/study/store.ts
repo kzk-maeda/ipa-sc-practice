@@ -1,3 +1,4 @@
+import type { Database } from '../database'
 import { grade, subjects, type Choice, type Item, type Category, type ExamForm, type Subject } from '../corpus/catalog'
 import { progressRules } from './progress'
 
@@ -18,12 +19,12 @@ export type Attempt = {
 }
 export type Submission = { choice: Choice; confidence: Confidence | null; clientAttemptId: string }
 
-export function openSession(db: D1Database, user: string, id: string) {
+export function openSession(db: Database, user: string, id: string) {
   return db.prepare('SELECT id, form_id, corpus_version, initial_attempt_id FROM study_sessions WHERE user_id = ? AND id = ?')
     .bind(user, id).first<Session>()
 }
 
-export async function latestSessions(db: D1Database, user: string) {
+export async function latestSessions(db: Database, user: string) {
   const { results } = await db.prepare(`
     WITH ranked AS (
       SELECT id, form_id, corpus_version, initial_attempt_id, started_at, rowid AS sequence,
@@ -35,14 +36,14 @@ export async function latestSessions(db: D1Database, user: string) {
   return results
 }
 
-function sessionInsert(db: D1Database, user: string, id: string, exam: ExamForm, now: string, initialAttemptId: string | null) {
+function sessionInsert(db: Database, user: string, id: string, exam: ExamForm, now: string, initialAttemptId: string | null) {
   return db.prepare(`
     INSERT INTO study_sessions (id, user_id, form_id, corpus_version, started_at, initial_attempt_id)
     VALUES (?, ?, ?, ?, ?, ?) ON CONFLICT(id) DO NOTHING`)
     .bind(id, user, exam.id, exam.version, now, initialAttemptId)
 }
 
-function attemptInsert(db: D1Database, user: string, session: string, exam: ExamForm, item: Item, data: Submission, now: string, starting = false) {
+function attemptInsert(db: Database, user: string, session: string, exam: ExamForm, item: Item, data: Submission, now: string, starting = false) {
   return db.prepare(`
     INSERT INTO attempts (
       session_id, position, item_id, item_group, category, choice, confidence, correct, client_attempt_id, answered_at
@@ -55,7 +56,7 @@ function attemptInsert(db: D1Database, user: string, session: string, exam: Exam
       Number(grade(item, data.choice)), data.clientAttemptId, now, session, user, exam.id, exam.version, Number(starting), data.clientAttemptId)
 }
 
-async function matchingAttempt(db: D1Database, user: string, session: string, item: Item, data: Submission) {
+async function matchingAttempt(db: Database, user: string, session: string, item: Item, data: Submission) {
   const attempt = await db.prepare(`
     SELECT a.* FROM attempts a JOIN study_sessions s ON s.id = a.session_id
     WHERE s.user_id = ? AND s.id = ? AND a.position = ?`)
@@ -65,7 +66,7 @@ async function matchingAttempt(db: D1Database, user: string, session: string, it
   return null
 }
 
-export async function createSession(db: D1Database, user: string, id: string, exam: ExamForm, initial?: Submission) {
+export async function createSession(db: Database, user: string, id: string, exam: ExamForm, initial?: Submission) {
   const now = new Date().toISOString()
   const create = sessionInsert(db, user, id, exam, now, initial?.clientAttemptId ?? null)
   if (!initial) {
@@ -81,22 +82,22 @@ export async function createSession(db: D1Database, user: string, id: string, ex
   return matchingAttempt(db, user, id, item, initial)
 }
 
-export async function saveAttempt(db: D1Database, user: string, session: string, exam: ExamForm, item: Item, data: Submission) {
+export async function saveAttempt(db: Database, user: string, session: string, exam: ExamForm, item: Item, data: Submission) {
   await attemptInsert(db, user, session, exam, item, data, new Date().toISOString()).run()
   return matchingAttempt(db, user, session, item, data)
 }
 
-export async function sessionAttempts(db: D1Database, user: string, session: string) {
+export async function sessionAttempts(db: Database, user: string, session: string) {
   const { results } = await db.prepare(`
     SELECT a.* FROM attempts a JOIN study_sessions s ON s.id = a.session_id
     WHERE s.user_id = ? AND s.id = ? ORDER BY a.position`).bind(user, session).all<Attempt>()
   return results
 }
 
-export async function progressData(db: D1Database, user: string, subject: Subject) {
+export async function progressData(db: Database, user: string, subject: Subject) {
   const cutoff = new Date(Date.now() - progressRules.days * 86_400_000).toISOString()
-  const subjectPattern = `${subjects[subject].slug}:*`
-  const attempts = 'FROM attempts a JOIN study_sessions s ON s.id = a.session_id WHERE s.user_id = ? AND s.form_id GLOB ?'
+  const subjectPattern = `${subjects[subject].slug}:%`
+  const attempts = 'FROM attempts a JOIN study_sessions s ON s.id = a.session_id WHERE s.user_id = ? AND s.form_id LIKE ?'
   const [evidence, history, totals, marks] = await db.batch([
     db.prepare(`
       WITH latest AS (
@@ -111,7 +112,7 @@ export async function progressData(db: D1Database, user: string, subject: Subjec
     db.prepare(`SELECT a.* ${attempts} ORDER BY a.answered_at DESC, a.rowid DESC LIMIT 30`).bind(user, subjectPattern),
     db.prepare(`SELECT COUNT(*) AS answered, COALESCE(SUM(a.correct), 0) AS correct ${attempts} AND a.answered_at >= ?`)
       .bind(user, subjectPattern, cutoff),
-    db.prepare('SELECT item_group FROM review_marks WHERE user_id = ? AND item_group GLOB ?').bind(user, subjectPattern),
+    db.prepare('SELECT item_group FROM review_marks WHERE user_id = ? AND item_group LIKE ?').bind(user, subjectPattern),
   ])
   return {
     evidence: evidence.results as Attempt[],
@@ -121,12 +122,12 @@ export async function progressData(db: D1Database, user: string, subject: Subjec
   }
 }
 
-export async function isMarked(db: D1Database, user: string, group: string) {
+export async function isMarked(db: Database, user: string, group: string) {
   return Boolean(await db.prepare('SELECT 1 FROM review_marks WHERE user_id = ? AND item_group = ?').bind(user, group).first())
 }
 
-export async function setMark(db: D1Database, user: string, group: string, marked: boolean) {
-  const sql = marked ? 'INSERT OR IGNORE INTO review_marks (user_id, item_group) VALUES (?, ?)' :
+export async function setMark(db: Database, user: string, group: string, marked: boolean) {
+  const sql = marked ? 'INSERT INTO review_marks (user_id, item_group) VALUES (?, ?) ON CONFLICT DO NOTHING' :
     'DELETE FROM review_marks WHERE user_id = ? AND item_group = ?'
   await db.prepare(sql).bind(user, group).run()
 }

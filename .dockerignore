@@ -1,0 +1,10 @@
+**
+!package.json
+!package-lock.json
+!tsconfig.json
+!src/**
+!public/**
+public/vendor/
+!migrations/postgres/*.sql
+!scripts/prepare-pdf-viewer.mjs
+!infra/aws/rds-ca.pem

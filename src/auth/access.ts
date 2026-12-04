@@ -1,9 +1,10 @@
+import type { Database } from '../database'
 import { createRemoteJWKSet, jwtVerify } from 'jose'
 import type { AiBindings } from '../ai/config'
 
 export type AppEnv = {
   Bindings: AiBindings & {
-    DB: D1Database
+    DB: Database
     ASSETS: Pick<Fetcher, 'fetch'>
     APP_ENV?: string
     LOCAL_BOOKLET_PORT?: string
