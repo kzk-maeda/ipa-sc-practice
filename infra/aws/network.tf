@@ -61,6 +61,27 @@ resource "aws_db_subnet_group" "db" {
   name       = var.name
   subnet_ids = aws_subnet.db[*].id
 }
+resource "aws_rds_cluster_parameter_group" "s3_tables" {
+  count       = var.enable_s3_tables_replication ? 1 : 0
+  name_prefix = "${var.name}-s3-tables-"
+  family      = "aurora-postgresql17"
+  description = "Aurora PostgreSQL source settings for S3 Tables"
+
+  dynamic "parameter" {
+    for_each = {
+      "rds.logical_replication"             = "1"
+      "aurora.enhanced_logical_replication" = "1"
+      "aurora.logical_replication_backup"   = "0"
+      "aurora.logical_replication_globaldb" = "0"
+    }
+    content {
+      name         = parameter.key
+      value        = parameter.value
+      apply_method = "pending-reboot"
+    }
+  }
+  lifecycle { create_before_destroy = true }
+}
 resource "aws_rds_cluster" "study" {
   cluster_identifier                  = var.name
   engine                              = "aurora-postgresql"
@@ -71,13 +92,14 @@ resource "aws_rds_cluster" "study" {
   iam_database_authentication_enabled = true
   storage_encrypted                   = true
   db_subnet_group_name                = aws_db_subnet_group.db.name
+  db_cluster_parameter_group_name     = var.enable_s3_tables_replication ? aws_rds_cluster_parameter_group.s3_tables[0].name : "default.aurora-postgresql17"
   vpc_security_group_ids              = [aws_security_group.db.id]
   backup_retention_period             = 7
   deletion_protection                 = true
   final_snapshot_identifier           = "${var.name}-final"
   serverlessv2_scaling_configuration {
     min_capacity             = 0
-    max_capacity             = 4
+    max_capacity             = 1
     seconds_until_auto_pause = 900
   }
 }

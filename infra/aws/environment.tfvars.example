@@ -16,3 +16,10 @@ serve             = false
 # To manage expiring staging database branches from GitHub Actions:
 # github_oidc_provider_arn = "arn:aws:iam::123456789012:oidc-provider/token.actions.githubusercontent.com"
 # github_repository        = "kzk-maeda@18380243/ipa-sc-practice@1465586136"
+
+# After migration, enable on-demand wake/idle stop. Build the controller ZIP first.
+# on_demand = true
+
+# S3 Tables source settings. Enabling disables writer auto-pause.
+# Reboot the writer after applying and verify the parameters from PostgreSQL.
+# enable_s3_tables_replication = true

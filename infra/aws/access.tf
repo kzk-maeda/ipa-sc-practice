@@ -17,6 +17,7 @@ resource "aws_cognito_user_pool_domain" "login" {
   domain       = "${var.name}-${local.account}"
   user_pool_id = aws_cognito_user_pool.learners.id
 }
+# Cloudflare Access requests profile in the Cognito authorization redirect.
 resource "aws_cognito_user_pool_client" "access" {
   name                                 = "cloudflare-access"
   user_pool_id                         = aws_cognito_user_pool.learners.id
@@ -24,7 +25,7 @@ resource "aws_cognito_user_pool_client" "access" {
   supported_identity_providers         = ["COGNITO"]
   allowed_oauth_flows_user_pool_client = true
   allowed_oauth_flows                  = ["code"]
-  allowed_oauth_scopes                 = ["openid", "email"]
+  allowed_oauth_scopes                 = ["openid", "email", "profile"]
   callback_urls                        = ["${local.issuer}/cdn-cgi/access/callback"]
   read_attributes                      = ["email", "email_verified"]
   write_attributes                     = ["email"]
@@ -43,7 +44,7 @@ resource "cloudflare_zero_trust_access_identity_provider" "cognito" {
     auth_url         = "${local.cognito_login}/oauth2/authorize"
     token_url        = "${local.cognito_login}/oauth2/token"
     certs_url        = "https://${aws_cognito_user_pool.learners.endpoint}/.well-known/jwks.json"
-    scopes           = ["openid", "email"]
+    scopes           = ["openid", "email", "profile"]
     pkce_enabled     = true
     email_claim_name = "email"
   }

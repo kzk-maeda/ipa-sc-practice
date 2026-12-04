@@ -58,6 +58,23 @@ Cloudflare TunnelはECS Fargateから外向きに接続します。タスクの�
 
 7. 成功したら `serve = true` で再度適用します。`terraform -chdir=infra/aws output -raw app_url` のURLを開き、Cognitoの「Sign up」で登録、メールの確認、ログインの順に進みます。許可メールで問題の採点と「AIに聞く」を試し、別のブラウザセッションで許可リスト外の確認済みアカウントがAccessに拒否されることを確認します。AWS側の実行ログはCloudWatch Logsの `/ecs/<name>` にあります。
 
+## アクセス時だけ Fargate を起動する
+
+DB 初期化後、`serve = true` と `on_demand = true` を指定すると、許可された利用者がいつもの URL を開いたときに ECS タスクが起動します。待機画面は8秒おきに同じ URL を開き直します。回答 POST は自動再送しません。演習画面を表示している間は4分おきに利用を記録し、最後の利用から60分経過した後、次の5分間隔のチェックで停止します。JavaScript を無効にした場合はページ遷移や回答が利用記録になります。
+
+1. Cloudflare の配備用トークンに、このアカウントの Workers Scripts 編集と対象ゾーンの Workers Routes 編集を追加します。
+2. リポジトリ直下で以下を実行します。`zip` が必要です。Lambda の ZIP は各 checkout・ソース更新後に生成してください。
+
+   ```sh
+   npm ci
+   bash scripts/aws/build-controller.sh
+   ```
+
+3. この版のアプリイメージを ECR に登録し、`image_digest` を設定します。起動時にも期限切れの AI 履歴を整理するためです。既存環境は `serve = true` のまま `on_demand = true` を追加し、`terraform -chdir=infra/aws plan` で差分を確認して適用します。初回デプロイでは従来どおり DB マイグレーション完了後に有効化します。
+4. ログインして演習・採点を確認します。タブを閉じて約65分後に ECS の希望数・実行数が0になり、同じ URL への再アクセスで1に戻ることを確認します。常時起動に戻すには `on_demand = false`、起動受付ごと停止するには `serve = false` を適用します。
+
+Worker が利用通知を送ると、Lambda は Access JWT の署名、発行元、有効期限、アプリの audience を検証します。認証済みの通知と EventBridge の停止判定を SQS FIFO の同じグループで処理し、ECS サービスのタグに最終利用時刻を保存します。DB と Tunnel は従来どおり非公開です。停止中も定期チェックやストレージの費用が発生します。
+
 ## 利用者・モデル・更新の運用
 
 - アクセス許可の追加・削除は `allowed_emails` を変更してTerraformで適用します。直ちに利用を止める場合はCloudflare Zero Trustで対象者の既存セッションも失効させます。Cognitoの標準メール配信には日次送信枠があるため、多人数への登録メールはCognitoのSES設定で運用します。
@@ -78,10 +95,11 @@ Aurora Database Branchesのプレビューを使います。ブランチには�
 ## クラウドリソースを作らずに検証
 
 ```sh
+npm ci
+bash scripts/aws/build-controller.sh
 terraform -chdir=infra/aws init -backend=false
 terraform -chdir=infra/aws validate
 terraform -chdir=infra/aws test
-npm ci
 npm run check
 npm run build:aws
 PG_TEST_URL=postgres://USER:PASSWORD@localhost:5432/TEST_DB npm test

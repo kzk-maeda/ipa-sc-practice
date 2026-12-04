@@ -27,6 +27,11 @@ variable "engine_version" {
   }
 }
 variable "cloudflare_account_id" { type = string }
+variable "enable_s3_tables_replication" {
+  description = "Enable the Aurora PostgreSQL 17 source parameters required for S3 Tables. The writer cannot auto-pause while logical replication is enabled."
+  type        = bool
+  default     = false
+}
 variable "cloudflare_zone_name" {
   type        = string
   default     = "kzk-maeda.com"
@@ -104,4 +109,10 @@ variable "github_repository" {
   description = "Repository part of GitHub's OIDC sub_claim_prefix (after repo:), including immutable IDs when issued."
   type        = string
   default     = "kzk-maeda/ipa-sc-practice"
+}
+
+variable "on_demand" {
+  description = "Wake the serving ECS service on authenticated access and stop it after an idle hour."
+  type        = bool
+  default     = false
 }

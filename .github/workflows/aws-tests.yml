@@ -25,6 +25,7 @@ jobs:
       - run: npm test
         env:
           PG_TEST_URL: postgres://postgres:localtest@127.0.0.1:5432/postgres
+      - run: bash scripts/aws/build-controller.sh
       - run: npm run build:aws
       - run: python -m pip install 'boto3==1.44.18'
       - run: python tests/test_aurora_branches.py
