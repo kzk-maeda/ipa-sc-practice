@@ -143,3 +143,20 @@ run "on_demand_scaling" {
     error_message = "Authenticated on-demand serving starts at zero and serializes changes to one service."
   }
 }
+
+run "s3_tables_source" {
+  command = plan
+  variables {
+    enable_s3_tables_replication = true
+  }
+  assert {
+    condition = (
+      aws_rds_cluster_parameter_group.s3_tables[0].family == "aurora-postgresql17" &&
+      { for p in aws_rds_cluster_parameter_group.s3_tables[0].parameter : p.name => p.value if p.apply_method == "pending-reboot" } == {
+        "rds.logical_replication"           = "1", "aurora.enhanced_logical_replication" = "1",
+        "aurora.logical_replication_backup" = "0", "aurora.logical_replication_globaldb" = "0"
+      }
+    )
+    error_message = "S3 Tables requires four static Aurora PostgreSQL source settings."
+  }
+}

@@ -19,3 +19,7 @@ serve             = false
 
 # After migration, enable on-demand wake/idle stop. Build the controller ZIP first.
 # on_demand = true
+
+# S3 Tables source settings. Enabling disables writer auto-pause.
+# Reboot the writer after applying and verify the parameters from PostgreSQL.
+# enable_s3_tables_replication = true
