@@ -40,6 +40,10 @@ const server = serve({ hostname: '127.0.0.1', port: 8080, fetch(request) {
   url.protocol = 'https:'
   return app.fetch(new Request(url, request), env)
 } })
+// Catch up if the service was asleep during its scheduled retention cleanup.
+if (process.env.PRUNE_ON_START === 'true') {
+  void pruneAi(db, Date.now()).catch(() => console.error('AI retention cleanup failed'))
+}
 const stopCleanup = scheduleDailyCleanup(() => pruneAi(db, Date.now()))
 process.once('SIGTERM', () => {
   stopCleanup()

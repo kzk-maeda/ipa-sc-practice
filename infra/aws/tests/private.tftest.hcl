@@ -19,6 +19,7 @@ variables {
   allowed_emails        = ["learner@example.net"]
   cloudflared_image     = "cloudflare/cloudflared@sha256:bf723075c9a1a35e785bdcac0e8420f504e8074cc65784ed03300b8219aafadc"
   image_digest          = "sha256:0000000000000000000000000000000000000000000000000000000000000001"
+  serve                 = false
 }
 run "private_origin_and_signup" {
   command = plan
@@ -54,6 +55,13 @@ run "private_origin_and_signup" {
       aws_ecs_service.app[0].desired_count == 0
     )
     error_message = "Signup must use email verification and admission must use the configured Access allowlist."
+  }
+  assert {
+    condition = (
+      toset(cloudflare_zero_trust_access_identity_provider.cognito.config.scopes) == toset(["openid", "email", "profile"]) &&
+      toset(cloudflare_zero_trust_access_identity_provider.cognito.config.scopes) == toset(aws_cognito_user_pool_client.access.allowed_oauth_scopes)
+    )
+    error_message = "Cognito must accept the scopes requested by Cloudflare Access."
   }
 }
 
@@ -114,5 +122,24 @@ run "pr_role_trusts_only_the_repository_environment" {
       "token.actions.githubusercontent.com:sub" = "repo:kzk-maeda@18380243/ipa-sc-practice@1465586136:environment:aurora-branches"
     }
     error_message = "The branch role must require the exact GitHub subject and STS audience."
+  }
+}
+
+run "on_demand_scaling" {
+  command = plan
+  variables {
+    serve     = true
+    on_demand = true
+  }
+  assert {
+    condition = (
+      aws_ecs_service.app[0].desired_count == 0 &&
+      aws_appautoscaling_target.study[0].min_capacity == 0 &&
+      aws_appautoscaling_target.study[0].max_capacity == 1 &&
+      cloudflare_workers_route.wake[0].pattern == "${var.hostname}/*" &&
+      aws_sqs_queue.activity[0].fifo_queue &&
+      aws_lambda_event_source_mapping.activity[0].batch_size == 1
+    )
+    error_message = "Authenticated on-demand serving starts at zero and serializes changes to one service."
   }
 }

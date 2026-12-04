@@ -107,7 +107,7 @@ resource "aws_ecs_task_definition" "app" {
       name = "study", image = local.image, essential = true, logConfiguration = local.logs
       environment = [for k, v in merge(local.db_env, {
         APP_HOSTNAME = var.hostname, CF_ACCESS_ISSUER = local.issuer, CF_ACCESS_AUD = cloudflare_zero_trust_access_application.study.aud
-      }) : { name = k, value = v }]
+      }, var.on_demand ? { PRUNE_ON_START = "true" } : {}) : { name = k, value = v }]
     },
     {
       name    = "cloudflared", image = var.cloudflared_image, essential = true, logConfiguration = local.logs
@@ -121,12 +121,17 @@ resource "aws_ecs_service" "app" {
   name            = var.name
   cluster         = aws_ecs_cluster.app.id
   task_definition = aws_ecs_task_definition.app[0].arn
-  desired_count   = var.serve ? 1 : 0
+  desired_count   = var.serve && !var.on_demand ? 1 : 0
   launch_type     = "FARGATE"
   network_configuration {
     subnets          = aws_subnet.tasks[*].id
     security_groups  = [aws_security_group.tasks.id]
     assign_public_ip = true
+  }
+  # Runtime activity owns these two values. Scaling bounds enforce manual
+  # stop and always-on mode when serve or on_demand changes.
+  lifecycle {
+    ignore_changes = [desired_count, tags["StudyLastActivity"]]
   }
   depends_on = [aws_secretsmanager_secret_version.tunnel, aws_iam_role_policy.tunnel, aws_rds_cluster_instance.writer, cloudflare_dns_record.app]
 }

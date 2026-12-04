@@ -105,3 +105,9 @@ variable "github_repository" {
   type        = string
   default     = "kzk-maeda/ipa-sc-practice"
 }
+
+variable "on_demand" {
+  description = "Wake the serving ECS service on authenticated access and stop it after an idle hour."
+  type        = bool
+  default     = false
+}
