@@ -1,8 +1,9 @@
 import { Hono } from 'hono'
 import type { AppEnv } from '../auth/access'
 import { getExam } from '../corpus/catalog'
+import { afternoonDocument } from '../corpus/afternoon'
 
-const maxSize = 4_000_000
+const maxSize = 8_000_000
 const booklets = new Hono<AppEnv>()
 
 async function readPdf(response: Response) {
@@ -34,17 +35,18 @@ async function readPdf(response: Response) {
 }
 
 booklets.get('/booklets/:form/:version', async c => {
-  const exam = getExam(c.req.param('form'), c.req.param('version'))
-  if (!exam) return c.notFound()
+  const { form, version } = c.req.param()
+  const document = getExam(form, version)?.questions ?? afternoonDocument(form, version)
+  if (!document) return c.notFound()
   const localPort = c.env.APP_ENV === 'local' ? Number(c.env.LOCAL_BOOKLET_PORT) : 0
-  const url = localPort > 0 ? `http://127.0.0.1:${localPort}/booklets/${exam.id}/${exam.version}` : exam.questions.url
+  const url = localPort > 0 ? `http://127.0.0.1:${localPort}/booklets/${form}/${version}` : document.url
   try {
     const response = await fetch(url, { redirect: 'manual', signal: AbortSignal.timeout(15_000) })
     const pdf = await readPdf(response)
     if (pdf) {
       const digest = await crypto.subtle.digest('SHA-256', pdf)
       const sha256 = [...new Uint8Array(digest)].map(byte => byte.toString(16).padStart(2, '0')).join('')
-      if (sha256 === exam.questions.sha256) {
+      if (sha256 === document.sha256) {
         c.header('Content-Type', 'application/pdf')
         c.header('Content-Disposition', 'inline')
         c.header('Content-Security-Policy', "frame-ancestors 'self'")
@@ -53,7 +55,7 @@ booklets.get('/booklets/:form/:version', async c => {
       }
     }
   } catch (error) {
-    console.warn('Official booklet fetch failed', exam.id, error instanceof Error ? error.name : '')
+    console.warn('Official booklet fetch failed', form, error instanceof Error ? error.name : '')
   }
   return c.text('問題冊子を取得できませんでした。IPAの原本を開いてください。', 502)
 })

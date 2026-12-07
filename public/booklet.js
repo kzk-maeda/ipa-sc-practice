@@ -4,6 +4,7 @@ GlobalWorkerOptions.workerSrc = '/vendor/pdfjs/pdf.worker.min.mjs'
 
 const preview = document.querySelector('[data-booklet]')
 if (preview) {
+  const title = preview.getAttribute('aria-label')
   const canvas = preview.querySelector('canvas')
   const message = preview.querySelector('[role=status]')
   const controls = preview.querySelector('[data-pdf-controls]')
@@ -15,7 +16,7 @@ if (preview) {
 
   async function render() {
     previous.disabled = next.disabled = true
-    message.textContent = '問題冊子を読み込み中…'
+    message.textContent = `${title}を読み込み中…`
     try {
       const source = await pdf.getPage(page)
       const viewport = source.getViewport({ scale: 2.3 })
@@ -23,7 +24,7 @@ if (preview) {
       canvas.height = viewport.height
       await source.render({ canvas, viewport }).promise
       canvas.hidden = false
-      canvas.setAttribute('aria-label', `公式問題冊子 PDFの${page}ページ目`)
+      canvas.setAttribute('aria-label', `${title} PDFの${page}ページ目`)
       pageLabel.textContent = `${page} / ${pdf.numPages}ページ`
       message.textContent = ''
       previous.disabled = page <= 1
@@ -36,7 +37,7 @@ if (preview) {
   previous.addEventListener('click', () => { page--; void render() })
   next.addEventListener('click', () => { page++; void render() })
   try {
-    pdf = await getDocument({ url: preview.dataset.booklet, isEvalSupported: false, disableRange: true }).promise
+    pdf = await getDocument({ url: preview.dataset.booklet, isEvalSupported: false, disableFontFace: true, disableRange: true }).promise
     controls.hidden = false
     await render()
   } catch {

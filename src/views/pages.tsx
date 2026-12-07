@@ -10,6 +10,7 @@ function SubjectLinks({ subject, page, year }: { subject: Subject; page: 'catalo
       <a key={slug} class={key === subject ? 'button' : 'button secondary'} aria-current={key === subject ? 'page' : undefined}
         href={`/${page}?subject=${slug}${year ? `&year=${year}` : ''}`}>{key} {label}</a>
     ))}
+    {page === 'catalog' && <a class="button secondary" href="/afternoon">B 午後</a>}
   </nav>
 }
 

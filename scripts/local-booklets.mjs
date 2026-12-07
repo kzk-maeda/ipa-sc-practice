@@ -5,11 +5,18 @@ import tls from 'node:tls'
 import { EnvHttpProxyAgent, fetch } from 'undici'
 import a1Sources from '../src/corpus/a1-sources.json' with { type: 'json' }
 import a2Sources from '../src/corpus/a2-sources.json' with { type: 'json' }
+import afternoon from '../src/corpus/afternoon-sources.json' with { type: 'json' }
 
 const host = '127.0.0.1'
 const sources = new Map([...a1Sources, ...a2Sources].map(exam => [
   `/booklets/${exam.id}/${exam.version}`, exam.questions.url,
 ]))
+
+for (const paper of afternoon) {
+  for (const doc of [paper.questions, paper.answers, paper.commentary]) {
+    sources.set(`/booklets/b:${paper.id}/${doc.sha256}`, doc.url)
+  }
+}
 
 export async function startLocalBooklets() {
   const ca = tls.getCACertificates && [...tls.getCACertificates('default'), ...tls.getCACertificates('system')]

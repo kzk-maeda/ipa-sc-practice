@@ -58,7 +58,7 @@ function parsePrompt(value: unknown): StubPrompt | undefined {
   if (value === 'reason' || value === 'approach') return value
 }
 
-study.get('/', async c => {
+study.get('/study', async c => {
   const sessions = await latestSessions(c.env.DB, c.get('userId'))
   const session = sessions.find(candidate => getExam(candidate.form_id, candidate.corpus_version))
   if (session) return c.redirect(`/sessions/${session.id}`)

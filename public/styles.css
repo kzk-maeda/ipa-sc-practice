@@ -204,3 +204,20 @@ progress::-moz-progress-bar { background: #9abfff; }
   .booklet-layout .study-aside { grid-column: auto; }
   .booklet-preview { grid-row: auto; }
 }
+
+.dashboard-resume { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 16px; padding: clamp(18px, 3vw, 30px); border-radius: 13px; background: var(--navy); color: white; }
+.dashboard-resume h2, .dashboard-section h2 { font-size: 1.18rem; }
+.dashboard-resume p { margin-top: 4px; color: #e0e9f7; }
+.dashboard-resume .button { border-color: #cbd8e8; background: white; color: var(--blue-dark); }
+.dashboard-resume .button.secondary { color: white; background: transparent; }
+.dashboard-section { margin-top: 22px; }
+.dashboard-section .stat-grid { margin-top: 9px; }
+.written-answers { display: grid; gap: 16px; margin: 16px 0; }
+.written-answers label, .written-answers dt { font-size: .9rem; font-weight: 700; }
+.written-answers textarea { display: block; margin-top: 4px; padding: 8px; width: 100%; resize: vertical; border: 1px solid #a9b8cb; border-radius: 6px; color: var(--ink); font-family: inherit; font-weight: 400; font-size: 1rem; line-height: 1.6; }
+.written-answers dd { margin: 3px 0 0; white-space: pre-wrap; overflow-wrap: anywhere; }
+.question-inner a[aria-current="page"] { font-weight: 700; }
+.save-notice { margin-bottom: 12px; color: var(--green); }
+@media (max-width: 540px) {
+  .topnav { flex-wrap: wrap; gap: 0 12px; }
+}

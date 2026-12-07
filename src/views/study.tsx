@@ -3,6 +3,7 @@ import type { AiPanel } from '../ai/ask'
 import { AiSection } from './ai'
 import type { Attempt, Session } from '../study/store'
 import { Layout } from './layout'
+import { BookletPreview } from './booklet'
 
 export function itemUrl(sessionId: string, position: number) {
   return `/sessions/${sessionId}/items/${position}`
@@ -140,28 +141,6 @@ function AnswerResult({ exam, item, attempt, session, attempts, marked, ai }: {
   </>
 }
 
-function BookletPreview({ exam, item }: { exam: ExamForm; item: Item }) {
-  const localPdf = `/booklets/${exam.id}/${exam.version}`
-  const fragment = `#page=${item.page}&view=FitH`
-  return <section id="question-booklet" class="panel booklet-preview" data-booklet={localPdf} data-page={item.page} aria-label="公式問題冊子">
-    <div class="booklet-header">
-      <h2>公式問題冊子</h2>
-      <a href={`${exam.questions.url}#page=${item.page}`}>IPAの原本を開く</a>
-    </div>
-    <div class="booklet-controls inline-actions" data-pdf-controls hidden>
-      <button class="secondary" type="button" data-previous disabled>前のページ</button>
-      <span data-page-label></span>
-      <button class="secondary" type="button" data-next disabled>次のページ</button>
-    </div>
-    <div class="booklet-sheet">
-      <p role="status" class="booklet-status"></p>
-      <canvas role="img" hidden></canvas>
-      <noscript><iframe title={`公式問題冊子 PDFの${item.page}ページ目`} src={`${localPdf}${fragment}`}></iframe></noscript>
-    </div>
-    <script type="module" src="/booklet.js"></script>
-  </section>
-}
-
 export function StudyPage({ exam, item, session, attempts, marked = false, ai, showPdf = false }: {
   exam: ExamForm
   item: Item
@@ -175,7 +154,7 @@ export function StudyPage({ exam, item, session, attempts, marked = false, ai, s
   const heading = `${exam.year}年 ${exam.period}`
   const { label, slug, examName } = subjects[exam.subject]
   const withPreview = item.format === 'booklet' || showPdf
-  const url = session ? itemUrl(session.id, item.number) : '/'
+  const url = session ? itemUrl(session.id, item.number) : '/study'
   const question = <article class="panel question" aria-labelledby="question-title">
     <header class="question-header">
       <h2 id="question-title"><span>問</span> {String(item.number).padStart(2, '0')}<small> / {exam.questionCount}</small></h2>
@@ -195,7 +174,7 @@ export function StudyPage({ exam, item, session, attempts, marked = false, ai, s
       <a class="button secondary" href={`/catalog?subject=${slug}&year=${exam.year}`}>年度・期を選ぶ</a>
     </header>
     <div class={withPreview ? 'study-layout booklet-layout' : 'study-layout'}>
-      {withPreview && <BookletPreview exam={exam} item={item} />}
+      {withPreview && <BookletPreview localPdf={`/booklets/${exam.id}/${exam.version}`} source={exam.questions.url} page={item.page} />}
       {question}
       <SessionProgress {...{ exam, item, session, attempts }} />
     </div>

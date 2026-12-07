@@ -1,11 +1,13 @@
 import assert from 'node:assert/strict'
-import { readFileSync } from 'node:fs'
+import { readFileSync, readdirSync } from 'node:fs'
 import test from 'node:test'
 import pg from 'pg'
 import { PgDatabase } from '../src/aws/postgres'
 import { defaultExam } from '../src/corpus/catalog'
 import { createSession, latestSessions, saveAttempt, sessionAttempts, progressData, setMark } from '../src/study/store'
 import { clearThread, finishRequest, previousRequest, recentTurns, reserveRequest } from '../src/ai/store'
+import { assessWork, afternoonWork, saveDraft } from '../src/study/afternoon'
+import { dashboardData } from '../src/study/dashboard'
 import { aiConfig } from '../src/ai/config'
 
 test('PostgreSQL grades and resumes sessions and serializes competing AI budget reservations', {
@@ -18,7 +20,9 @@ test('PostgreSQL grades and resumes sessions and serializes competing AI budget 
   t.after(async () => {
     try { await pool.query('DROP SCHEMA ' + schema + ' CASCADE') } finally { await pool.end() }
   })
-  await pool.query(readFileSync('migrations/postgres/001_study.sql', 'utf8'))
+  for (const name of readdirSync('migrations/postgres').filter(name => name.endsWith('.sql')).sort()) {
+    await pool.query(readFileSync('migrations/postgres/' + name, 'utf8'))
+  }
   const user = 'test-user'
   const id = crypto.randomUUID()
   const item = defaultExam.items[0]
@@ -31,6 +35,22 @@ test('PostgreSQL grades and resumes sessions and serializes competing AI budget 
   const progress = await progressData(db, user, defaultExam.subject)
   assert.equal(progress.stats.correct, 1)
   assert.ok(progress.marks.has(item.group))
+  const paper = '2025-autumn'
+  assert.ok(await saveDraft(db, user, paper, 1, 0, ['答案', '', '', '']))
+  assert.ok(await saveDraft(db, user, paper, 1, 0, ['答案', '', '', '']))
+  assert.equal(await saveDraft(db, user, paper, 1, 0, ['競合', '', '', '']), false)
+  assert.equal(await afternoonWork(db, 'other', paper, 1), null)
+  assert.equal(await assessWork(db, 'other', paper, 1, 1, 'understood'), false)
+  const draft = await dashboardData(db, user)
+  assert.equal(draft.drafts, 1)
+  assert.equal(draft.resume?.url, '/afternoon/2025-autumn/1')
+  assert.equal(draft.totals['A-1'].answered, 1)
+  assert.equal(draft.totals['A-1'].correct, 1)
+  assert.equal((await dashboardData(db, 'other')).resume, undefined)
+  assert.ok(await assessWork(db, user, paper, 1, 1, 'understood'))
+  assert.equal((await dashboardData(db, user)).understood, 1)
+  assert.ok(await saveDraft(db, user, paper, 1, 2, ['訂正', '', '', '']))
+  assert.equal((await afternoonWork(db, user, paper, 1))?.assessment, null)
   const now = Date.now()
   const config = aiConfig({ AI_MODE: 'openai', OPENAI_API_KEY: 'fixture', AI_MONTHLY_BUDGET_USD: '0.01' })!
   const reserve = (userId: string) => ({ userId, id: crypto.randomUUID(), sessionId: id,
