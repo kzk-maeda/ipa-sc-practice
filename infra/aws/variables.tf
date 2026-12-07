@@ -101,7 +101,7 @@ variable "cloudflared_image" {
   }
 }
 variable "github_oidc_provider_arn" {
-  description = "Optional existing GitHub Actions OIDC provider to enable PR branch automation."
+  description = "Existing GitHub Actions OIDC provider for PR branch automation and optional main deployments."
   type        = string
   default     = null
 }
@@ -115,4 +115,20 @@ variable "on_demand" {
   description = "Wake the serving ECS service on authenticated access and stop it after an idle hour."
   type        = bool
   default     = false
+}
+
+variable "enable_main_deploy" {
+  description = "Allow main to release new images to the existing, bootstrapped ECS service."
+  type        = bool
+  default     = false
+  validation {
+    condition     = !var.enable_main_deploy || var.image_digest != null
+    error_message = "Bootstrap the service with an image before enabling main deployments."
+  }
+}
+
+variable "main_deploy_oidc_provider_arn" {
+  description = "Existing GitHub OIDC provider for main deployments only. Defaults to the PR provider when configured."
+  type        = string
+  default     = null
 }

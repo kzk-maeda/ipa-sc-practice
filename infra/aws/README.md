@@ -58,6 +58,44 @@ Cloudflare TunnelはECS Fargateから外向きに接続します。タスクの�
 
 7. 成功したら `serve = true` で再度適用します。`terraform -chdir=infra/aws output -raw app_url` のURLを開き、Cognitoの「Sign up」で登録、メールの確認、ログインの順に進みます。許可メールで問題の採点と「AIに聞く」を試し、別のブラウザセッションで許可リスト外の確認済みアカウントがAccessに拒否されることを確認します。AWS側の実行ログはCloudWatch Logsの `/ecs/<name>` にあります。
 
+## main マージ後の自動デプロイ
+
+既存のECSサービスに一度設定すると、`main` の更新ごとに GitHub Actions の **Deploy application to AWS** が走ります。PRではテスト、マージ後は対象コミットを改めてテストして配信します。
+
+### 初回設定
+
+1. CI/CDを追加するブランチを、普段この環境にTerraformを適用する端末でチェックアウトします。既存のS3 backend・workspace・tfvarsを使い、`serve`、`on_demand`、現在の `image_digest` を引き継ぎます。`terraform.tfvars` に `enable_main_deploy = true` を追加します。AWSアカウントにGitHub ActionsのOIDCプロバイダーが既にある場合は、配信専用の参照先として、その ARN を `main_deploy_oidc_provider_arn` に指定します。PR ブランチ自動化用に `github_oidc_provider_arn` が設定済みならその値を引き継ぎます。どちらも未指定の場合は Terraform がプロバイダーを作成します。
+2. リポジトリ直下で次を実行します。planで対象が既存の環境であることと、アプリのイメージ・稼働設定を確認してください。Terraformが配信用IAMロールを作成します。ロールの信頼条件はこのリポジトリの `refs/heads/main` とSTSのaudienceです。
+
+   ```sh
+   npm ci
+   bash scripts/aws/build-controller.sh
+   terraform -chdir=infra/aws plan -out=deploy-setup.tfplan
+   terraform -chdir=infra/aws apply deploy-setup.tfplan
+   ```
+
+3. Actions変数を登録できるGitHubアカウントで実行します。配信ジョブはOIDCでAWSの一時認証情報を取得します。
+
+   ```sh
+   gh variable set AWS_DEPLOY_ROLE_ARN --body "$(terraform -chdir=infra/aws output -raw main_deploy_role_arn)"
+   gh variable set AWS_DEPLOY_STACK --body "$(terraform -chdir=infra/aws output -raw ecs_cluster)"
+   ```
+
+4. CI/CDを追加するPRを先にマージし、Actionsで `Deploy application to AWS` の成功を確認します。その後、アプリ変更のPRをマージします。GitHubでこのリポジトリに書き込める人のうち、配信を許可する人だけが `main` を更新できるようにブランチ保護を設定できます。
+
+### 配信と再実行
+
+- GitコミットSHAをタグにしてlinux/amd64イメージをECRに登録します。同じコミットの再実行時は登録済みのダイジェストを使います。
+- 同じイメージで既存VPC内にマイグレーションタスクを起動します。終了コード0を確認してから、ECSサービスの `study` コンテナをそのダイジェストへ更新します。Tunnel設定・Access・Cognitoは既存の構成を使います。サービスが安定し、指定のタスク定義が選ばれたことを確認して配信成功とします。
+- 配信は直列です。オンデマンドで希望タスク数が0の場合は、次のアクセスで新しい版が起動します。旧版が稼働中でも適用できるDB変更をマージしてください。アプリのロールバック後も、成功済みのDB変更は残ります。
+- マイグレーション失敗時はActionsに出力されたタスクARNとCloudWatch Logsの `/ecs/<name>` を確認してください。原因を修正した後は最新の `main` から再実行できます。
+
+  ```sh
+  gh workflow run aws-deploy.yml --ref main
+  ```
+
+- 自動配信中はリリースと同時に手動のTerraform変更を適用するのを避けます。インフラ変更時のTerraformはECSサービスが参照するイメージを引き継ぎます。手動配信に戻すときは、現在のイメージのダイジェストを `image_digest` に設定し、`migration_image_digest` も整合させてから `enable_main_deploy = false` を適用してください。
+
 ## アクセス時だけ Fargate を起動する
 
 DB 初期化後、`serve = true` と `on_demand = true` を指定すると、許可された利用者がいつもの URL を開いたときに ECS タスクが起動します。待機画面は8秒おきに同じ URL を開き直します。回答 POST は自動再送しません。演習画面を表示している間は4分おきに利用を記録し、最後の利用から60分経過した後、次の5分間隔のチェックで停止します。JavaScript を無効にした場合はページ遷移や回答が利用記録になります。
@@ -80,7 +118,7 @@ Worker が利用通知を送ると、Lambda は Access JWT の署名、発行元
 - アクセス許可の追加・削除は `allowed_emails` を変更してTerraformで適用します。直ちに利用を止める場合はCloudflare Zero Trustで対象者の既存セッションも失効させます。Cognitoの標準メール配信には日次送信枠があるため、多人数への登録メールはCognitoのSES設定で運用します。
 - 「AIに聞く」は採点後の本文付き問題で、タスクロールからBedrockの `us.amazon.ergo-1.0` を呼び出します。既定の予約枠は1人1日20回、環境全体で月5 USD相当です。予約時は入力のキャッシュ書き込みも見込み、応答後は通常の入出力とキャッシュの読み書きを各単価で精算します。これは推論の概算枠です。Fargate、IPv4、Auroraとブランチ、ストレージ、ログ等の料金は別に発生します。
 - AI履歴の期限切れデータは、稼働中のアプリが毎日3時（日本時間）にまとめて削除します。自動停止したAuroraへの接続は1回につき最大45秒待ち、接続確立時の一時エラーを再試行します。
-- 更新時は新しいイメージを登録し、まず `migration_image_digest` だけを新しいダイジェストにして適用します。稼働中のバージョンと互換性のある変更をマイグレーションし、成功後に `image_digest` を同じ値に更新して適用します。互換性のない変更は先に `serve = false` でタスクを停止し、停止完了後に実行します。
+- 手動配信の場合は新しいイメージを登録し、まず `migration_image_digest` だけを新しいダイジェストにして適用します。稼働中のバージョンと互換性のある変更をマイグレーションし、成功後に `image_digest` を同じ値に更新して適用します。互換性のない変更は先に `serve = false` でタスクを停止し、停止完了後に実行します。
 - Ohio用のRDS CAバンドルはコンテナに同梱し、接続時にサーバー名と証明書を検証します。AWSのCA更新時はバンドルを更新し、イメージを再配備します。[RDSのCAバンドル](https://truststore.pki.rds.amazonaws.com/us-east-2/us-east-2-bundle.pem)
 
 ## AuroraのPR用ブランチ

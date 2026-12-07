@@ -1,0 +1,50 @@
+name: Deploy application to AWS
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+concurrency:
+  group: aws-release-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  verify:
+    if: github.ref == 'refs/heads/main'
+    uses: ./.github/workflows/aws-tests.yml
+  deploy:
+    needs: verify
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    permissions:
+      contents: read
+      id-token: write
+    env:
+      AWS_REGION: us-east-2
+      DEPLOY_STACK: ${{ vars.AWS_DEPLOY_STACK || 'ipa-sc-staging' }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Check release configuration and main revision
+        env:
+          GH_TOKEN: ${{ github.token }}
+          DEPLOY_ROLE: ${{ vars.AWS_DEPLOY_ROLE_ARN }}
+        run: |
+          test -n "$DEPLOY_ROLE" || { echo "::error::Set AWS_DEPLOY_ROLE_ARN from Terraform output main_deploy_role_arn"; exit 1; }
+          head_sha=$(gh api "repos/$GITHUB_REPOSITORY/git/ref/heads/main" --jq .object.sha)
+          test "$GITHUB_SHA" = "$head_sha" || { echo "::error::This revision has been superseded on main"; exit 1; }
+      - run: python -m pip install 'boto3==1.44.18'
+      - uses: aws-actions/configure-aws-credentials@v5
+        with:
+          role-to-assume: ${{ vars.AWS_DEPLOY_ROLE_ARN }}
+          aws-region: ${{ env.AWS_REGION }}
+          role-session-name: deploy-${{ github.run_id }}
+      - uses: aws-actions/amazon-ecr-login@v2
+        id: login
+      - name: Build image, migrate database and roll out service
+        env:
+          ECR_REGISTRY: ${{ steps.login.outputs.registry }}
+        run: python scripts/aws/deploy.py
