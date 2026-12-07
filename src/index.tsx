@@ -4,6 +4,9 @@ import { csrf } from 'hono/csrf'
 import { HTTPException } from 'hono/http-exception'
 import { accessSettings, accessUser, type AppEnv } from './auth/access'
 import { pruneAi } from './ai/store'
+import { afternoon } from './routes/afternoon'
+import { dashboardData } from './study/dashboard'
+import { Dashboard } from './views/dashboard'
 import { booklets } from './routes/booklets'
 import { pageError, study } from './routes/study'
 
@@ -40,6 +43,11 @@ app.get('/booklet.js', c => c.env.ASSETS.fetch(c.req.raw))
 app.get('/vendor/pdfjs/*', c => c.env.ASSETS.fetch(c.req.raw))
 app.get('/styles.css', c => c.env.ASSETS.fetch(c.req.raw))
 app.get('/questions/*', c => c.env.ASSETS.fetch(c.req.raw))
+app.get('/', async c => {
+  if (c.req.query('booklet') === '1') return c.redirect('/study?booklet=1')
+  return c.html(<Dashboard data={await dashboardData(c.env.DB, c.get('userId'))} />)
+})
+app.route('/', afternoon)
 app.route('/', booklets)
 app.route('/', study)
 app.notFound(c => pageError(c, 404, '演習または問題のURLを確認してください。'))

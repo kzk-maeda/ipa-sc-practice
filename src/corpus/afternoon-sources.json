@@ -1,0 +1,104 @@
+[
+  {
+    "id": "2025-autumn",
+    "label": "2025年 秋期",
+    "indexUrl": "https://www.ipa.go.jp/shiken/mondai-kaiotu/2025r07.html#aki_sc",
+    "questions": {
+      "url": "https://www.ipa.go.jp/shiken/mondai-kaiotu/nl10bi0000009lh8-att/2025r07a_sc_pm_qs.pdf",
+      "sha256": "44dfea4548fad2f80fe4864e91ba50ea01742858b10c45a390106a81f126578d"
+    },
+    "answers": {
+      "url": "https://www.ipa.go.jp/shiken/mondai-kaiotu/nl10bi0000009lh8-att/2025r07a_sc_pm_ans.pdf",
+      "sha256": "b66c84932ecbb6c8fbe4833beedaf6240b71c777a37204c7b6f778eea8ed223e"
+    },
+    "commentary": {
+      "url": "https://www.ipa.go.jp/shiken/mondai-kaiotu/nl10bi0000009lh8-att/2025r07a_sc_pm_cmnt.pdf",
+      "sha256": "4fd81f6b3c441a332642ced11e05347c544b3f033f188bddadb98b97855cfa43"
+    },
+    "cases": [
+      {
+        "number": 1,
+        "title": "コンサルティング業務で利用するSaaS",
+        "page": 2,
+        "sections": 4,
+        "answerPage": 1,
+        "commentaryPage": 1
+      },
+      {
+        "number": 2,
+        "title": "暗号資産交換業におけるセキュリティ",
+        "page": 8,
+        "sections": 4,
+        "answerPage": 2,
+        "commentaryPage": 1
+      },
+      {
+        "number": 3,
+        "title": "情報システムのセキュリティ強化",
+        "page": 15,
+        "sections": 5,
+        "answerPage": 3,
+        "commentaryPage": 1
+      },
+      {
+        "number": 4,
+        "title": "製造業におけるセキュリティ管理",
+        "page": 26,
+        "sections": 4,
+        "answerPage": 4,
+        "commentaryPage": 2
+      }
+    ]
+  },
+  {
+    "id": "2025-spring",
+    "label": "2025年 春期",
+    "indexUrl": "https://www.ipa.go.jp/shiken/mondai-kaiotu/2025r07.html#haru_sc",
+    "questions": {
+      "url": "https://www.ipa.go.jp/shiken/mondai-kaiotu/nl10bi0000009lh8-att/2025r07h_sc_pm_qs.pdf",
+      "sha256": "63cf7d1bffa5c1d11ce891720a424b8fee82a9f6ac3332f741b87677d17cf1bf"
+    },
+    "answers": {
+      "url": "https://www.ipa.go.jp/shiken/mondai-kaiotu/nl10bi0000009lh8-att/2025r07h_sc_pm_ans.pdf",
+      "sha256": "06ba3ad4ac11a8e1b16626e9c3dcfbb5e0bcc0a6d7bee994e7c3913ece028d7e"
+    },
+    "commentary": {
+      "url": "https://www.ipa.go.jp/shiken/mondai-kaiotu/nl10bi0000009lh8-att/2025r07h_sc_pm_cmnt.pdf",
+      "sha256": "ce73e66ee31b0a7ae7e476e75ee09de6e6512f9232f2ca78a4bea8e21f993117"
+    },
+    "cases": [
+      {
+        "number": 1,
+        "title": "サプライチェーンのリスク対策",
+        "page": 2,
+        "sections": 5,
+        "answerPage": 1,
+        "commentaryPage": 1
+      },
+      {
+        "number": 2,
+        "title": "脆弱性管理",
+        "page": 10,
+        "sections": 6,
+        "answerPage": 2,
+        "commentaryPage": 1
+      },
+      {
+        "number": 3,
+        "title": "スマートフォン用アプリケーションプログラムの開発",
+        "page": 20,
+        "sections": 4,
+        "answerPage": 3,
+        "commentaryPage": 1
+      },
+      {
+        "number": 4,
+        "title": "IT資産管理及び脆弱性管理",
+        "page": 29,
+        "sections": 4,
+        "answerPage": 4,
+        "commentaryPage": 2
+      }
+    ]
+  }
+]
