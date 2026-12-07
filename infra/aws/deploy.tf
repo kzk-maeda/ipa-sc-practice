@@ -1,7 +1,7 @@
 # IAM allows one GitHub repository's main ref to release to one application.
 # An account can share one GitHub OIDC provider across multiple repositories.
 resource "aws_iam_openid_connect_provider" "deploy" {
-  count          = var.enable_main_deploy && var.github_oidc_provider_arn == null ? 1 : 0
+  count          = var.enable_main_deploy && local.existing_deploy_provider_arn == null ? 1 : 0
   url            = "https://token.actions.githubusercontent.com"
   client_id_list = ["sts.amazonaws.com"]
 }
@@ -10,7 +10,7 @@ resource "aws_iam_role" "deploy" {
   name  = "${var.name}-main-deploy"
   assume_role_policy = jsonencode({ Version = "2012-10-17", Statement = [{
     Effect    = "Allow", Action = "sts:AssumeRoleWithWebIdentity"
-    Principal = { Federated = var.github_oidc_provider_arn != null ? var.github_oidc_provider_arn : one(aws_iam_openid_connect_provider.deploy[*].arn) }
+    Principal = { Federated = local.existing_deploy_provider_arn != null ? local.existing_deploy_provider_arn : one(aws_iam_openid_connect_provider.deploy[*].arn) }
     Condition = { StringEquals = {
       "token.actions.githubusercontent.com:aud" = "sts.amazonaws.com"
       "token.actions.githubusercontent.com:sub" = "repo:${local.github_oidc_repository}:ref:refs/heads/main"
@@ -18,7 +18,8 @@ resource "aws_iam_role" "deploy" {
   }] })
 }
 locals {
-  deploy_task_family = "arn:aws:ecs:${var.region}:${local.account}:task-definition/${var.name}"
+  existing_deploy_provider_arn = var.main_deploy_oidc_provider_arn != null ? var.main_deploy_oidc_provider_arn : var.github_oidc_provider_arn
+  deploy_task_family           = "arn:aws:ecs:${var.region}:${local.account}:task-definition/${var.name}"
 }
 resource "aws_iam_role_policy" "deploy" {
   count = var.enable_main_deploy ? 1 : 0

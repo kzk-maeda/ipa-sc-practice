@@ -13,13 +13,15 @@ mock_provider "cloudflare" {
 }
 
 variables {
-  cloudflare_account_id = "00000000000000000000000000000001"
-  access_team_name      = "example-team"
-  engine_version        = "17.7"
-  allowed_emails        = ["learner@example.net"]
-  cloudflared_image     = "cloudflare/cloudflared@sha256:bf723075c9a1a35e785bdcac0e8420f504e8074cc65784ed03300b8219aafadc"
-  image_digest          = "sha256:0000000000000000000000000000000000000000000000000000000000000001"
-  serve                 = false
+  enable_main_deploy            = false
+  main_deploy_oidc_provider_arn = null
+  cloudflare_account_id         = "00000000000000000000000000000001"
+  access_team_name              = "example-team"
+  engine_version                = "17.7"
+  allowed_emails                = ["learner@example.net"]
+  cloudflared_image             = "cloudflare/cloudflared@sha256:bf723075c9a1a35e785bdcac0e8420f504e8074cc65784ed03300b8219aafadc"
+  image_digest                  = "sha256:0000000000000000000000000000000000000000000000000000000000000001"
+  serve                         = false
 }
 run "private_origin_and_signup" {
   command = plan
@@ -164,8 +166,8 @@ run "s3_tables_source" {
 run "main_delivery_uses_the_serving_digest" {
   command = plan
   variables {
-    enable_main_deploy       = true
-    github_oidc_provider_arn = "arn:aws:iam::123456789012:oidc-provider/token.actions.githubusercontent.com"
+    enable_main_deploy            = true
+    main_deploy_oidc_provider_arn = "arn:aws:iam::123456789012:oidc-provider/token.actions.githubusercontent.com"
   }
   override_data {
     override_during = plan
@@ -183,6 +185,7 @@ run "main_delivery_uses_the_serving_digest" {
   }
   assert {
     condition = (
+      length(aws_iam_role.pr) == 0 && length(aws_iam_openid_connect_provider.deploy) == 0 &&
       local.image == "registry/study@sha256:1111111111111111111111111111111111111111111111111111111111111111" &&
       local.migration_image == local.image &&
       aws_ecs_task_definition.app[0].track_latest && aws_ecs_task_definition.migration[0].track_latest &&

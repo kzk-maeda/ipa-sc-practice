@@ -64,7 +64,7 @@ Cloudflare TunnelはECS Fargateから外向きに接続します。タスクの�
 
 ### 初回設定
 
-1. CI/CDを追加するブランチを、普段この環境にTerraformを適用する端末でチェックアウトします。既存のS3 backend・workspace・tfvarsを使い、`serve`、`on_demand`、現在の `image_digest` を引き継ぎます。`terraform.tfvars` に `enable_main_deploy = true` を追加します。AWSアカウントにGitHub ActionsのOIDCプロバイダーが既にある場合は、そのARNを `github_oidc_provider_arn` に指定します。未作成の場合はTerraformが作成します。
+1. CI/CDを追加するブランチを、普段この環境にTerraformを適用する端末でチェックアウトします。既存のS3 backend・workspace・tfvarsを使い、`serve`、`on_demand`、現在の `image_digest` を引き継ぎます。`terraform.tfvars` に `enable_main_deploy = true` を追加します。AWSアカウントにGitHub ActionsのOIDCプロバイダーが既にある場合は、配信専用の参照先として、その ARN を `main_deploy_oidc_provider_arn` に指定します。PR ブランチ自動化用に `github_oidc_provider_arn` が設定済みならその値を引き継ぎます。どちらも未指定の場合は Terraform がプロバイダーを作成します。
 2. リポジトリ直下で次を実行します。planで対象が既存の環境であることと、アプリのイメージ・稼働設定を確認してください。Terraformが配信用IAMロールを作成します。ロールの信頼条件はこのリポジトリの `refs/heads/main` とSTSのaudienceです。
 
    ```sh

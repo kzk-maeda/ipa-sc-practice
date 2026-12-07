@@ -126,3 +126,9 @@ variable "enable_main_deploy" {
     error_message = "Bootstrap the service with an image before enabling main deployments."
   }
 }
+
+variable "main_deploy_oidc_provider_arn" {
+  description = "Existing GitHub OIDC provider for main deployments only. Defaults to the PR provider when configured."
+  type        = string
+  default     = null
+}

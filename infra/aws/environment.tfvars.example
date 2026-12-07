@@ -19,6 +19,7 @@ serve             = false
 
 # For automatic releases to an already deployed service, see README for one-time setup.
 # enable_main_deploy = true
+# main_deploy_oidc_provider_arn = "arn:aws:iam::123456789012:oidc-provider/token.actions.githubusercontent.com"
 
 # After migration, enable on-demand wake/idle stop. Build the controller ZIP first.
 # on_demand = true
