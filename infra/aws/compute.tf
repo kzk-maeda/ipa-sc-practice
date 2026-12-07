@@ -72,21 +72,37 @@ resource "aws_iam_role_policy" "migration" {
     Resource = aws_rds_cluster.study.master_user_secret[0].secret_arn
   }] })
 }
+# In delivery mode the active service is the source of the released image.
+# Read by name so the service can still depend on the Terraform task definition.
+data "aws_ecs_service" "released" {
+  count        = var.enable_main_deploy ? 1 : 0
+  cluster_arn  = "arn:aws:ecs:${var.region}:${local.account}:cluster/${var.name}"
+  service_name = var.name
+}
+data "aws_ecs_task_definition" "released" {
+  count           = var.enable_main_deploy ? 1 : 0
+  task_definition = data.aws_ecs_service.released[0].task_definition
+}
 locals {
   migration_digest = var.migration_image_digest == null ? var.image_digest : var.migration_image_digest
-  image            = var.image_digest == null ? null : "${aws_ecr_repository.app.repository_url}@${var.image_digest}"
+  image = var.enable_main_deploy ? one([
+    for container in jsondecode(data.aws_ecs_task_definition.released[0].container_definitions) :
+    container.image if container.name == "study"
+  ]) : (var.image_digest == null ? null : "${aws_ecr_repository.app.repository_url}@${var.image_digest}")
+  migration_image = var.enable_main_deploy ? local.image : (local.migration_digest == null ? null : "${aws_ecr_repository.app.repository_url}@${local.migration_digest}")
 }
 resource "aws_ecs_task_definition" "migration" {
   count                    = local.migration_digest == null ? 0 : 1
   family                   = "${var.name}-migration"
   requires_compatibilities = ["FARGATE"]
+  track_latest             = var.enable_main_deploy
   network_mode             = "awsvpc"
   cpu                      = "256"
   memory                   = "512"
   execution_role_arn       = aws_iam_role.execution.arn
   task_role_arn            = aws_iam_role.migration.arn
   container_definitions = jsonencode([{
-    name    = "migration", image = "${aws_ecr_repository.app.repository_url}@${local.migration_digest}", essential = true, logConfiguration = local.logs
+    name    = "migration", image = local.migration_image, essential = true, logConfiguration = local.logs
     command = ["node", "dist/migrate.mjs"]
     environment = [for k, v in merge(local.db_env, {
       DB_ADMIN_SECRET_ARN = aws_rds_cluster.study.master_user_secret[0].secret_arn
@@ -97,6 +113,7 @@ resource "aws_ecs_task_definition" "app" {
   count                    = var.image_digest == null ? 0 : 1
   family                   = var.name
   requires_compatibilities = ["FARGATE"]
+  track_latest             = var.enable_main_deploy
   network_mode             = "awsvpc"
   cpu                      = "512"
   memory                   = "1024"
@@ -123,6 +140,13 @@ resource "aws_ecs_service" "app" {
   task_definition = aws_ecs_task_definition.app[0].arn
   desired_count   = var.serve && !var.on_demand ? 1 : 0
   launch_type     = "FARGATE"
+  dynamic "deployment_circuit_breaker" {
+    for_each = var.enable_main_deploy ? [1] : []
+    content {
+      enable   = true
+      rollback = true
+    }
+  }
   network_configuration {
     subnets          = aws_subnet.tasks[*].id
     security_groups  = [aws_security_group.tasks.id]

@@ -160,3 +160,38 @@ run "s3_tables_source" {
     error_message = "S3 Tables requires four static Aurora PostgreSQL source settings."
   }
 }
+
+run "main_delivery_uses_the_serving_digest" {
+  command = plan
+  variables {
+    enable_main_deploy       = true
+    github_oidc_provider_arn = "arn:aws:iam::123456789012:oidc-provider/token.actions.githubusercontent.com"
+  }
+  override_data {
+    override_during = plan
+    target          = data.aws_ecs_service.released[0]
+    values          = { task_definition = "arn:aws:ecs:us-east-2:123456789012:task-definition/ipa-sc-staging:12" }
+  }
+  override_data {
+    override_during = plan
+    target          = data.aws_ecs_task_definition.released[0]
+    values = {
+      container_definitions = <<-JSON
+        [{"name":"cloudflared","image":"connector"},{"name":"study","image":"registry/study@sha256:1111111111111111111111111111111111111111111111111111111111111111"}]
+      JSON
+    }
+  }
+  assert {
+    condition = (
+      local.image == "registry/study@sha256:1111111111111111111111111111111111111111111111111111111111111111" &&
+      local.migration_image == local.image &&
+      aws_ecs_task_definition.app[0].track_latest && aws_ecs_task_definition.migration[0].track_latest &&
+      one(aws_ecs_service.app[0].deployment_circuit_breaker).rollback &&
+      jsondecode(aws_iam_role.deploy[0].assume_role_policy).Statement[0].Condition.StringEquals == {
+        "token.actions.githubusercontent.com:aud" = "sts.amazonaws.com"
+        "token.actions.githubusercontent.com:sub" = "repo:kzk-maeda@18380243/ipa-sc-practice@1465586136:ref:refs/heads/main"
+      }
+    )
+    error_message = "Delivery must follow the released image and require a main-branch OIDC token."
+  }
+}
