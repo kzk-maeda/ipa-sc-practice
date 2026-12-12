@@ -13,6 +13,7 @@ import { scheduleDailyCleanup } from './retention'
 const root = resolve('public')
 const mime: Record<string, string> = {
   '.css': 'text/css', '.js': 'text/javascript', '.mjs': 'text/javascript', '.webp': 'image/webp',
+  '.webmanifest': 'application/manifest+json', '.png': 'image/png',
 }
 const pool = runtimePool()
 const db = new PgDatabase(pool)
