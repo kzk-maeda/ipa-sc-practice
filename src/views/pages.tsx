@@ -96,12 +96,20 @@ export function ProgressPage({ data, subject, filter }: { data: Awaited<ReturnTy
     </div>
     <section class="panel list-panel spaced">
       <div class="section-name"><h2>カテゴリ別の弱点</h2>{selected && <a href={`/progress?subject=${slug}`}>すべて表示</a>}</div>
-      <p class="list-note">本文・解説つきの設問を対象に、同じ設問の最新の回答1件で集計します。{progressRules.minSamples}問未満のカテゴリは「データ不足」です。</p>
+      <p class="list-note">本文・解説つきの問題ごとに最新の回答を集計します。通常は異なる{progressRules.minSamples}問に答えると判定します。</p>
+      <details class="list-note">
+        <summary>判定方法</summary>
+        <p>直近{progressRules.days}日間の回答から、カテゴリごとに新しい順に最大{progressRules.maxPerCategory}問を使います。誤答を1点、自信なしの正解を0.5点、その他の正解を0点として、平均が{progressRules.threshold}点以上なら「要対策」、それ以外は「安定」です。</p>
+      </details>
       <ul class="category-list">
         {(selected ? [selected] : summaries).map(category => <li key={category.key}>
           <a href={`/progress?subject=${slug}&category=${category.key}#answers`}><span>{category.label}<small>{category.field}</small></span></a>
-          <span class="category-counts">{category.sampleSize} 問 <small>誤答 {category.wrong} ・ 自信なしの正解 {category.unsure} ・ 要復習 {category.marked}</small></span>
-          <span class={`pill ${category.status === '要対策' ? 'wrong' : ''}`}>{category.status}</span>
+          <span class="category-counts">{category.sampleSize} 問 <small>誤答 {category.wrong} ・ 自信なしの正解 {category.unsure} ・ 要復習 {category.marked}</small>
+            {category.available < progressRules.minSamples && <small>対象は全{category.available}問です。{category.required === null
+              ? '問題数が少ないため判定を見送ります。' : category.provisional
+                ? '問題数が少ないため、判定は参考にしてください。' : '全問に答えると参考判定を表示します。'}</small>}
+          </span>
+          <span class={`pill ${category.status === '要対策' ? 'wrong' : ''}`}>{category.status}{category.provisional && '（参考）'}</span>
         </li>)}
       </ul>
     </section>
