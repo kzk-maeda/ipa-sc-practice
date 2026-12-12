@@ -177,5 +177,6 @@ wrangler.*.generated.json*
 # Python corpus tooling cache
 __pycache__/
 
-# Generated PDF.js assets
+# Generated browser assets
 /public/vendor/pdfjs/
+/public/vendor/markdown.js

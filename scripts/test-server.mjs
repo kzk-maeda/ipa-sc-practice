@@ -16,7 +16,7 @@ if (setup.status !== 0) {
 }
 
 const server = spawn(process.execPath, [
-  wrangler, 'dev', '--env', 'local', '--ip', '127.0.0.1', '--port', '8788', '--persist-to', persistence,
+  wrangler, 'dev', 'e2e/worker.ts', '--env', 'local', '--ip', '127.0.0.1', '--port', '8788', '--persist-to', persistence,
 ], { env, stdio: 'inherit' })
 for (const signal of ['SIGTERM', 'SIGINT']) process.on(signal, () => server.kill(signal))
 server.on('close', code => {

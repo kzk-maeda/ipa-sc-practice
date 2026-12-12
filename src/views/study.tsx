@@ -127,15 +127,17 @@ function AnswerResult({ exam, item, attempt, session, attempts, marked, ai }: {
       </div>
       {item.format === 'text' && <><h4>解説</h4><p>{item.explanation}</p></>}
       <div class="result-actions">
-        <form method="post" action={`${url}/review`}>
+        <form data-review-form method="post" action={`${url}/review`}>
           <input type="hidden" name="marked" value={marked ? '0' : '1'} />
           <button class="secondary" type="submit">{marked ? '要復習を解除' : '要復習にする'}</button>
+          <span role="status"></span>
         </form>
         {next <= exam.questionCount
           ? <a class="button" href={itemUrl(session.id, next)}>次の問題</a>
           : unresolved ? <a class="button" href={itemUrl(session.id, unresolved.number)}>未回答の問題へ</a>
           : <a class="button" href={`/sessions/${session.id}/summary`}>演習結果を見る</a>}
       </div>
+      <script src="/review.js" defer></script>
     </section>
     {ai && item.format === 'text' && <AiSection {...{ ai, item, url }} />}
   </>
