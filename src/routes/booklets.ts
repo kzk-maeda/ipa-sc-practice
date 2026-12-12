@@ -6,6 +6,21 @@ import { afternoonDocument } from '../corpus/afternoon'
 const maxSize = 8_000_000
 const booklets = new Hono<AppEnv>()
 
+booklets.get('/booklet-scan.js', c => c.env.ASSETS.fetch(c.req.raw))
+booklets.get('/booklet-ocr.js', async c => {
+  // The application page keeps its original policy. Only this worker runs WASM.
+  const asset = await c.env.ASSETS.fetch(c.req.raw)
+  const worker = new Response(asset.body, asset)
+  worker.headers.set('Content-Security-Policy', "default-src 'none'; script-src 'self' 'wasm-unsafe-eval'; connect-src 'self'")
+  return worker
+})
+booklets.get('/vendor/ocr/*', async c => {
+  const asset = await c.env.ASSETS.fetch(c.req.raw)
+  const response = new Response(asset.body, asset)
+  if (asset.ok) response.headers.set('Cache-Control', 'private, max-age=86400')
+  return response
+})
+
 async function readPdf(response: Response) {
   if (!response.ok || !response.body || Number(response.headers.get('Content-Length')) > maxSize) {
     await response.body?.cancel()

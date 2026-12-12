@@ -37,8 +37,10 @@ export async function monthlyCosts(db: Database, userId: string, now: number) {
   return { total, forecast: Math.round(total * days / elapsedDays) }
 }
 
-export async function hashQuestion(thread: Thread, question: string) {
-  const payload = new TextEncoder().encode(JSON.stringify([thread.sessionId, thread.position, question]))
+export async function hashQuestion(thread: Thread, question: string, bookletText = '') {
+  const parts = [thread.sessionId, thread.position, question]
+  if (bookletText) parts.push(bookletText)
+  const payload = new TextEncoder().encode(JSON.stringify(parts))
   const digest = await crypto.subtle.digest('SHA-256', payload)
   return [...new Uint8Array(digest)].map(byte => byte.toString(16).padStart(2, '0')).join('')
 }

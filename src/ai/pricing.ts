@@ -18,10 +18,10 @@ export function quoteMicros(quote: Quote, bytes: number) {
   return Math.ceil(Math.max(price(quote), quote.fallback ? price(quote.fallback) : 0))
 }
 
-export function questionMicros(quote: Quote, draft: string) {
+export function questionMicros(quote: Quote, draft: string, bookletText = '') {
   const text = draft.trim()
   const bytes = text ? contentBytes(text) : presetBytes
-  return quoteMicros(quote, bytes)
+  return quoteMicros(quote, bytes + contentBytes(bookletText.trim()))
 }
 
 const dollars = new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD', maximumFractionDigits: 4 })

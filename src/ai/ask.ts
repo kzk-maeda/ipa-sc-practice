@@ -1,11 +1,12 @@
 import type { Database } from '../database'
-import { BedrockUnavailable, type AiConfig } from './config'
+import { BedrockUnavailable, maxBookletText, type AiConfig } from './config'
 import type { AiCosts } from './pricing'
 import { costMicros, estimatedCost, explain } from './responses'
 import { finishRequest, type AiTurn, type ChatTurn, type Thread } from './store'
 
 export const aiMessages = {
   invalid: '1,500文字以内の質問を入力してください。',
+  booklet: `問題文と選択肢を${maxBookletText}字以内で入力してください。`,
   config: 'AIの設定を確認してください。',
   quota: '設定されたAIの利用回数または予算の上限に達しました。',
   pending: 'この質問に回答中です。時間をおいてお試しください。',

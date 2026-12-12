@@ -1,4 +1,5 @@
 export const maxQuestionLength = 1500
+export const maxBookletText = 900
 export const historyLimit = 6
 
 export const presetQuestions = {
