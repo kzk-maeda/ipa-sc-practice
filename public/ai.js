@@ -6,6 +6,7 @@ if (form) {
   const fieldset = form.querySelector('fieldset')
   const requestId = form.querySelector('[name=clientRequestId]')
   const textarea = form.querySelector('[name=question]')
+  const booklet = form.querySelector('[name=bookletText]')
   const status = document.querySelector('.ai-status')
   const turns = document.querySelector('[data-ai-turns]')
   const clear = document.querySelector('[data-ai-clear]')
@@ -16,10 +17,11 @@ if (form) {
   let lastSubmission
 
   function previewCost(text) {
-    nextCost.textContent = usd(costs ? questionMicros(costs.quote, text) : undefined)
+    nextCost.textContent = usd(costs ? questionMicros(costs.quote, text, booklet?.value) : undefined)
   }
 
   textarea.addEventListener('input', () => previewCost(textarea.value))
+  booklet?.addEventListener('input', () => previewCost(textarea.value))
   for (const preset of form.querySelectorAll('[data-question]')) {
     preset.addEventListener('focus', () => previewCost(preset.dataset.question))
     preset.addEventListener('blur', () => previewCost(textarea.value))
@@ -142,12 +144,14 @@ if (form) {
   form.addEventListener('submit', async event => {
     event.preventDefault()
     if (fieldset.disabled) return
+    if (booklet && !booklet.reportValidity()) return
     const payload = new FormData(form)
     if (event.submitter?.name) payload.set(event.submitter.name, event.submitter.value)
     const draft = textarea.value
     const submission = event.submitter?.dataset.question ?? draft.trim()
-    if (lastSubmission !== undefined && submission !== lastSubmission) requestId.value = crypto.randomUUID()
-    lastSubmission = submission
+    const identity = JSON.stringify([submission, booklet?.value.trim()])
+    if (lastSubmission !== undefined && identity !== lastSubmission) requestId.value = crypto.randomUUID()
+    lastSubmission = identity
     payload.set('clientRequestId', requestId.value)
     const { entry, answer } = startTurn(submission)
     if (!payload.has('prompt')) textarea.value = ''
