@@ -16,7 +16,7 @@ app.use('*', async (c, next) => {
   c.header('Cache-Control', 'private, no-store')
   c.header('X-Content-Type-Options', 'nosniff')
   c.header('Referrer-Policy', 'strict-origin-when-cross-origin')
-  c.header('Content-Security-Policy', "default-src 'none'; script-src 'self'; worker-src 'self'; connect-src 'self'; frame-src 'self'; style-src 'self'; img-src 'self'; form-action 'self'; base-uri 'none'; frame-ancestors 'none'")
+  c.header('Content-Security-Policy', "default-src 'none'; script-src 'self'; worker-src 'self'; connect-src 'self'; frame-src 'self'; style-src 'self'; img-src 'self'; manifest-src 'self'; form-action 'self'; base-uri 'none'; frame-ancestors 'none'")
   if (c.env.APP_ENV === 'local') {
     c.set('userId', 'local-learner')
   } else {
@@ -45,6 +45,8 @@ app.get('/vendor/pricing.js', c => c.env.ASSETS.fetch(c.req.raw))
 app.get('/booklet.js', c => c.env.ASSETS.fetch(c.req.raw))
 app.get('/vendor/pdfjs/*', c => c.env.ASSETS.fetch(c.req.raw))
 app.get('/styles.css', c => c.env.ASSETS.fetch(c.req.raw))
+app.get('/manifest.webmanifest', c => c.env.ASSETS.fetch(c.req.raw))
+app.get('/icons/*', c => c.env.ASSETS.fetch(c.req.raw))
 app.get('/questions/*', c => c.env.ASSETS.fetch(c.req.raw))
 app.get('/', async c => {
   if (c.req.query('booklet') === '1') return c.redirect('/study?booklet=1')
