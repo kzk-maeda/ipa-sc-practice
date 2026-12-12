@@ -3,7 +3,7 @@ import { readFileSync } from 'node:fs'
 import { DatabaseSync, type SQLInputValue } from 'node:sqlite'
 import test from 'node:test'
 import { type AppEnv } from '../src/auth/access'
-import { pruneAi, reserveRequest } from '../src/ai/store'
+import { finishRequest, monthlyCosts, pruneAi, reserveRequest } from '../src/ai/store'
 import { aiConfig } from '../src/ai/config'
 import { app } from '../src/index'
 
@@ -112,6 +112,7 @@ test('Responses API is gated by the submitted answer, streams and replays, and s
   const streamed = await stream.text()
   assert.match(streamed, /event: delta/)
   assert.match(streamed, /event: done/)
+  const done = JSON.parse(streamed.split('event: done')[1].split('data: ')[1].trim())
   assert.equal(requests[0].store, false)
   assert.equal(requests[0].model, 'gpt-4.1-mini')
   assert.equal(requests[0].max_output_tokens, 800)
@@ -127,10 +128,12 @@ test('Responses API is gated by the submitted answer, streams and replays, and s
   assert.equal(accounting.input_tokens, 37)
   assert.equal(accounting.output_tokens, 12)
   assert.ok(Number(accounting.charged_micros) < Number(accounting.reserved_micros))
+  assert.equal(done.costs.monthly.total, accounting.charged_micros)
+  assert.doesNotMatch(streamed, /test-only/)
 
   const replay = await post(path + '/ai', request)
   assert.equal(replay.status, 200)
-  assert.equal((await replay.json() as { answer: string }).answer, '<script>学習メモ</script>')
+  assert.deepEqual(await replay.json(), { mode: 'openai', question: request.question, answer: '<script>学習メモ</script>', costs: done.costs })
   assert.equal(requests.length, 1)
   assert.equal((await post(path + '/ai', { ...request, question: '別の質問' })).status, 409)
 
@@ -145,12 +148,52 @@ test('Responses API is gated by the submitted answer, streams and replays, and s
   const failed = sqlite.prepare("SELECT charged_micros, reserved_micros FROM ai_requests WHERE state = 'failed'").get()!
   assert.equal(failed.charged_micros, failed.reserved_micros)
   assert.equal((await post(path + '/ai/clear')).status, 200)
+  assert.equal((await monthlyCosts(db, 'local-learner', Date.now())).total, 2 * Number(accounting.charged_micros))
   assert.equal((await post(path + '/ai', request)).status, 409)
   assert.equal(sqlite.prepare('SELECT COUNT(question) AS n FROM ai_requests').get()!.n, 0)
   assert.equal(sqlite.prepare('SELECT COUNT(*) AS n FROM attempts').get()!.n, 1)
 })
 
-test('reservations enforce one request at a time, a JST daily limit and a shared monthly budget', async t => {
+test('default reservations allow independent requests beyond 20 per day and $5 per month, once per submission', async t => {
+  const { sqlite, db } = database()
+  t.after(() => sqlite.close())
+  const config = aiConfig({ AI_MODE: 'ergo', ERGO_INFERENCE: async () => { throw new Error() } })!
+  const request = {
+    userId: 'one', sessionId, position: 1, now: Date.now(), reserve: 300_000, hash: 'test', promptVersion: 1,
+  }
+  const first = { ...request, id: crypto.randomUUID() }
+  assert.equal(await reserveRequest(db, first, config), true)
+  assert.equal(await reserveRequest(db, first, config), false)
+  for (let position = 2; position <= 22; position++) {
+    assert.equal(await reserveRequest(db, { ...request, position, id: crypto.randomUUID() }, config), true)
+  }
+  const uncapped = aiConfig({ ...settings, AI_DAILY_LIMIT: '0', AI_MONTHLY_BUDGET_USD: '0' })!
+  assert.equal(await reserveRequest(db, { ...request, id: crypto.randomUUID() }, uncapped), true)
+})
+
+test('monthly estimates count only this learner’s completed replies, with a JST leap-month forecast', async t => {
+  const { sqlite, db } = database()
+  t.after(() => sqlite.close())
+  const config = aiConfig(settings)!
+  const now = Date.parse('2028-02-09T15:00:00Z')
+  const makeReply = async (userId: string, state: 'complete' | 'failed' | 'pending', cost: number) => {
+    const id = crypto.randomUUID()
+    await reserveRequest(db, { userId, id, now, sessionId, position: 1, reserve: cost, hash: 'test', promptVersion: 1 }, config)
+    if (state !== 'pending') await finishRequest(db, userId, id, now,
+      state === 'complete' ? { question: '質問', answer: '回答' } : null, null, cost)
+  }
+  await makeReply('one', 'complete', 12_000)
+  await makeReply('one', 'complete', 8_000)
+  await makeReply('one', 'pending', 1_000)
+  await makeReply('one', 'failed', 1_000)
+  await makeReply('other', 'complete', 1_000)
+  assert.deepEqual(await monthlyCosts(db, 'one', now), { total: 20_000, forecast: 58_000 })
+  const march = Date.parse('2028-02-29T15:00:00Z')
+  assert.deepEqual(await monthlyCosts(db, 'one', march - 1), { total: 20_000, forecast: 20_000 })
+  assert.deepEqual(await monthlyCosts(db, 'one', march), { total: 0, forecast: 0 })
+})
+
+test('explicit JST daily and shared monthly caps remain available', async t => {
   const { sqlite, db } = database()
   t.after(() => sqlite.close())
   const start = Date.parse('2026-11-30T14:57:00Z')

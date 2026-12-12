@@ -39,6 +39,9 @@ app.use('*', bodyLimit({
 }))
 
 app.get('/ai.js', c => c.env.ASSETS.fetch(c.req.raw))
+app.get('/review.js', c => c.env.ASSETS.fetch(c.req.raw))
+app.get('/vendor/markdown.js', c => c.env.ASSETS.fetch(c.req.raw))
+app.get('/vendor/pricing.js', c => c.env.ASSETS.fetch(c.req.raw))
 app.get('/booklet.js', c => c.env.ASSETS.fetch(c.req.raw))
 app.get('/vendor/pdfjs/*', c => c.env.ASSETS.fetch(c.req.raw))
 app.get('/styles.css', c => c.env.ASSETS.fetch(c.req.raw))

@@ -1,33 +1,59 @@
+import { renderAnswer } from '/vendor/markdown.js'
+import { questionMicros, usd } from '/vendor/pricing.js'
+
 const form = document.querySelector('[data-ai-form]')
 if (form) {
   const fieldset = form.querySelector('fieldset')
   const requestId = form.querySelector('[name=clientRequestId]')
+  const textarea = form.querySelector('[name=question]')
   const status = document.querySelector('.ai-status')
   const turns = document.querySelector('[data-ai-turns]')
-  const live = document.querySelector('[data-ai-live]')
   const clear = document.querySelector('[data-ai-clear]')
+  const clearButton = clear.querySelector('button')
+  const panel = form.querySelector('.ai-costs')
+  const nextCost = panel.querySelector('[data-next-cost]')
+  let costs = JSON.parse(panel.dataset.aiCosts || 'null')
   let lastSubmission
 
-  function addTurn(reply) {
+  function previewCost(text) {
+    nextCost.textContent = usd(costs ? questionMicros(costs.quote, text) : undefined)
+  }
+
+  textarea.addEventListener('input', () => previewCost(textarea.value))
+  for (const preset of form.querySelectorAll('[data-question]')) {
+    preset.addEventListener('focus', () => previewCost(preset.dataset.question))
+    preset.addEventListener('blur', () => previewCost(textarea.value))
+  }
+
+  function startTurn(text) {
     const entry = document.createElement('li')
     entry.className = 'ai-turn'
     const question = document.createElement('p')
     const label = document.createElement('b')
     label.textContent = 'あなた'
-    question.append(label, ` ${reply.question}`)
-    const answer = document.createElement('p')
+    question.append(label, ` ${text}`)
+    const answer = document.createElement('div')
     answer.className = 'ai-answer'
-    answer.textContent = reply.answer
     entry.append(question, answer)
     turns.append(entry)
-    while (turns.children.length > Number(turns.dataset.aiTurns)) turns.firstElementChild.remove()
-    clear.hidden = false
+    return { entry, answer }
   }
 
-  async function readReply(response) {
+  function updateAnswer(answer, markdown) {
+    // Keep the column being read visible as more of the answer arrives.
+    const offsets = Array.from(answer.querySelectorAll('.ai-table'), table => table.scrollLeft)
+    answer.innerHTML = renderAnswer(markdown)
+    answer.querySelectorAll('.ai-table').forEach((table, index) => {
+      if (offsets[index]) table.scrollLeft = offsets[index]
+    })
+  }
+
+  async function readReply(response, answer) {
     const reader = response.body.getReader()
     const decoder = new TextDecoder()
     let buffer = ''
+    let markdown = ''
+    let frame = 0
     try {
       for (;;) {
         const { value, done } = await reader.read()
@@ -41,12 +67,20 @@ if (form) {
           const data = lines.find(line => line.startsWith('data:'))?.slice(5)
           if (!event || !data) continue
           const reply = JSON.parse(data)
-          if (event === 'delta') live.append(reply.text)
+          if (event === 'delta') {
+            // Markdown delimiters and table rows can span multiple stream events.
+            markdown += reply.text
+            if (!frame) frame = requestAnimationFrame(() => {
+              updateAnswer(answer, markdown)
+              frame = 0
+            })
+          }
           if (event === 'done') return reply
           if (event === 'error') throw Object.assign(new Error(reply.error), { code: reply.code })
         }
       }
     } finally {
+      cancelAnimationFrame(frame)
       await reader.cancel().catch(() => {})
     }
   }
@@ -56,13 +90,16 @@ if (form) {
     if (fieldset.disabled) return
     const payload = new FormData(form)
     if (event.submitter?.name) payload.set(event.submitter.name, event.submitter.value)
-    const submission = payload.get('prompt') || payload.get('question').trim()
+    const draft = textarea.value
+    const submission = event.submitter?.dataset.question ?? draft.trim()
     if (lastSubmission !== undefined && submission !== lastSubmission) requestId.value = crypto.randomUUID()
     lastSubmission = submission
     payload.set('clientRequestId', requestId.value)
+    const { entry, answer } = startTurn(submission)
+    if (!payload.has('prompt')) textarea.value = ''
     fieldset.disabled = true
-    live.textContent = ''
-    live.hidden = false
+    previewCost(submission)
+    clearButton.disabled = true
     status.textContent = 'AIが回答しています…'
     try {
       const response = await fetch(form.action, {
@@ -72,16 +109,23 @@ if (form) {
         const error = await response.json().catch(() => ({}))
         throw Object.assign(new Error(error.error || 'AIに質問できませんでした。'), { code: error.code })
       }
-      const reply = await readReply(response)
-      addTurn(reply)
-      form.reset()
+      const reply = await readReply(response, answer)
+      updateAnswer(answer, reply.answer)
+      costs = reply.costs
+      panel.querySelector('[data-month-cost]').textContent = usd(costs?.monthly?.total)
+      panel.querySelector('[data-forecast-cost]').textContent = usd(costs?.monthly?.forecast)
+      while (turns.children.length > Number(turns.dataset.aiTurns)) turns.firstElementChild.remove()
+      clear.hidden = false
       requestId.value = crypto.randomUUID()
       status.textContent = reply.incomplete ? '回答が出力上限に達しました。' : '回答が届きました。'
     } catch (error) {
+      entry.remove()
+      textarea.value = draft
       if (['provider', 'gone', 'conflict'].includes(error.code)) requestId.value = crypto.randomUUID()
       status.textContent = error.message || 'AIに質問できませんでした。'
     } finally {
-      live.hidden = true
+      previewCost(textarea.value)
+      clearButton.disabled = false
       fieldset.disabled = false
     }
   })

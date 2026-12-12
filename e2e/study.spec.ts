@@ -327,3 +327,72 @@ test('afternoon papers save and resume written answers, compare official materia
   const unknown = await page.request.get('/afternoon/2025-autumn/5')
   expect(unknown.status()).toBe(404)
 })
+
+test.describe('AI explanations', () => {
+  test.use({ javaScriptEnabled: true, extraHTTPHeaders: { 'X-Test-AI': 'stream' } })
+
+  test('marking for review keeps a pending question and its Markdown answer across reloads', async ({ page, baseURL }) => {
+    const headers = { Origin: baseURL!, Accept: 'application/json' }
+    const clientSessionId = crypto.randomUUID()
+    const location = `/sessions/${clientSessionId}/items/6`
+    await page.request.post('/sessions', { headers, data: { formId: source.id, clientSessionId } })
+    await page.request.post(`${location}/answer`, { headers, data: { choice: 'ウ', clientAttemptId: crypto.randomUUID() } })
+    await page.goto(location)
+    const review = page.locator('[data-review-form] button')
+    const question = 'LRU方式を表で説明してください。'
+    const estimate = page.locator('[data-next-cost]')
+    const total = page.locator('[data-month-cost]')
+    const forecast = page.locator('[data-forecast-cost]')
+    await expect(total).toHaveText('$0.00')
+    await expect(forecast).toHaveText('$0.00')
+    const initial = await estimate.innerText()
+    await page.getByLabel('質問', { exact: true }).fill('質問'.repeat(250))
+    expect(Number((await estimate.innerText()).slice(1))).toBeGreaterThan(Number(initial.slice(1)))
+    const turn = page.locator('.ai-turn')
+    const answer = turn.locator('.ai-answer')
+    let release!: () => void
+    const waiting = new Promise<void>(resolve => { release = resolve })
+    await page.route('**/items/6/ai', async route => {
+      await waiting
+      await route.continue()
+    })
+    await page.getByLabel('質問', { exact: true }).fill(question)
+    await page.getByRole('button', { name: '質問する' }).click()
+    try {
+      await expect(turn).toContainText(question)
+      await page.route('**/review', route => route.fulfill({ status: 503, json: {} }), { times: 1 })
+      await review.click()
+      await expect(page.locator('[data-review-form] [role=status]')).toContainText('保存できませんでした')
+      await expect(review).toHaveText('要復習にする')
+      await review.click()
+      await expect(review).toHaveText('要復習を解除')
+      await expect(turn).toContainText(question)
+      await expect(page.locator('.ai-status')).toHaveText('AIが回答しています…')
+    } finally {
+      release()
+    }
+    await expect(page.locator('.ai-status')).toHaveText('回答が届きました。')
+    const checkAnswer = async () => {
+      await expect(total).toHaveText('$0.0077')
+      expect(Number((await forecast.innerText()).slice(1))).toBeGreaterThanOrEqual(0.0077)
+      await expect(turn).toHaveCount(1)
+      await expect(turn).toContainText(question)
+      await expect(answer.locator('p strong')).toHaveText('ウの 6000 番地')
+      await expect(answer.locator('th')).toHaveCount(6)
+      await expect(answer.locator('td').nth(3)).toHaveCSS('text-align', 'right')
+      await expect(answer.locator('td strong')).toHaveText('4')
+      await expect(answer.locator('script')).toHaveCount(0)
+      await expect(answer).toContainText('<script>学習メモ</script>')
+      const scroller = answer.locator('.ai-table')
+      await expect(scroller).toHaveCSS('overflow-x', 'auto')
+      const bounds = (await scroller.boundingBox())!
+      expect(bounds.x + bounds.width).toBeLessThanOrEqual(page.viewportSize()!.width)
+    }
+    await checkAnswer()
+    await page.reload()
+    await checkAnswer()
+    await expect(review).toHaveText('要復習を解除')
+    await review.click()
+    await expect(review).toHaveText('要復習にする')
+  })
+})

@@ -3,7 +3,8 @@ import test from 'node:test'
 import { BedrockRuntimeClient, ConverseStreamCommand, InternalServerException, type ConverseStreamOutput } from '@aws-sdk/client-bedrock-runtime'
 import { ergoInference } from '../src/aws/ergo'
 import { aiConfig } from '../src/ai/config'
-import { costMicros, estimatedCost, explain } from '../src/ai/responses'
+import { costMicros, estimatedCost, explain, inputQuote } from '../src/ai/responses'
+import { questionMicros, usd } from '../src/ai/pricing'
 
 test('Ergo streams visible text, budgets reasoning tokens and records reported usage', async t => {
   const client = new BedrockRuntimeClient({ region: 'us-east-2' })
@@ -33,6 +34,12 @@ test('Ergo streams visible text, budgets reasoning tokens and records reported u
   assert.equal(costMicros(config, cached.usage!), 3223)
   const extraInput = 'a'.repeat(8000)
   assert.equal(estimatedCost(config, extraInput) - estimatedCost(config, ''), 11000)
+  const prompt = (質問: string) => JSON.stringify({ 教材: '問題', 直近の会話: ['質問', '答え'], 質問 })
+  const draft = '絵文字📝と"引用"\n改行'
+  const preview = questionMicros(inputQuote(config, prompt('')), draft)
+  assert.equal(preview, estimatedCost(config, prompt(draft)))
+  assert.equal(usd(34), '<$0.0001')
+  assert.equal(usd(7700), '$0.0077')
   events = [{ internalServerException: new InternalServerException({ message: 'unavailable', $metadata: {} }) }]
   await assert.rejects(explain(config, 'test', new AbortController().signal))
 })
