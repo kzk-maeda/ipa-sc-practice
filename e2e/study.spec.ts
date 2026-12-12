@@ -395,4 +395,24 @@ test.describe('AI explanations', () => {
     await review.click()
     await expect(review).toHaveText('要復習にする')
   })
+
+  test('returning during generation recovers the question and answer without resubmitting', async ({ page, baseURL }) => {
+    await page.setExtraHTTPHeaders({ 'X-Test-AI': 'delayed' })
+    const headers = { Origin: baseURL!, Accept: 'application/json' }
+    const clientSessionId = crypto.randomUUID()
+    const location = `/sessions/${clientSessionId}/items/6`
+    await page.request.post('/sessions', { headers, data: { formId: source.id, clientSessionId } })
+    await page.request.post(`${location}/answer`, { headers, data: { choice: 'ウ', clientAttemptId: crypto.randomUUID() } })
+    let posts = 0
+    page.on('request', req => { if (req.method() === 'POST' && req.url().endsWith('/ai')) posts++ })
+    await page.goto(location)
+    await page.getByLabel('質問', { exact: true }).fill('復習したいので説明してください。')
+    await page.getByRole('button', { name: '質問する' }).click()
+    await expect(page.locator('.ai-answer')).toContainText('回答を準備中です。')
+    await page.reload()
+    await expect(page.locator('.ai-turn')).toContainText('復習したいので説明してください。')
+    await expect(page.locator('.ai-answer td strong')).toHaveText('4', { timeout: 12_000 })
+    await expect(page.getByRole('button', { name: '質問する' })).toBeEnabled()
+    expect(posts).toBe(1)
+  })
 })

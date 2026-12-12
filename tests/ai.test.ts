@@ -154,12 +154,100 @@ test('Responses API is gated by the submitted answer, streams and replays, and s
   assert.equal(sqlite.prepare('SELECT COUNT(*) AS n FROM attempts').get()!.n, 1)
 })
 
+test('leaving the page stops SSE but a single inference finishes and can be read only in the original thread', async t => {
+  const { sqlite, db } = database()
+  t.after(() => sqlite.close())
+  seed(sqlite)
+  let release!: () => void
+  const waiting = new Promise<void>(resolve => { release = resolve })
+  const tasks: Promise<unknown>[] = []
+  const ctx = { waitUntil(task: Promise<unknown>) { tasks.push(task) }, passThroughOnException() {}, props: {} }
+  const env: AppEnv['Bindings'] = {
+    APP_ENV: 'local', DB: db, ASSETS: { fetch: async () => new Response() }, AI_MODE: 'ergo',
+    ERGO_INFERENCE: async (_instructions, _input, _max, signal, onDelta) => {
+      await onDelta?.('受信中')
+      await waiting
+      signal.throwIfAborted()
+      await onDelta?.('です')
+      return { answer: '**完了**', usage: { input: 100, output: 300 }, incomplete: false }
+    },
+  }
+  const post = (url: string, body: unknown, signal?: AbortSignal) => app.request(origin + url, {
+    method: 'POST', signal, body: JSON.stringify(body),
+    headers: { Origin: origin, Accept: signal ? 'text/event-stream' : 'application/json', 'Content-Type': 'application/json' },
+  }, env, ctx)
+  const get = (url: string) => app.request(origin + url, {}, env)
+  const second = `/sessions/${sessionId}/items/2`
+  for (const item of [path, second]) {
+    assert.equal((await post(item + '/answer', { choice: 'イ', clientAttemptId: crypto.randomUUID() })).status, 200)
+  }
+  const controller = new AbortController()
+  const request = { clientRequestId: crypto.randomUUID(), question: '再訪時に表示する質問' }
+  const url = path + '/ai/' + request.clientRequestId
+  const stream = await post(path + '/ai', request, controller.signal)
+  const reader = stream.body!.getReader()
+  assert.match(new TextDecoder().decode((await reader.read()).value), /受信中/)
+  controller.abort()
+  await reader.cancel()
+  const pending = await (await get(path)).text()
+  assert.match(pending, /再訪時に表示する質問/)
+  assert.match(pending, new RegExp(`data-pending="${request.clientRequestId}"`))
+  assert.equal((await get(url)).status, 202)
+  assert.equal((await post(path + '/ai', request)).status, 409)
+  assert.equal((await post(path + '/ai/clear', {})).status, 409)
+  assert.equal(tasks.length, 1)
+  release()
+  await Promise.all(tasks)
+  const saved = await get(url)
+  assert.equal(saved.status, 200)
+  assert.equal((await saved.json() as { answer: string }).answer, '**完了**')
+  assert.match(await (await get(path)).text(), /<strong>完了<\/strong>/)
+  assert.equal((await get(second + '/ai/' + request.clientRequestId)).status, 404)
+  assert.equal((await post(path + '/ai', request)).status, 200)
+  assert.equal(tasks.length, 1)
+  assert.equal((await post(path + '/ai/clear', {})).status, 200)
+  assert.equal((await get(url)).status, 404)
+})
+
+test('failed and expired questions remain recoverable, never become AI context, and expire after 30 days', async t => {
+  const { sqlite, db } = database()
+  t.after(() => sqlite.close())
+  seed(sqlite)
+  const now = Date.now()
+  const failed = crypto.randomUUID()
+  const expired = crypto.randomUUID()
+  for (const id of [failed, expired]) {
+    await reserveRequest(db, {
+      userId: 'local-learner', sessionId, position: 1, id, now: now - 180_000, hash: 'test', question: '失敗した質問',
+      reserve: 100, promptVersion: 1,
+    }, aiConfig(settings)!)
+  }
+  await finishRequest(db, 'local-learner', failed, now - 175_000, null, null, 100)
+  const env: AppEnv['Bindings'] = { ...settings, DB: db, ASSETS: { fetch: async () => new Response() } }
+  const post = (url: string, body: unknown) => app.request(origin + url, {
+    method: 'POST', body: JSON.stringify(body), headers: { Origin: origin, Accept: 'application/json', 'Content-Type': 'application/json' },
+  }, env)
+  await post(path + '/answer', { choice: 'イ', clientAttemptId: crypto.randomUUID() })
+  const page = await (await app.request(origin + path, {}, env)).text()
+  assert.match(page, /<textarea[^>]*>失敗した質問<\/textarea>/)
+  assert.doesNotMatch(page, /data-pending=/)
+  const poll = await app.request(origin + path + '/ai/' + expired, {}, env)
+  assert.deepEqual(await poll.json(), { state: 'failed' })
+  t.mock.method(globalThis, 'fetch', async (_url: string, init: RequestInit) => {
+    assert.deepEqual(JSON.parse(JSON.parse(String(init.body)).input).直近の会話, [])
+    return upstream()
+  })
+  assert.equal((await post(path + '/ai', { clientRequestId: crypto.randomUUID(), question: '修正した質問' })).status, 200)
+  await pruneAi(db, now + 30 * 86_400_000)
+  assert.equal(sqlite.prepare("SELECT COUNT(question) AS n FROM ai_requests WHERE state <> 'complete'").get()!.n, 0)
+})
+
 test('default reservations allow independent requests beyond 20 per day and $5 per month, once per submission', async t => {
   const { sqlite, db } = database()
   t.after(() => sqlite.close())
   const config = aiConfig({ AI_MODE: 'ergo', ERGO_INFERENCE: async () => { throw new Error() } })!
   const request = {
-    userId: 'one', sessionId, position: 1, now: Date.now(), reserve: 300_000, hash: 'test', promptVersion: 1,
+    userId: 'one', sessionId, position: 1, now: Date.now(), reserve: 300_000, hash: 'test', question: '質問', promptVersion: 1,
   }
   const first = { ...request, id: crypto.randomUUID() }
   assert.equal(await reserveRequest(db, first, config), true)
@@ -178,7 +266,7 @@ test('monthly estimates count only this learner’s completed replies, with a JS
   const now = Date.parse('2028-02-09T15:00:00Z')
   const makeReply = async (userId: string, state: 'complete' | 'failed' | 'pending', cost: number) => {
     const id = crypto.randomUUID()
-    await reserveRequest(db, { userId, id, now, sessionId, position: 1, reserve: cost, hash: 'test', promptVersion: 1 }, config)
+    await reserveRequest(db, { userId, id, now, sessionId, position: 1, reserve: cost, hash: 'test', question: '質問', promptVersion: 1 }, config)
     if (state !== 'pending') await finishRequest(db, userId, id, now,
       state === 'complete' ? { question: '質問', answer: '回答' } : null, null, cost)
   }
@@ -199,7 +287,7 @@ test('explicit JST daily and shared monthly caps remain available', async t => {
   const start = Date.parse('2026-11-30T14:57:00Z')
   const config = aiConfig({ ...settings, AI_DAILY_LIMIT: '1', AI_MONTHLY_BUDGET_USD: '0.01' })!
   const reserve = (userId: string, now: number, micros = 6000) => reserveRequest(db, {
-    userId, now, sessionId, position: 1, reserve: micros, id: crypto.randomUUID(), hash: 'test', promptVersion: 1,
+    userId, now, sessionId, position: 1, reserve: micros, id: crypto.randomUUID(), hash: 'test', question: '質問', promptVersion: 1,
   }, config)
   assert.deepEqual(await Promise.all([reserve('one', start), reserve('one', start)]), [true, false])
   assert.equal(await reserve('one', start + 120_000, 1000), false)
