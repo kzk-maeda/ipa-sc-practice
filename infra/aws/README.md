@@ -122,6 +122,19 @@ Worker が利用通知を送ると、Lambda は Access JWT の署名、発行元
 - 手動配信の場合は新しいイメージを登録し、まず `migration_image_digest` だけを新しいダイジェストにして適用します。稼働中のバージョンと互換性のある変更をマイグレーションし、成功後に `image_digest` を同じ値に更新して適用します。互換性のない変更は先に `serve = false` でタスクを停止し、停止完了後に実行します。
 - Ohio用のRDS CAバンドルはコンテナに同梱し、接続時にサーバー名と証明書を検証します。AWSのCA更新時はバンドルを更新し、イメージを再配備します。[RDSのCAバンドル](https://truststore.pki.rds.amazonaws.com/us-east-2/us-east-2-bundle.pem)
 
+## 月間のAWS料金をメールで確認する
+
+通知は初期状態では無効です。必要な場合だけ、Git管理外の `terraform.tfvars` に予算額（米ドル）と通知先を指定し、Terraformで反映します。
+
+```hcl
+billing_alert = {
+  amount_usd = 30
+  email      = "learner@example.net"
+}
+```
+
+AWS Budgets がこのアカウントで集計する全サービスが対象です。同じアカウントの別アプリの料金も含みます。実績が予算の80%を超えたときと、月末予測が100%を超えたときに通知します。アプリの利用やリソースの稼働は止まりません。請求データの更新には遅延があり、利用履歴が足りない間は予測が出ない場合があります。通知先はTerraformのstateにも保存されます。無効に戻すには `billing_alert = null` を反映します。
+
 ## AuroraのPR用ブランチ
 
 Aurora Database Branchesのプレビューを使います。ブランチには作成時の親データが含まれるため、以下の自動化は検証データを持つステージング環境に設定します。各ブランチは独立した読み書き用エンドポイント、最大2 ACU、有効期間24時間です。[Auroraの対応リージョン・制限](https://docs.aws.amazon.com/AmazonRDS/latest/AuroraUserGuide/aurora-branching-limitations.html)
