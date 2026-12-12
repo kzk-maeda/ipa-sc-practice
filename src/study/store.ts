@@ -1,5 +1,5 @@
 import type { Database } from '../database'
-import { grade, subjects, type Choice, type Item, type Category, type ExamForm, type Subject } from '../corpus/catalog'
+import { getExam, grade, subjects, type Choice, type Item, type Category, type ExamForm, type Subject } from '../corpus/catalog'
 import { progressRules } from './progress'
 
 export const unclassified = 'unclassified'
@@ -24,16 +24,38 @@ export function openSession(db: Database, user: string, id: string) {
     .bind(user, id).first<Session>()
 }
 
+type SessionActivity = Session & { touched: string; answered: number; form_attempts: number; form_correct: number }
+
 export async function latestSessions(db: Database, user: string) {
+  // Rank by the last answer (or start for a fresh session). Keep the latest
+  // candidate per answer count so a finished repeat can't hide unfinished work.
   const { results } = await db.prepare(`
-    WITH ranked AS (
-      SELECT id, form_id, corpus_version, initial_attempt_id, started_at, rowid AS sequence,
-        ROW_NUMBER() OVER (PARTITION BY form_id, corpus_version ORDER BY started_at DESC, rowid DESC) AS session_rank
-      FROM study_sessions WHERE user_id = ?
-    )
-    SELECT id, form_id, corpus_version, initial_attempt_id FROM ranked
-    WHERE session_rank = 1 ORDER BY started_at DESC, sequence DESC`).bind(user).all<Session>()
-  return results
+    WITH sessions AS (
+      SELECT s.id, s.form_id, s.corpus_version, s.initial_attempt_id, s.rowid AS sequence,
+        COUNT(a.position) AS answered, COALESCE(SUM(a.correct), 0) AS correct,
+        COALESCE(MAX(a.answered_at), s.started_at) AS touched
+      FROM study_sessions s LEFT JOIN attempts a ON a.session_id = s.id
+      WHERE s.user_id = ? GROUP BY s.id, s.form_id, s.corpus_version, s.initial_attempt_id, s.started_at, s.rowid
+    ), ranked AS (
+      SELECT sessions.*,
+        ROW_NUMBER() OVER (PARTITION BY form_id, corpus_version, answered ORDER BY touched DESC, sequence DESC) AS rank,
+        SUM(answered) OVER (PARTITION BY form_id, corpus_version) AS form_attempts,
+        SUM(correct) OVER (PARTITION BY form_id, corpus_version) AS form_correct FROM sessions
+    ) SELECT * FROM ranked WHERE rank = 1 ORDER BY touched DESC, sequence DESC`).bind(user).all<SessionActivity>()
+
+  const open = new Map<string, SessionActivity>()
+  const finished = new Map<string, SessionActivity>()
+  for (const session of results) {
+    const exam = getExam(session.form_id, session.corpus_version)
+    if (!exam || open.has(exam.id)) continue
+    if (session.answered < exam.questionCount) {
+      open.set(exam.id, session)
+      finished.delete(exam.id)
+    } else {
+      finished.set(exam.id, session)
+    }
+  }
+  return [...open.values(), ...finished.values()]
 }
 
 function sessionInsert(db: Database, user: string, id: string, exam: ExamForm, now: string, initialAttemptId: string | null) {
