@@ -40,6 +40,7 @@ export function CatalogPage({ sessions, subject, forms, year }: {
             <div>
               <h3>{exam.year}年 {exam.period}</h3>
               <p>全{exam.questionCount}問 ・ {exam.format === 'text' ? '本文・解説つき' : '公式冊子で演習'}</p>
+              <a href={`/mock-exams?form=${exam.id}`}>模擬試験（{exam.durationMinutes}分）・受験履歴</a>
             </div>
             <div class="inline-actions">
               {session && <a class="button secondary" href={`/sessions/${session.id}`}>続きから</a>}
