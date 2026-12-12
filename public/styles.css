@@ -241,6 +241,12 @@ progress::-moz-progress-bar { background: #9abfff; }
 .written-answers label, .written-answers dt { font-size: .9rem; font-weight: 700; }
 .written-answers textarea { display: block; margin-top: 4px; padding: 8px; width: 100%; resize: vertical; border: 1px solid #a9b8cb; border-radius: 6px; color: var(--ink); font-family: inherit; font-weight: 400; font-size: 1rem; line-height: 1.6; }
 .written-answers dd { margin: 3px 0 0; white-space: pre-wrap; overflow-wrap: anywhere; }
+[data-draft-badge]:empty, [data-draft-status]:empty { display: none; }
+[data-draft-status] { margin-bottom: 10px; }
+[data-draft-status].error { color: var(--red); }
+[data-draft-conflict] { margin-bottom: 12px; }
+[data-draft-conflict] a { display: block; margin-bottom: 8px; }
+[data-draft] button:disabled { opacity: .6; }
 .question-inner a[aria-current="page"] { font-weight: 700; }
 .save-notice { margin-bottom: 12px; color: var(--green); }
 @media (max-width: 540px) {

@@ -26,9 +26,9 @@ function WrittenAnswers({ answers }: { answers: string[] }) {
 export const sectionLimit = 350
 const titles: Record<Material, string> = { questions: '公式問題冊子', answers: '公式解答例', commentary: '採点講評' }
 
-export function AfternoonExercise({ paper, item, answers, revision, assessment, material, saved }: {
+export function AfternoonExercise({ paper, item, answers, revision, assessment, material, saved, draftKey }: {
   paper: AfternoonPaper; item: AfternoonCase; answers: string[]; revision: number; assessment: Assessment | null
-  material: Material; saved: boolean
+  material: Material; saved: boolean; draftKey: string
 }) {
   const url = afternoonUrl(paper, item)
   const reviewing = material !== 'questions'
@@ -41,7 +41,7 @@ export function AfternoonExercise({ paper, item, answers, revision, assessment, 
       <BookletPreview localPdf={afternoonPdf(paper, material)} source={paper[material].url} page={page} title={titles[material]} />
       <section class="panel question" aria-labelledby="answer-heading">
         <header class="question-header"><h2 id="answer-heading">{reviewing ? '答案を振り返る' : '記述答案'}</h2>
-          {revision > 0 && <span class="pill">{assessment ? assessments[assessment] : '下書き'}</span>}
+          <span data-draft-badge class="pill">{revision > 0 && (assessment ? assessments[assessment] : '下書き')}</span>
         </header>
         <div class="question-inner">
           {saved && <p role="status" class="save-notice">保存しました。</p>}
@@ -54,13 +54,20 @@ export function AfternoonExercise({ paper, item, answers, revision, assessment, 
                 <button name="assessment" value="understood">理解できた</button>
                 <button class="secondary" name="assessment" value="revisit">要復習</button></div></fieldset>
             </form><a href={url}>答案を編集</a>
-          </> : <form method="post" action={url} enctype="multipart/form-data">
+          </> : <form data-draft method="post" action={url} enctype="multipart/form-data">
             <input type="hidden" name="revision" value={revision} />
+            <input type="hidden" name="draftKey" value={draftKey} />
             <p class="muted">小問番号を添えて、設問ごとに記入してください。各欄{sectionLimit}字まで保存できます。</p>
             <div class="written-answers">{answers.map((value, i) => <label key={i}>設問{i + 1}
               <textarea name={`answer${i + 1}`} maxlength={sectionLimit} rows={3}>{value}</textarea></label>)}</div>
+            <p role="status" data-draft-status class="muted"></p>
+            <div data-draft-conflict hidden>
+              <a href={url} target="_blank" rel="noopener noreferrer">保存済みの答案を別タブで開く</a>
+              <button type="button" class="secondary">未保存の変更を破棄して再読込</button>
+            </div>
             <div class="inline-actions"><button class="secondary" name="intent" value="draft">下書きを保存</button>
               <button name="intent" value="compare">保存して解答例と照合</button></div>
+            <script src="/afternoon.js" defer></script>
           </form>}
         </div>
       </section>
