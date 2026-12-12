@@ -1,4 +1,5 @@
 import type { Database } from '../database'
+import { exportCsv, exportRecords } from '../study/export'
 import { Hono, type Context } from 'hono'
 import { streamSSE } from 'hono/streaming'
 import { aiMessages, completeQuestion, type AiPanel, type AiProblem, type AiReply } from '../ai/ask'
@@ -280,6 +281,15 @@ study.get('/progress', async c => {
   const subject = parseSubject(c.req.query('subject'))
   const data = await progressData(c.env.DB, c.get('userId'), subject)
   return c.html(<ProgressPage data={data} subject={subject} filter={c.req.query('category')} />)
+})
+
+study.get('/progress/export/:format', async c => {
+  const format = c.req.param('format')
+  if (format !== 'json' && format !== 'csv') return c.notFound()
+  const records = await exportRecords(c.env.DB, c.get('userId'))
+  c.header('Content-Disposition', `attachment; filename="ipa-sc-study-${records.exportedAt.slice(0, 10)}.${format}"`)
+  if (format === 'json') return c.json(records)
+  return c.body(exportCsv(records), 200, { 'Content-Type': 'text/csv; charset=utf-8' })
 })
 
 export { study }

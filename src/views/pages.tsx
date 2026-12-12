@@ -109,6 +109,14 @@ export function ProgressPage({ data, subject, filter }: { data: Awaited<ReturnTy
       <div class="section-name"><h2>{selected ? `${selected.label}の集計対象` : '最近の回答'}</h2></div>
       <History attempts={selected?.evidence ?? data.history} marks={data.marks} />
     </section>
+    <section class="panel list-panel spaced">
+      <div class="section-name"><h2>学習記録をダウンロード</h2></div>
+      <p class="list-note">全期間・全科目の午前の回答履歴、自信度、現在の要復習マーク、午後の保存済み答案と自己評価を含みます。AIとの会話は含みません。</p>
+      <div class="inline-actions spaced">
+        <a class="button secondary" href="/progress/export/csv" download>CSV（Excel用）</a>
+        <a class="button secondary" href="/progress/export/json" download>JSON</a>
+      </div>
+    </section>
   </Layout>
 }
 
