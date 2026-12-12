@@ -124,7 +124,7 @@ resource "aws_ecs_task_definition" "app" {
       name = "study", image = local.image, essential = true, logConfiguration = local.logs
       environment = [for k, v in merge(local.db_env, {
         APP_HOSTNAME = var.hostname, CF_ACCESS_ISSUER = local.issuer, CF_ACCESS_AUD = cloudflare_zero_trust_access_application.study.aud
-      }, var.on_demand ? { PRUNE_ON_START = "true" } : {}) : { name = k, value = v }]
+      }, var.on_demand ? { PRUNE_ON_START = "true" } : {}, local.bedrock_fallback_env) : { name = k, value = v }]
     },
     {
       name    = "cloudflared", image = var.cloudflared_image, essential = true, logConfiguration = local.logs
@@ -157,7 +157,7 @@ resource "aws_ecs_service" "app" {
   lifecycle {
     ignore_changes = [desired_count, tags["StudyLastActivity"]]
   }
-  depends_on = [aws_secretsmanager_secret_version.tunnel, aws_iam_role_policy.tunnel, aws_rds_cluster_instance.writer, cloudflare_dns_record.app]
+  depends_on = [aws_secretsmanager_secret_version.tunnel, aws_iam_role_policy.tunnel, aws_iam_role_policy.bedrock_fallback, aws_rds_cluster_instance.writer, cloudflare_dns_record.app]
 }
 output "repository_url" { value = aws_ecr_repository.app.repository_url }
 output "ecs_cluster" { value = aws_ecs_cluster.app.name }

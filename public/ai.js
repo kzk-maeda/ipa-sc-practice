@@ -52,6 +52,11 @@ if (form) {
 
   function showReply(answer, reply) {
     updateAnswer(answer, reply.answer)
+    if (reply.model) {
+      const note = document.createElement('small')
+      note.textContent = `回答モデル　${reply.model}`
+      answer.after(note)
+    }
     costs = reply.costs
     panel.querySelector('[data-month-cost]').textContent = usd(costs?.monthly?.total)
     panel.querySelector('[data-forecast-cost]').textContent = usd(costs?.monthly?.forecast)

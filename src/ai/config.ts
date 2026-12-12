@@ -16,8 +16,21 @@ export type InferenceResult = {
 export type ErgoInference = (instructions: string, input: string, limit: number, signal: AbortSignal,
   onDelta?: (delta: string) => Promise<void>) => Promise<InferenceResult>
 
+export const ergoModel = 'us.amazon.ergo-1.0'
+export class BedrockUnavailable extends Error {}
+export type BedrockModel = {
+  model: string
+  infer: ErgoInference
+  inputRate: number
+  outputRate: number
+  cacheReadRate: number
+  cacheWriteRate: number
+  maxOutputTokens: number
+}
+
 export type AiBindings = {
   ERGO_INFERENCE?: ErgoInference
+  BEDROCK_FALLBACK?: BedrockModel
   AI_MODE?: string
   OPENAI_API_KEY?: string
   OPENAI_MODEL?: string
@@ -27,7 +40,8 @@ export type AiBindings = {
   AI_OUTPUT_USD_PER_MILLION?: string
 }
 
-type Provider = { provider: 'openai'; apiKey: string } | { provider: 'ergo'; infer: ErgoInference; cacheReadRate: number; cacheWriteRate: number }
+type Provider = { provider: 'openai'; apiKey: string } |
+  { provider: 'ergo'; infer: ErgoInference; cacheReadRate: number; cacheWriteRate: number; fallback?: BedrockModel }
 
 export type AiConfig = Provider & {
   responseTimeoutMs: number
@@ -51,8 +65,8 @@ export function aiConfig(env: AiBindings): AiConfig | null {
   let inputPrice: number
   let outputPrice: number
   if (env.AI_MODE === 'ergo' && env.ERGO_INFERENCE) {
-    provider = { provider: 'ergo', infer: env.ERGO_INFERENCE, cacheReadRate: 0.033, cacheWriteRate: 1.375 }
-    model = 'us.amazon.ergo-1.0'
+    provider = { provider: 'ergo', infer: env.ERGO_INFERENCE, cacheReadRate: 0.033, cacheWriteRate: 1.375, fallback: env.BEDROCK_FALLBACK }
+    model = ergoModel
     inputPrice = 1.1
     outputPrice = 3.3
   } else if (env.AI_MODE === 'openai' && env.OPENAI_API_KEY?.trim()) {

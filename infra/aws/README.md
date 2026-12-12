@@ -96,6 +96,23 @@ Cloudflare TunnelはECS Fargateから外向きに接続します。タスクの�
 
 - 自動配信中はリリースと同時に手動のTerraform変更を適用するのを避けます。インフラ変更時のTerraformはECSサービスが参照するイメージを引き継ぎます。手動配信に戻すときは、現在のイメージのダイジェストを `image_digest` に設定し、`migration_image_digest` も整合させてから `enable_main_deploy = false` を適用してください。
 
+## Ergo が混雑したときの代替モデル（任意）
+
+既定は Ergo のみです。米国内の Amazon Nova へ切り替えるには、Ohio から `ConverseStream` で利用できる推論プロファイルを選びます。`aws bedrock get-inference-profile --region us-east-2 --inference-profile-identifier us.amazon.nova-lite-v1:0` などで対象モデルと推論先を確認し、[Bedrock の料金](https://aws.amazon.com/bedrock/pricing/)を確認してください。
+
+`terraform.tfvars` の `bedrock_fallback` に以下の項目を持つオブジェクトを指定し、Terraform の変更を適用します。アプリのタスクロールに対象プロファイルと対応する基盤モデルのストリーミング権限が加わります。無効化する場合は `null` に戻して適用します。
+
+| 項目 | 設定値 |
+| --- | --- |
+| `model` | 米国内のバージョン付き Amazon Nova プロファイル ID（例 `us.amazon.nova-lite-v1:0`） |
+| `max_output_tokens` | モデルが対応する出力上限。1〜8192、既定は 2048 |
+| `input_usd_per_million`、`output_usd_per_million` | 入力・出力の 100 万トークン当たりの米ドル単価 |
+| `cache_read_usd_per_million`、`cache_write_usd_per_million` | キャッシュ読込・書込の同単価。非対応なら入力単価を指定 |
+
+有効時は SDK の自動再試行を止め、Ergo が応答ストリーム開始前に `ThrottlingException`、`ServiceUnavailableException`、`ModelNotReadyException` を返したときだけ、同じ制限時間内に一度だけ切り替えます。接続断、タイムアウト、権限不足、ストリーム開始後の失敗では再送しません。代替モデルにも同じ教材・解答・直近の会話・質問を送るため、機密情報を入力しないでください。外部 API キーは不要です。
+
+次の質問の見積もりと任意の月間予算には両モデルのうち高い方を使い、1 回分を予約します。回答には使用したモデルを表示し、累計はそのモデルの単価と使用量（不明ならそのモデルの見積もり）で計算します。
+
 ## アクセス時だけ Fargate を起動する
 
 DB 初期化後、`serve = true` と `on_demand = true` を指定すると、許可された利用者がいつもの URL を開いたときに ECS タスクが起動します。待機画面は8秒おきに同じ URL を開き直します。回答 POST は自動再送しません。演習画面を表示している間は4分おきに利用を記録し、最後の利用から60分経過した後、次の5分間隔のチェックで停止します。JavaScript を無効にした場合はページ遷移や回答が利用記録になります。
