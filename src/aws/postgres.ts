@@ -55,6 +55,10 @@ export class PgDatabase implements Database {
       } finally {
         conn.release()
       }
+      // A conflicting transaction can still be committing. Back off outside the
+      // pool and stagger retries so competing requests don't all restart together.
+      const baseMs = 10 * 2 ** (attempt - 1)
+      await new Promise(resolve => setTimeout(resolve, baseMs + Math.floor(Math.random() * baseMs)))
     }
   }
 }
