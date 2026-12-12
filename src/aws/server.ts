@@ -1,13 +1,12 @@
 import { readFile } from 'node:fs/promises'
 import { extname, resolve, sep } from 'node:path'
 import { serve } from '@hono/node-server'
-import { BedrockRuntimeClient } from '@aws-sdk/client-bedrock-runtime'
 import { app } from '../index'
 import { pruneAi } from '../ai/store'
 import type { AppEnv } from '../auth/access'
 import { PgDatabase } from './postgres'
 import { required, runtimePool } from './connection'
-import { ergoInference } from './ergo'
+import { bedrockBindings } from './bedrock'
 import { scheduleDailyCleanup } from './retention'
 
 const root = resolve('public')
@@ -20,7 +19,7 @@ const hostname = required('APP_HOSTNAME')
 const env: AppEnv['Bindings'] = {
   APP_ENV: 'aws', APP_HOSTNAME: hostname,
   CF_ACCESS_ISSUER: required('CF_ACCESS_ISSUER'), CF_ACCESS_AUD: required('CF_ACCESS_AUD'),
-  AI_MODE: 'ergo', ERGO_INFERENCE: ergoInference(new BedrockRuntimeClient({ region: required('AWS_REGION') })),
+  ...bedrockBindings(required('AWS_REGION'), process.env.BEDROCK_FALLBACK),
   AI_MONTHLY_BUDGET_USD: process.env.AI_MONTHLY_BUDGET_USD,
   AI_DAILY_LIMIT: process.env.AI_DAILY_LIMIT,
   DB: db, ASSETS: { async fetch(request: Request) {

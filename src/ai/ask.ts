@@ -1,7 +1,7 @@
 import type { Database } from '../database'
-import type { AiConfig } from './config'
+import { BedrockUnavailable, type AiConfig } from './config'
 import type { AiCosts } from './pricing'
-import { costMicros, explain } from './responses'
+import { costMicros, estimatedCost, explain } from './responses'
 import { finishRequest, type AiTurn, type ChatTurn, type Thread } from './store'
 
 export const aiMessages = {
@@ -15,7 +15,7 @@ export const aiMessages = {
   storage: 'AIの応答を保存できませんでした。再度お試しください。',
 } as const
 export type AiProblem = keyof typeof aiMessages
-export type AiReply = AiTurn & { incomplete?: boolean; costs?: AiCosts }
+export type AiReply = AiTurn & { model: string; incomplete?: boolean; costs?: AiCosts }
 
 export type AiPanel =
   | { mode: 'stub'; hint?: import('./stub').StubPrompt }
@@ -27,12 +27,18 @@ export async function completeQuestion(
 ): Promise<{ reply: AiReply } | { problem: 'provider' | 'storage' }> {
   // The learner can leave the page while the provider is still generating the answer.
   const signal = AbortSignal.timeout(config.responseTimeoutMs)
+  let selected = config
+  const run = () => explain(selected, input, signal, onDelta)
   let result: Awaited<ReturnType<typeof explain>>
   try {
-    result = await explain(config, input, signal, onDelta)
+    result = await run().catch(error => {
+      if (!(error instanceof BedrockUnavailable) || signal.aborted || config.provider !== 'ergo' || !config.fallback) throw error
+      selected = { ...config, ...config.fallback, fallback: undefined }
+      return run()
+    })
   } catch {
     try {
-      const saved = await finishRequest(db, thread.userId, id, Date.now(), null, null, reserve)
+      const saved = await finishRequest(db, thread.userId, id, Date.now(), null, null, reserve, selected.model)
       return { problem: saved ? 'provider' : 'storage' }
     } catch {
       // An expired lease still retains its reservation for this month's budget.
@@ -40,10 +46,12 @@ export async function completeQuestion(
     }
   }
 
-  const reply = { question, answer: result.answer, incomplete: result.incomplete }
-  const micros = result.usage ? costMicros(config, result.usage) : reserve
+  const reply = { question, answer: result.answer, incomplete: result.incomplete, model: selected.model }
+  // The reservation covers the more expensive model. Settle only the model that answered.
+  const micros = result.usage ? costMicros(selected, result.usage) :
+    selected.provider === 'ergo' ? estimatedCost({ ...selected, fallback: undefined }, input) : reserve
   try {
-    const saved = await finishRequest(db, thread.userId, id, Date.now(), reply, result.usage, micros)
+    const saved = await finishRequest(db, thread.userId, id, Date.now(), reply, result.usage, micros, selected.model)
     return saved ? { reply } : { problem: 'storage' }
   } catch {
     return { problem: 'storage' }

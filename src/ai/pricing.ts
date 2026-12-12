@@ -1,6 +1,7 @@
 import { presetQuestions } from './config'
 
-export type Quote = { baseMicros: number; inputRate: number }
+type ModelQuote = { baseMicros: number; inputRate: number }
+export type Quote = ModelQuote & { fallback?: ModelQuote }
 export type AiCosts = {
   quote: Quote
   monthly: { total: number; forecast: number } | null
@@ -12,10 +13,15 @@ const encoder = new TextEncoder()
 const contentBytes = (text: string) => encoder.encode(JSON.stringify(text)).length - 2
 const presetBytes = Math.max(...Object.values(presetQuestions).map(contentBytes))
 
+export function quoteMicros(quote: Quote, bytes: number) {
+  const price = (model: ModelQuote) => model.baseMicros + bytes * model.inputRate
+  return Math.ceil(Math.max(price(quote), quote.fallback ? price(quote.fallback) : 0))
+}
+
 export function questionMicros(quote: Quote, draft: string) {
   const text = draft.trim()
   const bytes = text ? contentBytes(text) : presetBytes
-  return Math.ceil(quote.baseMicros + bytes * quote.inputRate)
+  return quoteMicros(quote, bytes)
 }
 
 const dollars = new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD', maximumFractionDigits: 4 })

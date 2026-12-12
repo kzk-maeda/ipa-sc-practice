@@ -1,6 +1,7 @@
 import { choices, type Choice, type ExamForm, type TextItem } from '../corpus/catalog'
 import type { AiConfig, Usage } from './config'
 import type { AiTurn } from './store'
+import { quoteMicros, type Quote } from './pricing'
 
 export const promptVersion = 2
 const instructions = [
@@ -35,16 +36,20 @@ export function costMicros(config: AiConfig, usage: Usage) {
   return Math.ceil(cost)
 }
 
-export function inputQuote(config: AiConfig, input: string) {
+export function inputQuote(config: AiConfig, input: string): Quote {
   // The byte count upper-bounds text tokenization. Allow for the message wrapper as well.
   const inputBound = new TextEncoder().encode(instructions + input).length + 512
   // Bedrock may write any part of the input to its implicit cache.
-  const maxInputRate = config.provider === 'ergo' ? Math.max(config.inputRate, config.cacheWriteRate, config.cacheReadRate) : config.inputRate
-  return { baseMicros: inputBound * maxInputRate + config.maxOutputTokens * config.outputRate, inputRate: maxInputRate }
+  const quote = (model: Pick<AiConfig, 'inputRate' | 'outputRate' | 'maxOutputTokens'> & { cacheWriteRate?: number; cacheReadRate?: number }) => {
+    const inputRate = Math.max(model.inputRate, model.cacheWriteRate ?? 0, model.cacheReadRate ?? 0)
+    return { baseMicros: inputBound * inputRate + model.maxOutputTokens * model.outputRate, inputRate }
+  }
+  const primary = quote(config)
+  return config.provider === 'ergo' && config.fallback ? { ...primary, fallback: quote(config.fallback) } : primary
 }
 
 export function estimatedCost(config: AiConfig, input: string) {
-  return Math.ceil(inputQuote(config, input).baseMicros)
+  return quoteMicros(inputQuote(config, input), 0)
 }
 
 function readUsage(value: { input_tokens?: number; output_tokens?: number } | undefined): Usage | null {

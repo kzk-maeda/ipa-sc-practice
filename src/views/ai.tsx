@@ -19,7 +19,8 @@ function Costs({ costs, draft }: { costs?: AiCosts; draft: string }) {
     <details>
       <summary>推論費用の計算方法（USD）</summary>
       <p>次の質問は、問題文と会話履歴を含め、回答が最大の長さになる場合を想定した高めの見積もりです。未入力時は定型質問のうち最も高い金額を表示します。</p>
-      <p>今月の累計は、日本時間で今月に送信して回答を受け取った分の概算です。使用量が不明な回答には送信時の見積もりを使います。月末の予測は、今日までの1日平均を今月の日数で換算したものです。実際の請求額とは異なる場合があります。</p>
+      {costs?.quote.fallback && <p>代替モデルの利用時に備え、次の質問には両モデルで高い方の見積もりを表示します。</p>}
+      <p>今月の累計は、日本時間で今月に送信して回答を受け取った分の概算です。使用量が不明な回答には使用モデルの見積もりを使います。月末の予測は、今日までの1日平均を今月の日数で換算したものです。実際の請求額とは異なる場合があります。</p>
     </details>
   </div>
 }
@@ -42,7 +43,10 @@ export function AiSection({ ai, item, url }: { ai: AiPanel; item: TextItem; url:
       <ol class="ai-turns" data-ai-turns={historyLimit} aria-label="この問題のAI会話">
         {ai.turns.map(turn => <li class="ai-turn" data-pending={turn.state === 'pending' ? turn.id : undefined}>
           <p><b>あなた</b> <span>{turn.question}</span></p>
-          {turn.state === 'complete' ? <Answer text={turn.answer} /> :
+          {turn.state === 'complete' ? <>
+            <Answer text={turn.answer} />
+            <small>回答モデル　{turn.model}</small>
+          </> :
             <div class="ai-answer" role="status">{turn.state === 'pending' ? <>
               AIが回答しています…<noscript><a href={`${url}#ai`}>回答を確認</a></noscript>
             </> : '回答を取得できませんでした。'}</div>}

@@ -201,7 +201,7 @@ study.get('/sessions/:id/items/:position/ai/:requestId', async c => {
   if (!target?.attempt) return c.notFound()
   const { thread, exam, item, attempt } = target
   const context = await chatContext(c.env.DB, thread, config, exam, item, attempt.choice).catch(() => null)
-  return c.json({ state: 'complete', answer: row.answer, costs: context?.costs })
+  return c.json({ state: 'complete', answer: row.answer, model: row.model, costs: context?.costs })
 })
 
 study.post('/sessions/:id/items/:position/ai', async c => {
@@ -236,7 +236,7 @@ study.post('/sessions/:id/items/:position/ai', async c => {
     if (previous.payload_hash !== hash) return aiError(c, url, 'conflict', 409)
     if (previous.state === 'pending' && previous.lease_until > Date.now()) return aiError(c, url, 'pending', 409)
     if (!previous.question || !previous.answer) return aiError(c, url, 'gone', 409)
-    const reply = await withCosts({ question: previous.question, answer: previous.answer })
+    const reply = await withCosts({ question: previous.question, answer: previous.answer, model: previous.model })
     return useStream ? privateAiStream(c, stream => stream.writeSSE({ event: 'done', data: JSON.stringify(reply) })) :
       aiSuccess(c, url, reply)
   }

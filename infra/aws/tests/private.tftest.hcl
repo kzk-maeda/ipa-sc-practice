@@ -30,6 +30,10 @@ run "private_origin_and_signup" {
     hostname           = "aws-study.example.net"
   }
   assert {
+    condition     = length(aws_iam_role_policy.bedrock_fallback) == 0 && length(local.bedrock_fallback_env) == 0
+    error_message = "The default task must have neither fallback permissions nor configuration."
+  }
+  assert {
     condition     = length(data.cloudflare_zone.app) == 0 && cloudflare_dns_record.app.zone_id == var.cloudflare_zone_id && cloudflare_dns_record.app.name == var.hostname
     error_message = "An explicit zone ID and hostname must continue to work without zone discovery."
   }
@@ -65,6 +69,47 @@ run "private_origin_and_signup" {
     )
     error_message = "Cognito must accept the scopes requested by Cloudflare Access."
   }
+}
+
+run "nova_fallback" {
+  command = plan
+  variables {
+    bedrock_fallback = {
+      model                       = "us.amazon.nova-lite-v1:0"
+      input_usd_per_million       = 1
+      output_usd_per_million      = 2
+      cache_read_usd_per_million  = 3
+      cache_write_usd_per_million = 4
+    }
+  }
+  assert {
+    condition = (
+      jsondecode(local.bedrock_fallback_env.BEDROCK_FALLBACK) == {
+        model     = "us.amazon.nova-lite-v1:0", maxOutputTokens = 2048,
+        inputRate = 1, outputRate = 2, cacheReadRate = 3, cacheWriteRate = 4
+      } &&
+      jsondecode(aws_iam_role_policy.bedrock_fallback[0].policy).Statement[0].Action == "bedrock:InvokeModelWithResponseStream" &&
+      toset(jsondecode(aws_iam_role_policy.bedrock_fallback[0].policy).Statement[0].Resource) == toset([
+        "arn:aws:bedrock:us-east-2:123456789012:inference-profile/us.amazon.nova-lite-v1:0",
+        "arn:aws:bedrock:us-*::foundation-model/amazon.nova-lite-v1:0"
+      ])
+    )
+    error_message = "Only the configured profile and its foundation model may be streamed."
+  }
+}
+
+run "reject_wildcard_model" {
+  command = plan
+  variables {
+    bedrock_fallback = {
+      model                       = "us.amazon.nova-*"
+      input_usd_per_million       = 1
+      output_usd_per_million      = 2
+      cache_read_usd_per_million  = 3
+      cache_write_usd_per_million = 4
+    }
+  }
+  expect_failures = [var.bedrock_fallback]
 }
 
 run "bootstrap_ipa_domain" {
