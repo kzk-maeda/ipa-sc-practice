@@ -204,6 +204,12 @@ progress::-moz-progress-bar { background: #9abfff; }
 .ai-status { margin: 10px 0; }
 .ai-section fieldset { border: 0; padding: 0; margin: 0; min-width: 0; }
 .ai-section textarea { display: block; width: 100%; margin: 6px 0 9px; padding: 10px; border: 1px solid var(--border); border-radius: 7px; font: inherit; }
+.ai-costs { margin-bottom: 14px; font-size: .8125rem; color: var(--muted); }
+.ai-costs dl { display: grid; grid-template-columns: repeat(3, 1fr); margin: 0 0 4px; padding: 9px 0; background: var(--background); border-radius: 8px; text-align: center; }
+.ai-costs dl > div + div { border-left: 1px solid var(--border); }
+.ai-costs dd { margin: 0; color: var(--navy); font-size: .9375rem; font-weight: 700; font-variant-numeric: tabular-nums; }
+.ai-costs summary { width: fit-content; cursor: pointer; }
+.ai-costs p { margin-top: 6px; }
 [data-ai-clear] { margin-top: 12px; }
 
 .booklet-layout { grid-template-columns: minmax(0, 1fr) minmax(0, 380px); }

@@ -64,10 +64,12 @@ export function aiConfig(env: AiBindings): AiConfig | null {
   }
   const inputRate = positive(env.AI_INPUT_USD_PER_MILLION, inputPrice)
   const outputRate = positive(env.AI_OUTPUT_USD_PER_MILLION, outputPrice)
-  const dailyLimit = positive(env.AI_DAILY_LIMIT, 20)
-  const monthlyBudgetMicros = Math.floor(positive(env.AI_MONTHLY_BUDGET_USD, 5) * 1_000_000)
+  // No spending or daily cap unless the operator explicitly sets one.
+  const dailyLimit = Number(env.AI_DAILY_LIMIT ?? 0)
+  const budget = Number(env.AI_MONTHLY_BUDGET_USD ?? 0)
+  const monthlyBudgetMicros = Math.floor(budget * 1_000_000)
   if (!Number.isFinite(inputRate) || !Number.isFinite(outputRate) || !Number.isSafeInteger(dailyLimit) ||
-    !Number.isSafeInteger(monthlyBudgetMicros) || monthlyBudgetMicros < 1) return null
+    dailyLimit < 0 || !Number.isSafeInteger(monthlyBudgetMicros) || (budget !== 0 && monthlyBudgetMicros < 1)) return null
   return {
     ...provider, model, inputRate, outputRate, dailyLimit, monthlyBudgetMicros,
     maxOutputTokens: provider.provider === 'ergo' ? 8192 : 800,

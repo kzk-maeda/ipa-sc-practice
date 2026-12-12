@@ -5,7 +5,7 @@ import pg from 'pg'
 import { PgDatabase } from '../src/aws/postgres'
 import { defaultExam } from '../src/corpus/catalog'
 import { createSession, latestSessions, saveAttempt, sessionAttempts, progressData, setMark } from '../src/study/store'
-import { clearThread, finishRequest, previousRequest, recentTurns, reserveRequest } from '../src/ai/store'
+import { clearThread, finishRequest, monthlyCosts, previousRequest, recentTurns, reserveRequest } from '../src/ai/store'
 import { assessWork, afternoonWork, saveDraft } from '../src/study/afternoon'
 import { dashboardData } from '../src/study/dashboard'
 import { aiConfig } from '../src/ai/config'
@@ -65,4 +65,9 @@ test('PostgreSQL grades and resumes sessions and serializes competing AI budget 
   assert.equal((await recentTurns(db, winner, now)).length, 1)
   assert.ok(await clearThread(db, winner, now))
   assert.deepEqual(await recentTurns(db, winner, now), [])
+  assert.equal((await monthlyCosts(db, winner.userId, now)).total, 3000)
+  const unlimited = aiConfig({ AI_MODE: 'openai', OPENAI_API_KEY: 'fixture' })!
+  const next = reserve(user)
+  assert.deepEqual(await Promise.all([next, next].map(r => reserveRequest(db, r, unlimited))).then(rows => rows.sort()), [false, true])
+  assert.equal(await reserveRequest(db, { ...reserve(user), position: 2, reserve: 6_000_000 }, unlimited), true)
 })

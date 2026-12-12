@@ -2,11 +2,11 @@ import type { Database } from '../database'
 import { Hono, type Context } from 'hono'
 import { streamSSE } from 'hono/streaming'
 import { aiMessages, completeQuestion, type AiPanel, type AiProblem, type AiReply } from '../ai/ask'
-import { aiConfig, questionText } from '../ai/config'
-import { buildInput, estimatedCost, promptVersion } from '../ai/responses'
-import { clearThread, hashQuestion, previousRequest, recentTurns, reserveRequest, type Thread } from '../ai/store'
+import { aiConfig, questionText, type AiConfig } from '../ai/config'
+import { buildInput, estimatedCost, inputQuote, promptVersion } from '../ai/responses'
+import { clearThread, hashQuestion, monthlyCosts, previousRequest, recentTurns, reserveRequest, type Thread } from '../ai/store'
 import type { AppEnv } from '../auth/access'
-import { choices, defaultExam, exams, getExam, getItem, parseSubject, type Choice } from '../corpus/catalog'
+import { choices, defaultExam, exams, getExam, getItem, parseSubject, type Choice, type ExamForm, type TextItem } from '../corpus/catalog'
 import { stubReply, type StubPrompt } from '../ai/stub'
 import {
   createSession, isMarked, latestSessions, openSession, progressData, saveAttempt,
@@ -58,6 +58,16 @@ function parsePrompt(value: unknown): StubPrompt | undefined {
   if (value === 'reason' || value === 'approach') return value
 }
 
+async function chatContext(db: Database, thread: Thread, config: AiConfig, exam: ExamForm, item: TextItem, choice: Choice) {
+  const now = Date.now()
+  const [turns, monthly] = await Promise.all([
+    recentTurns(db, thread, now),
+    monthlyCosts(db, thread.userId, now).catch(() => null),
+  ])
+  const quote = inputQuote(config, buildInput(exam, item, choice, turns, ''))
+  return { turns, costs: { quote, monthly } }
+}
+
 study.get('/study', async c => {
   const sessions = await latestSessions(c.env.DB, c.get('userId'))
   const session = sessions.find(candidate => getExam(candidate.form_id, candidate.corpus_version))
@@ -106,17 +116,18 @@ study.get('/sessions/:id/items/:position', async c => {
   if (!item || !saved) return c.notFound()
   const { session, exam } = saved
   const attempts = await sessionAttempts(c.env.DB, c.get('userId'), id)
-  const answered = attempts.some(attempt => attempt.position === item.number)
-  const marked = answered && await isMarked(c.env.DB, c.get('userId'), item.group)
+  const attempt = attempts.find(entry => entry.position === item.number)
+  const marked = !!attempt && await isMarked(c.env.DB, c.get('userId'), item.group)
   let ai: AiPanel | undefined
-  if (answered && item.format === 'text') {
+  if (attempt && item.format === 'text') {
     if (c.env.AI_MODE === 'stub') ai = { mode: 'stub', hint: parsePrompt(c.req.query('hint')) }
     const config = aiConfig(c.env)
     if (config) {
       const thread = { userId: c.get('userId'), sessionId: id, position: item.number }
       const problem = c.req.query('ai_error')
       const notice = problem && Object.hasOwn(aiMessages, problem) ? aiMessages[problem as AiProblem] : undefined
-      ai = { mode: config.provider, turns: await recentTurns(c.env.DB, thread, Date.now()).catch(() => []), notice }
+      const context = await chatContext(c.env.DB, thread, config, exam, item, attempt.choice).catch(() => ({ turns: [] }))
+      ai = { mode: config.provider, ...context, notice }
     }
   }
   return c.html(<StudyPage {...{ exam, item, session, attempts, marked, ai }} showPdf={c.req.query('booklet') === '1'} />)
@@ -199,11 +210,17 @@ study.post('/sessions/:id/items/:position/ai', async c => {
   const db = c.env.DB
   const useStream = c.req.header('Accept')?.includes('text/event-stream')
   const hash = await hashQuestion(thread, question)
-  const replay = (previous: NonNullable<Awaited<ReturnType<typeof previousRequest>>>) => {
+  // Read persisted totals, including on replay. A failed estimate must never turn
+  // a saved answer into a failed submission.
+  const withCosts = async (reply: AiReply) => {
+    const context = await chatContext(db, thread, config, exam, item, attempt.choice).catch(() => null)
+    return { ...reply, costs: context?.costs }
+  }
+  const replay = async (previous: NonNullable<Awaited<ReturnType<typeof previousRequest>>>) => {
     if (previous.payload_hash !== hash) return aiError(c, url, 'conflict', 409)
     if (previous.state === 'pending' && previous.lease_until > Date.now()) return aiError(c, url, 'pending', 409)
     if (!previous.question || !previous.answer) return aiError(c, url, 'gone', 409)
-    const reply = { question: previous.question, answer: previous.answer }
+    const reply = await withCosts({ question: previous.question, answer: previous.answer })
     return useStream ? privateAiStream(c, stream => stream.writeSSE({ event: 'done', data: JSON.stringify(reply) })) :
       aiSuccess(c, url, reply)
   }
@@ -226,7 +243,7 @@ study.post('/sessions/:id/items/:position/ai', async c => {
 
   if (!useStream) {
     const result = await completeQuestion(db, thread, requestId, question, input, reserve, config, c.req.raw.signal)
-    return 'reply' in result ? aiSuccess(c, url, result.reply) :
+    return 'reply' in result ? aiSuccess(c, url, await withCosts(result.reply)) :
       aiError(c, url, result.problem, result.problem === 'provider' ? 502 : 503)
   }
 
@@ -237,7 +254,7 @@ study.post('/sessions/:id/items/:position/ai', async c => {
     const result = await completeQuestion(db, thread, requestId, question, input, reserve, config, signal,
       text => stream.writeSSE({ event: 'delta', data: JSON.stringify({ text }) }))
     if (!stream.aborted) await stream.writeSSE('reply' in result
-      ? { event: 'done', data: JSON.stringify(result.reply) }
+      ? { event: 'done', data: JSON.stringify(await withCosts(result.reply)) }
       : { event: 'error', data: JSON.stringify({ code: result.problem, error: aiMessages[result.problem] }) })
   })
 })

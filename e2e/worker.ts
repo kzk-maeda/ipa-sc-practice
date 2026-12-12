@@ -10,7 +10,7 @@ const infer: ErgoInference = async (_instructions, _input, _limit, _signal, onDe
     '\n\n<script>学習メモ</script>',
   ]
   for (const chunk of chunks) await onDelta?.(chunk)
-  return { answer: chunks.join(''), usage: null, incomplete: false }
+  return { answer: chunks.join(''), usage: { input: 1000, output: 2000 }, incomplete: false }
 }
 
 export default {

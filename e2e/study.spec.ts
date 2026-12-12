@@ -340,6 +340,14 @@ test.describe('AI explanations', () => {
     await page.goto(location)
     const review = page.locator('[data-review-form] button')
     const question = 'LRU方式を表で説明してください。'
+    const estimate = page.locator('[data-next-cost]')
+    const total = page.locator('[data-month-cost]')
+    const forecast = page.locator('[data-forecast-cost]')
+    await expect(total).toHaveText('$0.00')
+    await expect(forecast).toHaveText('$0.00')
+    const initial = await estimate.innerText()
+    await page.getByLabel('質問', { exact: true }).fill('質問'.repeat(250))
+    expect(Number((await estimate.innerText()).slice(1))).toBeGreaterThan(Number(initial.slice(1)))
     const turn = page.locator('.ai-turn')
     const answer = turn.locator('.ai-answer')
     let release!: () => void
@@ -365,6 +373,8 @@ test.describe('AI explanations', () => {
     }
     await expect(page.locator('.ai-status')).toHaveText('回答が届きました。')
     const checkAnswer = async () => {
+      await expect(total).toHaveText('$0.0077')
+      expect(Number((await forecast.innerText()).slice(1))).toBeGreaterThanOrEqual(0.0077)
       await expect(turn).toHaveCount(1)
       await expect(turn).toContainText(question)
       await expect(answer.locator('p strong')).toHaveText('ウの 6000 番地')

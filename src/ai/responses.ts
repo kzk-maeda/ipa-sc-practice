@@ -35,12 +35,16 @@ export function costMicros(config: AiConfig, usage: Usage) {
   return Math.ceil(cost)
 }
 
-export function estimatedCost(config: AiConfig, input: string) {
+export function inputQuote(config: AiConfig, input: string) {
   // The byte count upper-bounds text tokenization. Allow for the message wrapper as well.
   const inputBound = new TextEncoder().encode(instructions + input).length + 512
   // Bedrock may write any part of the input to its implicit cache.
   const maxInputRate = config.provider === 'ergo' ? Math.max(config.inputRate, config.cacheWriteRate, config.cacheReadRate) : config.inputRate
-  return Math.ceil(inputBound * maxInputRate + config.maxOutputTokens * config.outputRate)
+  return { baseMicros: inputBound * maxInputRate + config.maxOutputTokens * config.outputRate, inputRate: maxInputRate }
+}
+
+export function estimatedCost(config: AiConfig, input: string) {
+  return Math.ceil(inputQuote(config, input).baseMicros)
 }
 
 function readUsage(value: { input_tokens?: number; output_tokens?: number } | undefined): Usage | null {

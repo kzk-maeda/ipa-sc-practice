@@ -64,18 +64,18 @@ variable "ai" {
     model                  = string
     input_usd_per_million  = number
     output_usd_per_million = number
-    daily_limit            = optional(number, 20)
-    monthly_budget_usd     = optional(number, 5)
+    daily_limit            = optional(number, 0)
+    monthly_budget_usd     = optional(number, 0)
   })
   default = null
 
   validation {
     condition = var.ai == null ? true : (
       length(trimspace(var.ai.model)) > 0 &&
-      var.ai.daily_limit >= 1 && floor(var.ai.daily_limit) == var.ai.daily_limit &&
+      var.ai.daily_limit >= 0 && floor(var.ai.daily_limit) == var.ai.daily_limit &&
       var.ai.input_usd_per_million > 0 && var.ai.output_usd_per_million > 0 &&
-      var.ai.monthly_budget_usd >= 0.000001
+      (var.ai.monthly_budget_usd == 0 || var.ai.monthly_budget_usd >= 0.000001)
     )
-    error_message = "AI settings require a model, positive prices and budget, and a positive whole-number daily limit."
+    error_message = "AI settings require a model and positive prices. Use zero for no cap, or a positive whole-number daily limit and a budget of at least 0.000001 USD."
   }
 }

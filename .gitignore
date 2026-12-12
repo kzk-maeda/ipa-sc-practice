@@ -180,3 +180,4 @@ __pycache__/
 # Generated browser assets
 /public/vendor/pdfjs/
 /public/vendor/markdown.js
+/public/vendor/pricing.js

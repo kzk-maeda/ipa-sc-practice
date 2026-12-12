@@ -58,7 +58,9 @@ npx wrangler secret put OPENAI_API_KEY --config wrangler.staging.generated.json
 npx wrangler deploy --config wrangler.staging.generated.json
 ```
 
-キーは `*.tfvars` やGitに入れず、環境ごとのWorkerシークレットを使います。配備済みWorkerで会話の30日削除を毎日3時（日本時間）に実行します。利用枠はD1に記録し、先に月額の概算を予約します。APIがトークン実績を返した場合は実績で精算し、取得できない場合は予約額を記録します。
+キーは `*.tfvars` やGitに入れず、環境ごとのWorkerシークレットを使います。配備済みWorkerで会話の30日削除を毎日3時（日本時間）に実行します。推論費用はD1に記録し、チャット欄に利用者ごとの累計と月末の予測を表示します。APIがトークン実績を返した場合は実績で精算し、取得できない場合は送信時の見積もりを記録します。
+
+`ai.daily_limit`（1人1日あたりの回数）と `ai.monthly_budget_usd`（環境全体の月間予算）は、未指定または0で無制限です。既存環境で上限を外す場合は、値を0にしてTerraformの適用、Wrangler設定の再生成、Workerの再配備を行います。
 
 ## リソースを作らずに検証する
 

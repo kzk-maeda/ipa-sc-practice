@@ -1,4 +1,5 @@
 import { renderAnswer } from '/vendor/markdown.js'
+import { questionMicros, usd } from '/vendor/pricing.js'
 
 const form = document.querySelector('[data-ai-form]')
 if (form) {
@@ -9,7 +10,20 @@ if (form) {
   const turns = document.querySelector('[data-ai-turns]')
   const clear = document.querySelector('[data-ai-clear]')
   const clearButton = clear.querySelector('button')
+  const panel = form.querySelector('.ai-costs')
+  const nextCost = panel.querySelector('[data-next-cost]')
+  let costs = JSON.parse(panel.dataset.aiCosts || 'null')
   let lastSubmission
+
+  function previewCost(text) {
+    nextCost.textContent = usd(costs ? questionMicros(costs.quote, text) : undefined)
+  }
+
+  textarea.addEventListener('input', () => previewCost(textarea.value))
+  for (const preset of form.querySelectorAll('[data-question]')) {
+    preset.addEventListener('focus', () => previewCost(preset.dataset.question))
+    preset.addEventListener('blur', () => previewCost(textarea.value))
+  }
 
   function startTurn(text) {
     const entry = document.createElement('li')
@@ -84,6 +98,7 @@ if (form) {
     const { entry, answer } = startTurn(submission)
     if (!payload.has('prompt')) textarea.value = ''
     fieldset.disabled = true
+    previewCost(submission)
     clearButton.disabled = true
     status.textContent = 'AIが回答しています…'
     try {
@@ -96,6 +111,9 @@ if (form) {
       }
       const reply = await readReply(response, answer)
       updateAnswer(answer, reply.answer)
+      costs = reply.costs
+      panel.querySelector('[data-month-cost]').textContent = usd(costs?.monthly?.total)
+      panel.querySelector('[data-forecast-cost]').textContent = usd(costs?.monthly?.forecast)
       while (turns.children.length > Number(turns.dataset.aiTurns)) turns.firstElementChild.remove()
       clear.hidden = false
       requestId.value = crypto.randomUUID()
@@ -106,6 +124,7 @@ if (form) {
       if (['provider', 'gone', 'conflict'].includes(error.code)) requestId.value = crypto.randomUUID()
       status.textContent = error.message || 'AIに質問できませんでした。'
     } finally {
+      previewCost(textarea.value)
       clearButton.disabled = false
       fieldset.disabled = false
     }

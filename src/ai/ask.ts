@@ -1,12 +1,13 @@
 import type { Database } from '../database'
 import type { AiConfig } from './config'
+import type { AiCosts } from './pricing'
 import { costMicros, explain } from './responses'
 import { finishRequest, type AiTurn, type Thread } from './store'
 
 export const aiMessages = {
   invalid: '1,500文字以内の質問を入力してください。',
   config: 'AIの設定を確認してください。',
-  quota: 'AIの利用枠に達したか、別の質問に回答中です。時間をおいてお試しください。',
+  quota: '設定されたAIの利用回数または予算の上限に達しました。',
   pending: 'この質問に回答中です。時間をおいてお試しください。',
   conflict: '同じ送信IDで異なる質問を送れません。画面を開き直してください。',
   gone: 'この応答は再表示できません。新しい質問として送信してください。',
@@ -14,11 +15,11 @@ export const aiMessages = {
   storage: 'AIの応答を保存できませんでした。再度お試しください。',
 } as const
 export type AiProblem = keyof typeof aiMessages
-export type AiReply = AiTurn & { incomplete?: boolean }
+export type AiReply = AiTurn & { incomplete?: boolean; costs?: AiCosts }
 
 export type AiPanel =
   | { mode: 'stub'; hint?: import('./stub').StubPrompt }
-  | { mode: 'openai' | 'ergo'; turns: AiTurn[]; notice?: string }
+  | { mode: 'openai' | 'ergo'; turns: AiTurn[]; notice?: string; costs?: AiCosts }
 
 export async function completeQuestion(
   db: Database, thread: Thread, id: string, question: string, input: string, reserve: number,

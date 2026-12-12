@@ -1,0 +1,27 @@
+import { presetQuestions } from './config'
+
+export type Quote = { baseMicros: number; inputRate: number }
+export type AiCosts = {
+  quote: Quote
+  monthly: { total: number; forecast: number } | null
+}
+
+// The server prices the full prompt with an empty question. Only the JSON string
+// contents change while typing. Unsent text stays in the browser.
+const encoder = new TextEncoder()
+const contentBytes = (text: string) => encoder.encode(JSON.stringify(text)).length - 2
+const presetBytes = Math.max(...Object.values(presetQuestions).map(contentBytes))
+
+export function questionMicros(quote: Quote, draft: string) {
+  const text = draft.trim()
+  const bytes = text ? contentBytes(text) : presetBytes
+  return Math.ceil(quote.baseMicros + bytes * quote.inputRate)
+}
+
+const dollars = new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD', maximumFractionDigits: 4 })
+
+export function usd(micros?: number) {
+  if (micros === undefined) return '—'
+  if (micros > 0 && micros < 100) return '<$0.0001'
+  return dollars.format(micros / 1_000_000)
+}

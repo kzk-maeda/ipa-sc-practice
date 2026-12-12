@@ -99,11 +99,11 @@ run "enable_openai_settings_without_secret" {
     condition = (
       output.wrangler_config.vars.AI_MODE == "openai" &&
       output.wrangler_config.vars.OPENAI_MODEL == "gpt-4.1-mini" &&
-      output.wrangler_config.vars.AI_DAILY_LIMIT == "20" &&
-      output.wrangler_config.vars.AI_MONTHLY_BUDGET_USD == "5" &&
+      output.wrangler_config.vars.AI_DAILY_LIMIT == "0" &&
+      output.wrangler_config.vars.AI_MONTHLY_BUDGET_USD == "0" &&
       length(output.wrangler_config.triggers.crons) == 1 &&
       !contains(keys(output.wrangler_config.vars), "OPENAI_API_KEY")
     )
-    error_message = "AI settings must use the selected model and quota, with a separate secret and scheduled cleanup."
+    error_message = "AI settings must use the selected model without default caps, with a separate secret and scheduled cleanup."
   }
 }
