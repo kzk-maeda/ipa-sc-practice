@@ -59,7 +59,7 @@ function Source({ exam, item, answered, url, showPdf }: { exam: ExamForm; item: 
   </footer>
 }
 
-function QuestionBody({ exam, item }: { exam: ExamForm; item: TextItem }) {
+export function QuestionBody({ exam, item }: { exam: ExamForm; item: TextItem }) {
   const figure = item.figure
   const figureUrl = figure && `/questions/${exam.version}/${figure.path}`
   return <>
