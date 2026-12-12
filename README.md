@@ -82,3 +82,10 @@ Playwright はテスト専用の D1 を作成します。iPhone 13 相当の Web
 - 公式資料の再取得と照合には Python 3 と Poppler の `pdftotext` が必要です。リポジトリ直下で `python scripts/corpus/catalog.py --subject a1 --refresh` または `python scripts/corpus/catalog.py --subject a2 --refresh` を実行します。照合結果と保存済みマニフェストに差分がある場合は終了コードで知らせます。図表の再生成は PyMuPDF と Pillow を用意して `python scripts/corpus/rebuild.py` を実行します。
 
 午後の公式資料のURLとSHA-256、大問の開始ページ、設問数は `src/corpus/afternoon-sources.json` に記録しています。
+添削用の `src/corpus/afternoon-feedback.ts` には、上記の公式問題・解答例・採点講評と照合した字数条件や要点を設問順に要約しています。セキュリティの学習は防御に限り、攻撃手順やコードの添削は対象外です。
+
+## 午後のAI参考添削
+
+AIを設定した環境では、保存した答案を解答例と照合する画面に、今回の費用の見積もりと「AIに添削を依頼する」が表示されます。依頼すると、その大問の保存済み答案とIPA資料の要約をAIに送ります。個人情報や機密情報は答案に含めないでください。AIは設問ごとに字数・要点・改善例を示します。公式の採点ではありません。問題冊子・解答例・採点講評で確認してください。
+
+同じ利用者・試験期・大問・答案の添削結果は30日間再利用します。自己評価を変更しても、添削の再依頼や追加料金は発生しません。添削費用も「AIに聞く」の月間集計に含めます。
