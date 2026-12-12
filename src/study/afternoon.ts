@@ -28,8 +28,11 @@ export async function saveDraft(db: Database, user: string, paper: string, numbe
     : db.prepare(`UPDATE afternoon_work SET answers = ?, assessment = NULL, revision = revision + 1, updated_at = ?
         WHERE user_id = ? AND paper_id = ? AND case_number = ? AND revision = ? AND answers <> ?`)
       .bind(content, now, user, paper, number, revision, content)
-  if ((await stmt.run()).meta.changes) return true
-  return (await afternoonWork(db, user, paper, number))?.answers === content
+  if ((await stmt.run()).meta.changes) return { revision: revision + 1, assessment: null }
+  // A retry or an unchanged submission must use the stored revision and keep its assessment.
+  const saved = await afternoonWork(db, user, paper, number)
+  if (saved?.answers !== content) return false
+  return { revision: saved.revision, assessment: saved.assessment }
 }
 
 export async function assessWork(db: Database, user: string, paper: string, number: number, revision: number, assessment: Assessment) {
