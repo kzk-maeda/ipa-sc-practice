@@ -1,0 +1,25 @@
+import { expect, test } from '@playwright/test'
+
+test.use({ javaScriptEnabled: true })
+
+test('dashboard shows calendar, subject links and an optional local countdown in JST', async ({ page }) => {
+  await page.clock.setFixedTime(new Date('2028-02-28T15:00:00.000Z'))
+  await page.goto('/')
+  await expect(page.locator('.activity-calendar time')).toHaveCount(30)
+  await page.getByText('試験日を設定', { exact: true }).click()
+  expect(await page.evaluate<number>('document.documentElement.scrollWidth')).toBeLessThanOrEqual(page.viewportSize()!.width)
+  await page.getByLabel('試験日', { exact: true }).fill('2028-03-01')
+  await page.getByRole('button', { name: '保存', exact: true }).click()
+  await expect(page.getByText('試験日まであと1日')).toBeVisible()
+  await page.reload()
+  await expect(page.getByText('試験日まであと1日')).toBeVisible()
+  await page.clock.setFixedTime(new Date('2028-02-29T15:00:00.000Z'))
+  await page.reload()
+  await page.getByText('今日は試験日です').click()
+  await page.getByRole('button', { name: '解除', exact: true }).click()
+  await page.reload()
+  await expect(page.getByText('試験日を設定', { exact: true })).toBeVisible()
+  await page.getByRole('link', { name: '午前Ⅱの弱点を分野別に見る' }).click()
+  await expect(page).toHaveURL(/progress\?subject=a2#categories$/)
+  await expect(page.locator('#categories')).toBeVisible()
+})

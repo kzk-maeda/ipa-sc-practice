@@ -237,6 +237,34 @@ progress::-moz-progress-bar { background: #9abfff; }
 .dashboard-resume .button.secondary { color: white; background: transparent; }
 .dashboard-section { margin-top: 22px; }
 .dashboard-section .stat-grid { margin-top: 9px; }
+.dashboard-heading { flex-wrap: wrap; }
+.exam-date { max-width: 100%; }
+.exam-date summary { color: var(--blue-dark); font-weight: 700; padding-block: 7px; }
+.exam-date input { max-width: 100%; min-height: 44px; padding: 5px; border: 1px solid var(--border); background: white; color: var(--ink); border-radius: 7px; }
+.exam-date button[hidden] { display: none; }
+.morning-stats { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; font-variant-numeric: tabular-nums; }
+.activity-calendar { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); text-align: center; gap: 4px; margin-top: 10px; }
+.activity-calendar span, .activity-calendar small { font-size: .75rem; }
+.activity-calendar span { color: var(--muted); }
+.activity-calendar time { display: grid; line-height: 1.35; padding: 4px 0; border-radius: 6px; background: var(--background); color: var(--muted); }
+.activity-calendar [data-level="1"] { background: #dce9fb; color: var(--navy); }
+.activity-calendar [data-level="2"] { background: #a6c9fc; color: var(--navy); }
+.activity-calendar [data-level="3"] { background: var(--blue); color: white; }
+.activity-calendar [data-level="4"] { background: var(--navy); color: white; }
+.activity-calendar time:last-child { outline: 2px solid var(--blue); }
+.accuracy-table { width: 100%; margin: 8px 0 12px; border-collapse: collapse; text-align: right; font-size: .9rem; }
+.accuracy-table :is(th, td) { padding: 6px 0; border-bottom: 1px solid var(--border); }
+.accuracy-table th:first-child { text-align: left; }
+.accuracy-table thead { color: var(--muted); font-size: .8125rem; }
+.accuracy-table tbody th { font-weight: 500; }
+.remaining-questions { margin-top: 14px; padding: 0; font-size: .875rem; }
+.remaining-questions li { display: flex; flex-wrap: wrap; gap: 2px 10px; justify-content: space-between; align-items: baseline; }
+.remaining-questions li + li { margin-top: 6px; }
+@media (max-width: 800px) {
+  .morning-stats { grid-template-columns: minmax(0, 1fr); }
+  .activity-calendar { gap: 3px; }
+  .activity-calendar small { font-size: .6875rem; }
+}
 .written-answers { display: grid; gap: 16px; margin: 16px 0; }
 .written-answers label, .written-answers dt { font-size: .9rem; font-weight: 700; }
 .written-answers textarea { display: block; margin-top: 4px; padding: 8px; width: 100%; resize: vertical; border: 1px solid #a9b8cb; border-radius: 6px; color: var(--ink); font-family: inherit; font-weight: 400; font-size: 1rem; line-height: 1.6; }
