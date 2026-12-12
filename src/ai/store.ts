@@ -6,9 +6,14 @@ const usageLifetime = 90 * 86_400_000
 
 export type Thread = { userId: string; sessionId: string; position: number }
 export type AiTurn = { question: string; answer: string }
+export type ChatTurn = { id: string; question: string } & (
+  | { state: 'complete'; answer: string }
+  | { state: 'pending' | 'failed'; answer: null }
+)
 type Reservation = Thread & {
   id: string
   hash: string
+  question: string
   now: number
   reserve: number
   promptVersion: number
@@ -40,20 +45,22 @@ export async function hashQuestion(thread: Thread, question: string) {
 
 export function previousRequest(db: Database, userId: string, id: string, now: number) {
   return db.prepare(`
-    SELECT payload_hash, state, lease_until,
-      CASE WHEN finished_at > ? THEN question END AS question,
+    SELECT session_id, position, payload_hash, state, lease_until,
+      CASE WHEN COALESCE(finished_at, started_at) > ? THEN question END AS question,
       CASE WHEN finished_at > ? THEN answer END AS answer
     FROM ai_requests WHERE user_id = ? AND id = ?`)
     .bind(now - contentLifetime, now - contentLifetime, userId, id)
-    .first<{ payload_hash: string; state: 'pending' | 'complete' | 'failed'; lease_until: number; question: string | null; answer: string | null }>()
+    .first<{ session_id: string; position: number; payload_hash: string; state: ChatTurn['state']; lease_until: number; question: string | null; answer: string | null }>()
 }
 
 export async function recentTurns(db: Database, thread: Thread, now: number) {
   const { results } = await db.prepare(`
-    SELECT question, answer FROM ai_requests
-    WHERE user_id = ? AND session_id = ? AND position = ? AND finished_at > ? AND question IS NOT NULL
-    ORDER BY finished_at DESC, rowid DESC LIMIT ?`)
-    .bind(thread.userId, thread.sessionId, thread.position, now - contentLifetime, historyLimit).all<AiTurn>()
+    SELECT id, question, answer,
+      CASE WHEN state = 'pending' AND lease_until <= ? THEN 'failed' ELSE state END AS state
+    FROM ai_requests
+    WHERE user_id = ? AND session_id = ? AND position = ? AND COALESCE(finished_at, started_at) > ? AND question IS NOT NULL
+    ORDER BY started_at DESC, rowid DESC LIMIT ?`)
+    .bind(now, thread.userId, thread.sessionId, thread.position, now - contentLifetime, historyLimit).all<ChatTurn>()
   return results.reverse()
 }
 
@@ -75,13 +82,13 @@ export async function reserveRequest(db: Database, request: Reservation, config:
   const { meta } = await db.prepare(`
     INSERT INTO ai_requests (
       user_id, id, session_id, position, payload_hash, model, prompt_version, state,
-      started_at, lease_until, day, month, reserved_micros
+      started_at, lease_until, day, month, reserved_micros, question
     )
-    SELECT ?, ?, ?, ?, ?, ?, ?, 'pending', ?, ?, ?, ?, ?
+    SELECT ?, ?, ?, ?, ?, ?, ?, 'pending', ?, ?, ?, ?, ?, ?
     WHERE ${checks.join(' AND ') || 'TRUE'}
     ON CONFLICT(user_id, id) DO NOTHING`)
     .bind(userId, id, sessionId, position, hash, config.model, promptVersion, now, now + config.responseTimeoutMs + 45_000, day, month, reserve,
-      ...params).run()
+      request.question, ...params).run()
   return meta.changes === 1
 }
 
@@ -90,10 +97,10 @@ export async function finishRequest(
 ) {
   const inputTokens = usage ? usage.input + (usage.cacheReadInput ?? 0) + (usage.cacheWriteInput ?? 0) : null
   const { meta } = await db.prepare(`
-    UPDATE ai_requests SET state = ?, finished_at = ?, question = ?, answer = ?,
+    UPDATE ai_requests SET state = ?, finished_at = ?, answer = ?,
       input_tokens = ?, output_tokens = ?, charged_micros = ?
     WHERE user_id = ? AND id = ? AND state = 'pending' AND lease_until > ?`)
-    .bind(result ? 'complete' : 'failed', now, result?.question ?? null, result?.answer ?? null,
+    .bind(result ? 'complete' : 'failed', now, result?.answer ?? null,
       inputTokens, usage?.output ?? null, micros, userId, id, now).run()
   return meta.changes === 1
 }
@@ -115,7 +122,7 @@ export async function clearThread(db: Database, thread: Thread, now: number) {
 export async function pruneAi(db: Database, now: number) {
   await db.batch([
     db.prepare('DELETE FROM ai_requests WHERE started_at <= ?').bind(now - usageLifetime),
-    db.prepare('UPDATE ai_requests SET question = NULL, answer = NULL WHERE finished_at <= ? AND question IS NOT NULL')
+    db.prepare('UPDATE ai_requests SET question = NULL, answer = NULL WHERE COALESCE(finished_at, started_at) <= ? AND question IS NOT NULL')
       .bind(now - contentLifetime),
   ])
 }

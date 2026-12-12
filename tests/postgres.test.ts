@@ -54,7 +54,7 @@ test('PostgreSQL grades and resumes sessions and serializes competing AI budget 
   const now = Date.now()
   const config = aiConfig({ AI_MODE: 'openai', OPENAI_API_KEY: 'fixture', AI_MONTHLY_BUDGET_USD: '0.01' })!
   const reserve = (userId: string) => ({ userId, id: crypto.randomUUID(), sessionId: id,
-    position: 1, now, reserve: 6000, hash: 'test', promptVersion: 1 })
+    position: 1, now, reserve: 6000, hash: 'test', question: '質問', promptVersion: 1 })
   const requests = [reserve(user), reserve('other')]
   const results = await Promise.all(requests.map(r => reserveRequest(db, r, config)))
   assert.equal(results.filter(Boolean).length, 1)

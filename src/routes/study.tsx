@@ -64,7 +64,7 @@ async function chatContext(db: Database, thread: Thread, config: AiConfig, exam:
     recentTurns(db, thread, now),
     monthlyCosts(db, thread.userId, now).catch(() => null),
   ])
-  const quote = inputQuote(config, buildInput(exam, item, choice, turns, ''))
+  const quote = inputQuote(config, buildInput(exam, item, choice, turns.filter(turn => turn.state === 'complete'), ''))
   return { turns, costs: { quote, monthly } }
 }
 
@@ -188,6 +188,22 @@ async function aiTarget(c: Context<AppEnv>, id: string, position: number) {
   return { ...saved, item, attempt, thread, url: itemUrl(id, position) }
 }
 
+// A reopened page only reads the existing request, never starting another inference.
+study.get('/sessions/:id/items/:position/ai/:requestId', async c => {
+  const config = aiConfig(c.env)
+  const { id, position, requestId } = c.req.param()
+  if (!config || !uuid.test(requestId)) return c.notFound()
+  const row = await previousRequest(c.env.DB, c.get('userId'), requestId, Date.now())
+  if (!row?.question || row.session_id !== id || row.position !== Number(position)) return c.notFound()
+  if (row.state === 'pending' && row.lease_until > Date.now()) return c.json({ state: 'pending' }, 202)
+  if (!row.answer) return c.json({ state: 'failed' })
+  const target = await aiTarget(c, id, Number(position))
+  if (!target?.attempt) return c.notFound()
+  const { thread, exam, item, attempt } = target
+  const context = await chatContext(c.env.DB, thread, config, exam, item, attempt.choice).catch(() => null)
+  return c.json({ state: 'complete', answer: row.answer, costs: context?.costs })
+})
+
 study.post('/sessions/:id/items/:position/ai', async c => {
   if (c.env.AI_MODE !== 'stub' && c.env.AI_MODE !== 'openai' && c.env.AI_MODE !== 'ergo') return c.notFound()
   const target = await aiTarget(c, c.req.param('id'), Number(c.req.param('position')))
@@ -230,9 +246,10 @@ study.post('/sessions/:id/items/:position/ai', async c => {
   try {
     const previous = await previousRequest(db, thread.userId, requestId, Date.now())
     if (previous) return replay(previous)
-    input = buildInput(exam, item, attempt.choice, await recentTurns(db, thread, Date.now()), question)
+    const history = await recentTurns(db, thread, Date.now())
+    input = buildInput(exam, item, attempt.choice, history.filter(turn => turn.state === 'complete'), question)
     reserve = estimatedCost(config, input)
-    const reserved = await reserveRequest(db, { ...thread, id: requestId, hash, now: Date.now(), reserve, promptVersion }, config)
+    const reserved = await reserveRequest(db, { ...thread, id: requestId, hash, question, now: Date.now(), reserve, promptVersion }, config)
     if (!reserved) {
       const raced = await previousRequest(db, thread.userId, requestId, Date.now())
       return raced ? replay(raced) : aiError(c, url, 'quota', 429)
@@ -241,19 +258,26 @@ study.post('/sessions/:id/items/:position/ai', async c => {
     return aiError(c, url, 'storage', 503)
   }
 
+  const generate = (onDelta?: (text: string) => Promise<void>) => {
+    const task = completeQuestion(db, thread, requestId, question, input, reserve, config, onDelta)
+    // Hono's Node adapter and in-process tests do not supply a Worker context.
+    let context
+    try { context = c.executionCtx } catch { /* not a Worker */ }
+    context?.waitUntil(task)
+    return task
+  }
   if (!useStream) {
-    const result = await completeQuestion(db, thread, requestId, question, input, reserve, config, c.req.raw.signal)
+    const result = await generate()
     return 'reply' in result ? aiSuccess(c, url, await withCosts(result.reply)) :
       aiError(c, url, result.problem, result.problem === 'provider' ? 502 : 503)
   }
 
   return privateAiStream(c, async stream => {
-    const controller = new AbortController()
-    stream.onAbort(() => controller.abort())
-    const signal = AbortSignal.any([c.req.raw.signal, controller.signal])
-    const result = await completeQuestion(db, thread, requestId, question, input, reserve, config, signal,
-      text => stream.writeSSE({ event: 'delta', data: JSON.stringify({ text }) }))
-    if (!stream.aborted) await stream.writeSSE('reply' in result
+    const disconnected = () => stream.aborted || c.req.raw.signal.aborted
+    const result = await generate(async text => {
+      if (!disconnected()) await stream.writeSSE({ event: 'delta', data: JSON.stringify({ text }) })
+    })
+    if (!disconnected()) await stream.writeSSE('reply' in result
       ? { event: 'done', data: JSON.stringify(await withCosts(result.reply)) }
       : { event: 'error', data: JSON.stringify({ code: result.problem, error: aiMessages[result.problem] }) })
   })

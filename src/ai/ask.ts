@@ -2,7 +2,7 @@ import type { Database } from '../database'
 import type { AiConfig } from './config'
 import type { AiCosts } from './pricing'
 import { costMicros, explain } from './responses'
-import { finishRequest, type AiTurn, type Thread } from './store'
+import { finishRequest, type AiTurn, type ChatTurn, type Thread } from './store'
 
 export const aiMessages = {
   invalid: '1,500文字以内の質問を入力してください。',
@@ -19,13 +19,14 @@ export type AiReply = AiTurn & { incomplete?: boolean; costs?: AiCosts }
 
 export type AiPanel =
   | { mode: 'stub'; hint?: import('./stub').StubPrompt }
-  | { mode: 'openai' | 'ergo'; turns: AiTurn[]; notice?: string; costs?: AiCosts }
+  | { mode: 'openai' | 'ergo'; turns: ChatTurn[]; notice?: string; costs?: AiCosts }
 
 export async function completeQuestion(
   db: Database, thread: Thread, id: string, question: string, input: string, reserve: number,
-  config: AiConfig, requestSignal: AbortSignal, onDelta?: (delta: string) => Promise<void>,
+  config: AiConfig, onDelta?: (delta: string) => Promise<void>,
 ): Promise<{ reply: AiReply } | { problem: 'provider' | 'storage' }> {
-  const signal = AbortSignal.any([requestSignal, AbortSignal.timeout(config.responseTimeoutMs)])
+  // The learner can leave the page while the provider is still generating the answer.
+  const signal = AbortSignal.timeout(config.responseTimeoutMs)
   let result: Awaited<ReturnType<typeof explain>>
   try {
     result = await explain(config, input, signal, onDelta)

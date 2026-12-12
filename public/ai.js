@@ -48,6 +48,44 @@ if (form) {
     })
   }
 
+  function showReply(answer, reply) {
+    updateAnswer(answer, reply.answer)
+    costs = reply.costs
+    panel.querySelector('[data-month-cost]').textContent = usd(costs?.monthly?.total)
+    panel.querySelector('[data-forecast-cost]').textContent = usd(costs?.monthly?.forecast)
+  }
+
+  // Reconnect by reading the saved request. Never POST a second question automatically.
+  async function savedReply(id) {
+    for (;;) {
+      const reply = await fetch(`${form.action}/${id}`, { headers: { Accept: 'application/json' }, signal: AbortSignal.timeout(30_000) })
+        .then(response => response.ok ? response.json() : null).catch(() => null)
+      if (!reply) throw new Error('回答を確認できませんでした。ページを開き直してください。')
+      if (reply.state === 'complete') return reply
+      if (reply.state !== 'pending') throw Object.assign(new Error('回答を取得できませんでした。'), { code: 'gone' })
+      await new Promise(resolve => setTimeout(resolve, 2500))
+    }
+  }
+
+  const pending = turns.querySelectorAll('[data-pending]')
+  if (pending.length) {
+    fieldset.disabled = clearButton.disabled = true
+    Promise.all(Array.from(pending, async entry => {
+      const answer = entry.querySelector('.ai-answer')
+      try {
+        showReply(answer, await savedReply(entry.dataset.pending))
+      } catch (error) {
+        answer.textContent = error.message
+        if (error.code === 'gone' && entry === turns.lastElementChild && !textarea.value) {
+          textarea.value = entry.querySelector('p span').textContent
+        }
+      }
+    })).finally(() => {
+      previewCost(textarea.value)
+      fieldset.disabled = clearButton.disabled = false
+    })
+  }
+
   async function readReply(response, answer) {
     const reader = response.body.getReader()
     const decoder = new TextDecoder()
@@ -85,6 +123,22 @@ if (form) {
     }
   }
 
+  async function sendQuestion(payload, answer) {
+    const response = await fetch(form.action, {
+      method: 'POST', headers: { Accept: 'text/event-stream, application/json' }, body: payload, keepalive: true,
+    })
+    if (!response.ok) {
+      const error = await response.json().catch(() => ({}))
+      if (error.code === 'pending') return savedReply(requestId.value)
+      throw Object.assign(new Error(error.error || 'AIに質問できませんでした。'), { code: error.code })
+    }
+    return readReply(response, answer).catch(error => {
+      if (typeof error.code === 'string') throw error
+      status.textContent = '保存された回答を確認しています…'
+      return savedReply(requestId.value)
+    })
+  }
+
   form.addEventListener('submit', async event => {
     event.preventDefault()
     if (fieldset.disabled) return
@@ -102,18 +156,8 @@ if (form) {
     clearButton.disabled = true
     status.textContent = 'AIが回答しています…'
     try {
-      const response = await fetch(form.action, {
-        method: 'POST', headers: { Accept: 'text/event-stream, application/json' }, body: payload,
-      })
-      if (!response.ok) {
-        const error = await response.json().catch(() => ({}))
-        throw Object.assign(new Error(error.error || 'AIに質問できませんでした。'), { code: error.code })
-      }
-      const reply = await readReply(response, answer)
-      updateAnswer(answer, reply.answer)
-      costs = reply.costs
-      panel.querySelector('[data-month-cost]').textContent = usd(costs?.monthly?.total)
-      panel.querySelector('[data-forecast-cost]').textContent = usd(costs?.monthly?.forecast)
+      const reply = await sendQuestion(payload, answer)
+      showReply(answer, reply)
       while (turns.children.length > Number(turns.dataset.aiTurns)) turns.firstElementChild.remove()
       clear.hidden = false
       requestId.value = crypto.randomUUID()
