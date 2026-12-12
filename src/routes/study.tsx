@@ -2,11 +2,11 @@ import type { Database } from '../database'
 import { Hono, type Context } from 'hono'
 import { streamSSE } from 'hono/streaming'
 import { aiMessages, completeQuestion, type AiPanel, type AiProblem, type AiReply } from '../ai/ask'
-import { aiConfig, questionText, type AiConfig } from '../ai/config'
+import { aiConfig, maxBookletText, questionText, type AiConfig } from '../ai/config'
 import { buildInput, estimatedCost, inputQuote, promptVersion } from '../ai/responses'
 import { clearThread, hashQuestion, monthlyCosts, previousRequest, recentTurns, reserveRequest, type Thread } from '../ai/store'
 import type { AppEnv } from '../auth/access'
-import { choices, defaultExam, exams, getExam, getItem, parseSubject, type Choice, type ExamForm, type TextItem } from '../corpus/catalog'
+import { choices, defaultExam, exams, getExam, getItem, parseSubject, type Choice, type ExamForm, type Item } from '../corpus/catalog'
 import { stubReply, type StubPrompt } from '../ai/stub'
 import {
   createSession, isMarked, latestSessions, openSession, progressData, saveAttempt,
@@ -58,7 +58,7 @@ function parsePrompt(value: unknown): StubPrompt | undefined {
   if (value === 'reason' || value === 'approach') return value
 }
 
-async function chatContext(db: Database, thread: Thread, config: AiConfig, exam: ExamForm, item: TextItem, choice: Choice) {
+async function chatContext(db: Database, thread: Thread, config: AiConfig, exam: ExamForm, item: Item, choice: Choice) {
   const now = Date.now()
   const [turns, monthly] = await Promise.all([
     recentTurns(db, thread, now),
@@ -119,8 +119,8 @@ study.get('/sessions/:id/items/:position', async c => {
   const attempt = attempts.find(entry => entry.position === item.number)
   const marked = !!attempt && await isMarked(c.env.DB, c.get('userId'), item.group)
   let ai: AiPanel | undefined
-  if (attempt && item.format === 'text') {
-    if (c.env.AI_MODE === 'stub') ai = { mode: 'stub', hint: parsePrompt(c.req.query('hint')) }
+  if (attempt) {
+    if (c.env.AI_MODE === 'stub' && item.format === 'text') ai = { mode: 'stub', hint: parsePrompt(c.req.query('hint')) }
     const config = aiConfig(c.env)
     if (config) {
       const thread = { userId: c.get('userId'), sessionId: id, position: item.number }
@@ -181,7 +181,7 @@ async function aiTarget(c: Context<AppEnv>, id: string, position: number) {
   const userId = c.get('userId')
   const saved = await findSession(c.env.DB, userId, id)
   const item = saved && getItem(saved.exam, position)
-  if (!saved || item?.format !== 'text') return null
+  if (!saved || !item) return null
   const attempts = await sessionAttempts(c.env.DB, userId, id)
   const attempt = attempts.find(candidate => candidate.position === position)
   const thread: Thread = { userId, sessionId: id, position }
@@ -212,6 +212,7 @@ study.post('/sessions/:id/items/:position/ai', async c => {
   if (!attempt) return pageError(c, 403, '回答を確定してから質問できます。')
   const data = await body(c)
   if (c.env.AI_MODE === 'stub') {
+    if (item.format !== 'text') return c.notFound()
     const prompt = parsePrompt(data.prompt)
     if (!prompt) return pageError(c, 400, '質問を選び直してください。')
     if (jsonRequested(c)) return c.json({ mode: 'stub', text: stubReply(item, prompt) })
@@ -223,9 +224,14 @@ study.post('/sessions/:id/items/:position/ai', async c => {
   const question = questionText(data)
   const requestId = data.clientRequestId
   if (!question || typeof requestId !== 'string' || !uuid.test(requestId)) return aiError(c, url, 'invalid', 400)
+  const bookletText = item.format === 'booklet' && typeof data.bookletText === 'string'
+    ? data.bookletText.replace(/\r\n/g, '\n').trim() : ''
+  if (item.format === 'booklet' && (!bookletText || bookletText.length > maxBookletText || bookletText.includes('\0'))) {
+    return aiError(c, url, 'booklet', 400)
+  }
   const db = c.env.DB
   const useStream = c.req.header('Accept')?.includes('text/event-stream')
-  const hash = await hashQuestion(thread, question)
+  const hash = await hashQuestion(thread, question, bookletText)
   // Read persisted totals, including on replay. A failed estimate must never turn
   // a saved answer into a failed submission.
   const withCosts = async (reply: AiReply) => {
@@ -247,7 +253,7 @@ study.post('/sessions/:id/items/:position/ai', async c => {
     const previous = await previousRequest(db, thread.userId, requestId, Date.now())
     if (previous) return replay(previous)
     const history = await recentTurns(db, thread, Date.now())
-    input = buildInput(exam, item, attempt.choice, history.filter(turn => turn.state === 'complete'), question)
+    input = buildInput(exam, item, attempt.choice, history.filter(turn => turn.state === 'complete'), question, bookletText)
     reserve = estimatedCost(config, input)
     const reserved = await reserveRequest(db, { ...thread, id: requestId, hash, question, now: Date.now(), reserve, promptVersion }, config)
     if (!reserved) {

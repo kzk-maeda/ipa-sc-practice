@@ -139,7 +139,7 @@ function AnswerResult({ exam, item, attempt, session, attempts, marked, ai }: {
       </div>
       <script src="/review.js" defer></script>
     </section>
-    {ai && item.format === 'text' && <AiSection {...{ ai, item, url }} />}
+    {ai && <AiSection {...{ ai, exam, item, url }} />}
   </>
 }
 
