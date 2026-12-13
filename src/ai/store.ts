@@ -1,7 +1,7 @@
 import type { Database } from '../database'
 import { historyLimit, type AiConfig, type Usage } from './config'
 
-const contentLifetime = 30 * 86_400_000
+export const contentLifetime = 30 * 86_400_000
 const usageLifetime = 90 * 86_400_000
 
 export type Thread = { userId: string; sessionId: string; position: number }
