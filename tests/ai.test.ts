@@ -1,48 +1,12 @@
 import assert from 'node:assert/strict'
-import { readFileSync } from 'node:fs'
-import { DatabaseSync, type SQLInputValue } from 'node:sqlite'
+import type { DatabaseSync } from 'node:sqlite'
+import { database } from './ai-database'
 import test from 'node:test'
 import { type AppEnv } from '../src/auth/access'
 import { finishRequest, monthlyCosts, pruneAi, reserveRequest } from '../src/ai/store'
 import { aiConfig } from '../src/ai/config'
+import { questionMicros } from '../src/ai/pricing'
 import { app } from '../src/index'
-
-function database() {
-  const sqlite = new DatabaseSync(':memory:')
-  for (const migration of ['0001_study', '0002_session_initial_attempt', '0003_ai_requests']) {
-    sqlite.exec(readFileSync(new URL(`../migrations/${migration}.sql`, import.meta.url), 'utf8'))
-  }
-  const prepare = (sql: string, values: SQLInputValue[] = []) => ({
-    bind: (...bound: SQLInputValue[]) => prepare(sql, bound),
-    get: () => sqlite.prepare(sql).get(...values) ?? null,
-    rows: () => ({ results: sqlite.prepare(sql).all(...values) }),
-    run: () => ({ meta: { changes: Number(sqlite.prepare(sql).run(...values).changes) } }),
-  })
-  const db = {
-    prepare: (sql: string) => {
-      const statement = prepare(sql)
-      return {
-        ...statement,
-        bind: (...values: SQLInputValue[]) => {
-          const bound = prepare(sql, values)
-          return { ...bound, first: bound.get, all: bound.rows, sql }
-        },
-      }
-    },
-    batch: async (statements: Array<ReturnType<typeof prepare> & { sql: string }>) => {
-      sqlite.exec('BEGIN')
-      try {
-        const results = statements.map(statement => statement.sql.trimStart().startsWith('SELECT') ? statement.rows() : statement.run())
-        sqlite.exec('COMMIT')
-        return results
-      } catch (error) {
-        sqlite.exec('ROLLBACK')
-        throw error
-      }
-    },
-  } as unknown as D1Database
-  return { sqlite, db }
-}
 
 const origin = 'http://localhost'
 const sessionId = 'aa17250f-b890-4475-9b01-57c765c15df1'
@@ -101,7 +65,7 @@ test('Responses API is gated by the submitted answer, streams and replays, and s
   const request = { clientRequestId: id, question: '途中の計算を教えてください。' }
   assert.equal((await post(path + '/ai', request)).status, 403)
   assert.equal((await post(`/sessions/${foreign}/items/1/ai`, request)).status, 404)
-  assert.equal((await post(`/sessions/${booklet}/items/1/ai`, request)).status, 404)
+  assert.equal((await post(`/sessions/${booklet}/items/1/ai`, request)).status, 403)
   assert.equal(requests.length, 0)
   assert.equal((await post(path + '/answer', { choice: 'イ', clientAttemptId: crypto.randomUUID() })).status, 200)
   assert.equal((await post(path + '/ai', { ...request, question: 'あ'.repeat(1501) })).status, 400)
@@ -133,7 +97,7 @@ test('Responses API is gated by the submitted answer, streams and replays, and s
 
   const replay = await post(path + '/ai', request)
   assert.equal(replay.status, 200)
-  assert.deepEqual(await replay.json(), { mode: 'openai', question: request.question, answer: '<script>学習メモ</script>', costs: done.costs })
+  assert.deepEqual(await replay.json(), { mode: 'openai', model: 'gpt-4.1-mini', question: request.question, answer: '<script>学習メモ</script>', costs: done.costs })
   assert.equal(requests.length, 1)
   assert.equal((await post(path + '/ai', { ...request, question: '別の質問' })).status, 409)
 
@@ -240,6 +204,47 @@ test('failed and expired questions remain recoverable, never become AI context, 
   assert.equal((await post(path + '/ai', { clientRequestId: crypto.randomUUID(), question: '修正した質問' })).status, 200)
   await pruneAi(db, now + 30 * 86_400_000)
   assert.equal(sqlite.prepare("SELECT COUNT(question) AS n FROM ai_requests WHERE state <> 'complete'").get()!.n, 0)
+})
+
+test('booklet AI accepts reviewed text after grading and uses the stored choice and official key', async t => {
+  const { sqlite, db } = database()
+  t.after(() => sqlite.close())
+  seed(sqlite, sessionId, 'local-learner', true)
+  const prompts: string[] = []
+  const env: AppEnv['Bindings'] = {
+    APP_ENV: 'local', DB: db, ASSETS: { fetch: async () => new Response() }, AI_MODE: 'ergo',
+    ERGO_INFERENCE: async (_, input) => {
+      prompts.push(input)
+      return { answer: '解説', usage: null, incomplete: false }
+    },
+  }
+  const post = (suffix: string, data: object) => app.request(origin + path + suffix, {
+    method: 'POST', headers: { Origin: origin, Accept: 'application/json', 'Content-Type': 'application/json' },
+    body: JSON.stringify(data),
+  }, env)
+  const request = { question: '根拠は？', clientRequestId: crypto.randomUUID(), choice: 'エ', correct: 'エ' }
+  assert.equal((await post('/ai', { ...request, bookletText: '問題' })).status, 403)
+  assert.equal((await post('/answer', { choice: 'ウ', clientAttemptId: crypto.randomUUID() })).status, 200)
+  const html = await (await app.request(origin + path, {}, env)).text()
+  assert.match(html, /name="bookletText"/)
+  for (const bookletText of [undefined, ' ', 'あ'.repeat(901)]) {
+    assert.equal((await post('/ai', { ...request, bookletText })).status, 400)
+  }
+  assert.equal(prompts.length, 0)
+  const bookletText = '問題文と選択肢の転記\n補足 "参考"'
+  const payload = { ...request, bookletText }
+  assert.equal((await post('/ai', payload)).status, 200)
+  assert.equal((await post('/ai', payload)).status, 200)
+  assert.equal((await post('/ai', { ...payload, bookletText: '別の文章' })).status, 409)
+  assert.equal(prompts.length, 1)
+  assert.deepEqual(JSON.parse(prompts[0]).教材, {
+    出典: '令和2年度 10月 情報処理安全確保支援士試験 午前Ⅱ 問1',
+    冊子の転記: bookletText, 公式正答: 'イ', 利用者の回答: 'ウ',
+  })
+  const estimate = JSON.parse(html.match(/data-ai-costs="([^"]+)"/)![1].replaceAll('&quot;', '"'))
+  const saved = sqlite.prepare('SELECT question, reserved_micros FROM ai_requests').get()!
+  assert.equal(saved.question, request.question)
+  assert.equal(saved.reserved_micros, questionMicros(estimate.quote, request.question, bookletText))
 })
 
 test('default reservations allow independent requests beyond 20 per day and $5 per month, once per submission', async t => {

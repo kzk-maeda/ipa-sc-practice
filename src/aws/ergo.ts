@@ -1,14 +1,26 @@
-import { BedrockRuntimeClient, ConverseStreamCommand } from '@aws-sdk/client-bedrock-runtime'
-import type { ErgoInference } from '../ai/config'
+import {
+  BedrockRuntimeClient, ConverseStreamCommand, ModelNotReadyException, ServiceUnavailableException, ThrottlingException,
+} from '@aws-sdk/client-bedrock-runtime'
+import { BedrockUnavailable, ergoModel, type ErgoInference } from '../ai/config'
 
-export function ergoInference(client: BedrockRuntimeClient): ErgoInference {
+export function ergoInference(client: BedrockRuntimeClient, modelId = ergoModel): ErgoInference {
   return async (instructions, input, limit, signal, onDelta) => {
-    const result = await client.send(new ConverseStreamCommand({
-      modelId: 'us.amazon.ergo-1.0',
+    const command = new ConverseStreamCommand({
+      modelId,
       system: [{ text: instructions }],
       messages: [{ role: 'user', content: [{ text: input }] }],
       inferenceConfig: { maxTokens: limit },
-    }), { abortSignal: signal })
+    })
+    // Once a stream starts, even an empty stream can represent billable work.
+    // Only explicit rejections before the response are eligible for a second model.
+    let result
+    try {
+      result = await client.send(command, { abortSignal: signal })
+    } catch (error) {
+      if (error instanceof ThrottlingException || error instanceof ServiceUnavailableException ||
+        error instanceof ModelNotReadyException) throw new BedrockUnavailable()
+      throw error
+    }
     if (!result.stream) throw new Error('Missing Bedrock stream')
     let answer = ''
     let stop: string | undefined

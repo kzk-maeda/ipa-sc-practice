@@ -1,9 +1,9 @@
 import type { AiPanel } from '../ai/ask'
-import { historyLimit, maxQuestionLength, presetQuestions } from '../ai/config'
+import { historyLimit, maxBookletText, maxQuestionLength, presetQuestions } from '../ai/config'
 import { renderAnswer } from '../ai/markdown'
 import { questionMicros, usd, type AiCosts } from '../ai/pricing'
 import { stubReply } from '../ai/stub'
-import type { TextItem } from '../corpus/catalog'
+import type { ExamForm, Item } from '../corpus/catalog'
 
 function Answer({ text }: { text: string }) {
   return <div class="ai-answer" dangerouslySetInnerHTML={{ __html: renderAnswer(text) }} />
@@ -19,12 +19,25 @@ function Costs({ costs, draft }: { costs?: AiCosts; draft: string }) {
     <details>
       <summary>推論費用の計算方法（USD）</summary>
       <p>次の質問は、問題文と会話履歴を含め、回答が最大の長さになる場合を想定した高めの見積もりです。未入力時は定型質問のうち最も高い金額を表示します。</p>
-      <p>今月の累計は、日本時間で今月に送信して回答を受け取った分の概算です。使用量が不明な回答には送信時の見積もりを使います。月末の予測は、今日までの1日平均を今月の日数で換算したものです。実際の請求額とは異なる場合があります。</p>
+      {costs?.quote.fallback && <p>代替モデルの利用時に備え、次の質問には両モデルで高い方の見積もりを表示します。</p>}
+      <p>今月の累計は、日本時間で今月に送信して回答を受け取った分の概算です。使用量が不明な回答には使用モデルの見積もりを使います。月末の予測は、今日までの1日平均を今月の日数で換算したものです。実際の請求額とは異なる場合があります。</p>
     </details>
   </div>
 }
 
-export function AiSection({ ai, item, url }: { ai: AiPanel; item: TextItem; url: string }) {
+function BookletInput({ exam, item }: { exam: ExamForm; item: Item }) {
+  const samePage = exam.items.filter(other => other.page === item.page)
+  return <div class="ai-booklet">
+    <label for="ai-booklet">問{item.number}の問題文と選択肢</label>
+    <p>読み取り結果を原本と照合し、図表や数式の不足を補ってください。質問時にこの欄の文章をAIに送ります。</p>
+    <button type="button" class="secondary" data-scan hidden data-count={samePage.length}
+      data-index={samePage.indexOf(item)}>問{item.number}を端末で読み取る</button>
+    <p role="status" data-scan-status>手入力もできます（{maxBookletText}字まで）。</p>
+    <textarea id="ai-booklet" name="bookletText" rows={6} maxlength={maxBookletText} required></textarea>
+  </div>
+}
+
+export function AiSection({ ai, exam, item, url }: { ai: AiPanel; exam: ExamForm; item: Item; url: string }) {
   const last = ai.mode === 'stub' ? undefined : ai.turns.at(-1)
   const draft = last?.state === 'failed' ? last.question : ''
   return <section id="ai" class="ai-section" aria-labelledby="ai-title">
@@ -37,12 +50,15 @@ export function AiSection({ ai, item, url }: { ai: AiPanel; item: TextItem; url:
         <button class="secondary" type="submit" name="prompt" value="reason">なぜこの選択肢？</button>
         <button class="secondary" type="submit" name="prompt" value="approach">解き方の考え方</button>
       </form>
-      {ai.hint && <Answer text={stubReply(item, ai.hint)} />}
+      {ai.hint && item.format === 'text' && <Answer text={stubReply(item, ai.hint)} />}
     </> : <>
       <ol class="ai-turns" data-ai-turns={historyLimit} aria-label="この問題のAI会話">
         {ai.turns.map(turn => <li class="ai-turn" data-pending={turn.state === 'pending' ? turn.id : undefined}>
           <p><b>あなた</b> <span>{turn.question}</span></p>
-          {turn.state === 'complete' ? <Answer text={turn.answer} /> :
+          {turn.state === 'complete' ? <>
+            <Answer text={turn.answer} />
+            <small>回答モデル　{turn.model}</small>
+          </> :
             <div class="ai-answer" role="status">{turn.state === 'pending' ? <>
               AIが回答しています…<noscript><a href={`${url}#ai`}>回答を確認</a></noscript>
             </> : '回答を取得できませんでした。'}</div>}
@@ -52,6 +68,7 @@ export function AiSection({ ai, item, url }: { ai: AiPanel; item: TextItem; url:
       <form data-ai-form method="post" action={`${url}/ai`} enctype="multipart/form-data">
         <input type="hidden" name="clientRequestId" value={crypto.randomUUID()} />
         <fieldset>
+          {item.format === 'booklet' && <BookletInput exam={exam} item={item} />}
           <label for="ai-question">質問</label>
           <textarea id="ai-question" name="question" rows={3} maxlength={maxQuestionLength} required>{draft}</textarea>
           <Costs costs={ai.costs} draft={draft} />
