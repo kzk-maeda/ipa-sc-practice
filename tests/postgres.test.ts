@@ -4,6 +4,7 @@ import test from 'node:test'
 import pg from 'pg'
 import { PgDatabase } from '../src/aws/postgres'
 import { defaultExam } from '../src/corpus/catalog'
+import { reviewAnswer, reviewItems } from '../src/study/review'
 import { createSession, latestSessions, saveAttempt, sessionAttempts, progressData, setMark } from '../src/study/store'
 import { clearThread, finishRequest, monthlyCosts, previousRequest, recentTurns, reserveRequest } from '../src/ai/store'
 import { assessWork, afternoonWork, saveDraft } from '../src/study/afternoon'
@@ -35,6 +36,11 @@ test('PostgreSQL grades and resumes sessions and serializes competing AI budget 
   const progress = await progressData(db, user, defaultExam.subject)
   assert.equal(progress.stats.correct, 1)
   assert.ok(progress.marks.has(item.group))
+  const [marked] = await reviewItems(db, user, defaultExam.subject)
+  assert.equal(marked.item_id, item.id)
+  assert.ok(await reviewAnswer(db, user, marked, item.correct, item.correct, '2026-12-31'))
+  assert.equal((await reviewItems(db, user, defaultExam.subject))[0].next_day, '2027-01-01')
+  assert.equal(await reviewAnswer(db, user, marked, item.correct, item.correct, '2026-12-31'), false)
   const paper = '2025-autumn'
   assert.ok(await saveDraft(db, user, paper, 1, 0, ['答案', '', '', '']))
   assert.ok(await saveDraft(db, user, paper, 1, 0, ['答案', '', '', '']))

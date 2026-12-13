@@ -24,6 +24,7 @@ try {
   await client.query('GRANT USAGE ON SCHEMA public TO study_app')
   await client.query('GRANT SELECT, INSERT, UPDATE ON mock_exams TO study_app')
   await client.query('GRANT SELECT, INSERT, UPDATE, DELETE ON study_sessions, attempts, review_marks, ai_requests, afternoon_work TO study_app')
+  await client.query('GRANT SELECT, INSERT, UPDATE, DELETE ON review_schedule TO study_app')
   await client.query('GRANT USAGE ON ALL SEQUENCES IN SCHEMA public TO study_app')
   await client.query('COMMIT')
 } finally {
