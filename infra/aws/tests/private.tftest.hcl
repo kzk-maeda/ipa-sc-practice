@@ -23,6 +23,50 @@ variables {
   image_digest                  = "sha256:0000000000000000000000000000000000000000000000000000000000000001"
   serve                         = false
 }
+run "budget_disabled_by_default" {
+  command = plan
+  assert {
+    condition     = length(aws_budgets_budget.monthly) == 0
+    error_message = "Do not configure a budget without an explicit request."
+  }
+}
+
+run "notify_on_actual_and_forecast" {
+  command = plan
+  variables {
+    billing_alert = { amount_usd = 30, email = "learner@example.net" }
+  }
+  assert {
+    condition = (
+      aws_budgets_budget.monthly[0].time_unit == "MONTHLY" &&
+      aws_budgets_budget.monthly[0].limit_unit == "USD" &&
+      aws_budgets_budget.monthly[0].limit_amount == "30" &&
+      { for n in aws_budgets_budget.monthly[0].notification : n.notification_type => n.threshold } == { ACTUAL = 80, FORECASTED = 100 } &&
+      alltrue([for n in aws_budgets_budget.monthly[0].notification :
+        n.threshold_type == "PERCENTAGE" && n.comparison_operator == "GREATER_THAN" &&
+        n.subscriber_email_addresses == toset(["learner@example.net"])
+      ])
+    )
+    error_message = "Email the requested recipient at 80% actual and 100% forecasted monthly cost."
+  }
+}
+
+run "reject_invalid_budget" {
+  command = plan
+  variables {
+    billing_alert = { amount_usd = 0, email = "learner@example.net" }
+  }
+  expect_failures = [var.billing_alert]
+}
+
+run "reject_invalid_recipient" {
+  command = plan
+  variables {
+    billing_alert = { amount_usd = 30, email = "invalid" }
+  }
+  expect_failures = [var.billing_alert]
+}
+
 run "private_origin_and_signup" {
   command = plan
   variables {
