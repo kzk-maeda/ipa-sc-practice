@@ -34,6 +34,39 @@ async function readPdf(response: Response) {
   return pdf
 }
 
+// Only public, checksum-verified IPA files can be reused within this process or
+// Worker isolate. Never share requests, in-flight fetches or response streams.
+const cacheLimit = 16_000_000
+const verified = new Map<string, Uint8Array<ArrayBuffer>>()
+let cachedBytes = 0
+
+async function verifiedPdf(url: string, expected: string) {
+  const hit = verified.get(expected)
+  if (hit) {
+    verified.delete(expected)
+    verified.set(expected, hit)
+    return hit
+  }
+  const response = await fetch(url, { redirect: 'manual', signal: AbortSignal.timeout(15_000) })
+  const pdf = await readPdf(response)
+  if (!pdf) return null
+  const digest = await crypto.subtle.digest('SHA-256', pdf)
+  const sha256 = [...new Uint8Array(digest)].map(byte => byte.toString(16).padStart(2, '0')).join('')
+  if (sha256 !== expected) return null
+
+  // A concurrent download might have populated the same entry in the meantime.
+  if (!verified.has(expected)) {
+    for (const [key, bytes] of verified) {
+      if (cachedBytes + pdf.byteLength <= cacheLimit) break
+      verified.delete(key)
+      cachedBytes -= bytes.byteLength
+    }
+    verified.set(expected, pdf)
+    cachedBytes += pdf.byteLength
+  }
+  return pdf
+}
+
 booklets.get('/booklets/:form/:version', async c => {
   const { form, version } = c.req.param()
   const document = getExam(form, version)?.questions ?? afternoonDocument(form, version)
@@ -41,18 +74,13 @@ booklets.get('/booklets/:form/:version', async c => {
   const localPort = c.env.APP_ENV === 'local' ? Number(c.env.LOCAL_BOOKLET_PORT) : 0
   const url = localPort > 0 ? `http://127.0.0.1:${localPort}/booklets/${form}/${version}` : document.url
   try {
-    const response = await fetch(url, { redirect: 'manual', signal: AbortSignal.timeout(15_000) })
-    const pdf = await readPdf(response)
+    const pdf = await verifiedPdf(url, document.sha256)
     if (pdf) {
-      const digest = await crypto.subtle.digest('SHA-256', pdf)
-      const sha256 = [...new Uint8Array(digest)].map(byte => byte.toString(16).padStart(2, '0')).join('')
-      if (sha256 === document.sha256) {
-        c.header('Content-Type', 'application/pdf')
-        c.header('Content-Disposition', 'inline')
-        c.header('Content-Security-Policy', "frame-ancestors 'self'")
-        c.header('Cache-Control', 'private, max-age=86400')
-        return c.body(pdf)
-      }
+      c.header('Content-Type', 'application/pdf')
+      c.header('Content-Disposition', 'inline')
+      c.header('Content-Security-Policy', "frame-ancestors 'self'")
+      c.header('Cache-Control', 'private, max-age=86400')
+      return c.body(pdf.slice())
     }
   } catch (error) {
     console.warn('Official booklet fetch failed', form, error instanceof Error ? error.name : '')
