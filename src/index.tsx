@@ -8,6 +8,7 @@ import { afternoon } from './routes/afternoon'
 import { dashboardData } from './study/dashboard'
 import { Dashboard } from './views/dashboard'
 import { booklets } from './routes/booklets'
+import { review } from './routes/review'
 import { pageError, study } from './routes/study'
 
 const app = new Hono<AppEnv>()
@@ -52,6 +53,7 @@ app.get('/', async c => {
 })
 app.route('/', afternoon)
 app.route('/', booklets)
+app.route('/', review)
 app.route('/', study)
 app.notFound(c => pageError(c, 404, '演習または問題のURLを確認してください。'))
 app.onError((error, c) => {
