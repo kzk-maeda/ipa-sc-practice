@@ -14,10 +14,16 @@ const infer: ErgoInference = async (_instructions, _input, _limit, _signal, onDe
 }
 
 export default {
-  fetch(request: Request, env: AppEnv['Bindings']) {
-    if (request.headers.get('X-Test-AI') === 'stream') {
-      return app.fetch(request, { ...env, AI_MODE: 'ergo', ERGO_INFERENCE: infer })
+  fetch(request: Request, env: AppEnv['Bindings'], ctx: ExecutionContext) {
+    const mode = request.headers.get('X-Test-AI')
+    if (mode === 'stream' || mode === 'delayed') {
+      const delayed: ErgoInference = async (...args) => {
+        await args[4]?.('回答を準備中です。')
+        await new Promise(resolve => setTimeout(resolve, 3000))
+        return infer(...args)
+      }
+      return app.fetch(request, { ...env, AI_MODE: 'ergo', ERGO_INFERENCE: mode === 'stream' ? infer : delayed }, ctx)
     }
-    return app.fetch(request, env)
+    return app.fetch(request, env, ctx)
   },
 }

@@ -9,10 +9,10 @@ function Answer({ text }: { text: string }) {
   return <div class="ai-answer" dangerouslySetInnerHTML={{ __html: renderAnswer(text) }} />
 }
 
-function Costs({ costs }: { costs?: AiCosts }) {
+function Costs({ costs, draft }: { costs?: AiCosts; draft: string }) {
   return <div class="ai-costs" data-ai-costs={costs && JSON.stringify(costs)}>
     <dl aria-label="AIの推論費用（米ドル）">
-      <div><dt>次の質問</dt><dd data-next-cost>{usd(costs && questionMicros(costs.quote, ''))}</dd></div>
+      <div><dt>次の質問</dt><dd data-next-cost>{usd(costs && questionMicros(costs.quote, draft))}</dd></div>
       <div><dt>今月の累計</dt><dd data-month-cost>{usd(costs?.monthly?.total)}</dd></div>
       <div><dt>月末の予測</dt><dd data-forecast-cost>{usd(costs?.monthly?.forecast)}</dd></div>
     </dl>
@@ -25,6 +25,8 @@ function Costs({ costs }: { costs?: AiCosts }) {
 }
 
 export function AiSection({ ai, item, url }: { ai: AiPanel; item: TextItem; url: string }) {
+  const last = ai.mode === 'stub' ? undefined : ai.turns.at(-1)
+  const draft = last?.state === 'failed' ? last.question : ''
   return <section id="ai" class="ai-section" aria-labelledby="ai-title">
     <div class="ai-heading">
       <h3 id="ai-title">AIに聞く</h3>
@@ -38,9 +40,12 @@ export function AiSection({ ai, item, url }: { ai: AiPanel; item: TextItem; url:
       {ai.hint && <Answer text={stubReply(item, ai.hint)} />}
     </> : <>
       <ol class="ai-turns" data-ai-turns={historyLimit} aria-label="この問題のAI会話">
-        {ai.turns.map(turn => <li class="ai-turn">
-          <p><b>あなた</b> {turn.question}</p>
-          <Answer text={turn.answer} />
+        {ai.turns.map(turn => <li class="ai-turn" data-pending={turn.state === 'pending' ? turn.id : undefined}>
+          <p><b>あなた</b> <span>{turn.question}</span></p>
+          {turn.state === 'complete' ? <Answer text={turn.answer} /> :
+            <div class="ai-answer" role="status">{turn.state === 'pending' ? <>
+              AIが回答しています…<noscript><a href={`${url}#ai`}>回答を確認</a></noscript>
+            </> : '回答を取得できませんでした。'}</div>}
         </li>)}
       </ol>
       <p class="ai-status" role="status">{ai.notice}</p>
@@ -48,8 +53,8 @@ export function AiSection({ ai, item, url }: { ai: AiPanel; item: TextItem; url:
         <input type="hidden" name="clientRequestId" value={crypto.randomUUID()} />
         <fieldset>
           <label for="ai-question">質問</label>
-          <textarea id="ai-question" name="question" rows={3} maxlength={maxQuestionLength} required></textarea>
-          <Costs costs={ai.costs} />
+          <textarea id="ai-question" name="question" rows={3} maxlength={maxQuestionLength} required>{draft}</textarea>
+          <Costs costs={ai.costs} draft={draft} />
           <div class="ai-prompts">
             <button type="submit">質問する</button>
             <button class="secondary" type="submit" name="prompt" value="reason" data-question={presetQuestions.reason} formnovalidate>なぜこの選択肢？</button>
