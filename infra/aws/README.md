@@ -96,6 +96,23 @@ Cloudflare TunnelはECS Fargateから外向きに接続します。タスクの�
 
 - 自動配信中はリリースと同時に手動のTerraform変更を適用するのを避けます。インフラ変更時のTerraformはECSサービスが参照するイメージを引き継ぎます。手動配信に戻すときは、現在のイメージのダイジェストを `image_digest` に設定し、`migration_image_digest` も整合させてから `enable_main_deploy = false` を適用してください。
 
+## Ergo が混雑したときの代替モデル（任意）
+
+既定は Ergo のみです。米国内の Amazon Nova へ切り替えるには、Ohio から `ConverseStream` で利用できる推論プロファイルを選びます。`aws bedrock get-inference-profile --region us-east-2 --inference-profile-identifier us.amazon.nova-lite-v1:0` などで対象モデルと推論先を確認し、[Bedrock の料金](https://aws.amazon.com/bedrock/pricing/)を確認してください。
+
+`terraform.tfvars` の `bedrock_fallback` に以下の項目を持つオブジェクトを指定し、Terraform の変更を適用します。アプリのタスクロールに対象プロファイルと対応する基盤モデルのストリーミング権限が加わります。無効化する場合は `null` に戻して適用します。
+
+| 項目 | 設定値 |
+| --- | --- |
+| `model` | 米国内のバージョン付き Amazon Nova プロファイル ID（例 `us.amazon.nova-lite-v1:0`） |
+| `max_output_tokens` | モデルが対応する出力上限。1〜8192、既定は 2048 |
+| `input_usd_per_million`、`output_usd_per_million` | 入力・出力の 100 万トークン当たりの米ドル単価 |
+| `cache_read_usd_per_million`、`cache_write_usd_per_million` | キャッシュ読込・書込の同単価。非対応なら入力単価を指定 |
+
+有効時は SDK の自動再試行を止め、Ergo が応答ストリーム開始前に `ThrottlingException`、`ServiceUnavailableException`、`ModelNotReadyException` を返したときだけ、同じ制限時間内に一度だけ切り替えます。接続断、タイムアウト、権限不足、ストリーム開始後の失敗では再送しません。代替モデルにも同じ教材・解答・直近の会話・質問を送るため、機密情報を入力しないでください。外部 API キーは不要です。
+
+次の質問の見積もりと任意の月間予算には両モデルのうち高い方を使い、1 回分を予約します。回答には使用したモデルを表示し、累計はそのモデルの単価と使用量（不明ならそのモデルの見積もり）で計算します。
+
 ## アクセス時だけ Fargate を起動する
 
 DB 初期化後、`serve = true` と `on_demand = true` を指定すると、許可された利用者がいつもの URL を開いたときに ECS タスクが起動します。待機画面は8秒おきに同じ URL を開き直します。回答 POST は自動再送しません。演習画面を表示している間は4分おきに利用を記録し、最後の利用から60分経過した後、次の5分間隔のチェックで停止します。JavaScript を無効にした場合はページ遷移や回答が利用記録になります。
@@ -116,7 +133,7 @@ Worker が利用通知を送ると、Lambda は Access JWT の署名、発行元
 ## 利用者・モデル・更新の運用
 
 - アクセス許可の追加・削除は `allowed_emails` を変更してTerraformで適用します。直ちに利用を止める場合はCloudflare Zero Trustで対象者の既存セッションも失効させます。Cognitoの標準メール配信には日次送信枠があるため、多人数への登録メールはCognitoのSES設定で運用します。
-- 「AIに聞く」は採点後の本文付き問題で、タスクロールからBedrockの `us.amazon.ergo-1.0` を呼び出します。既定では日次の回数制限と月間予算の制限はありません。必要な場合は、環境変数 `AI_DAILY_LIMIT`（1人1日あたりの回数）と `AI_MONTHLY_BUDGET_USD`（環境全体の月間予算）に正の値を個別に指定できます。未設定または0で無制限です。
+- 「AIに聞く」は採点後の午前問題で、タスクロールからBedrockの `us.amazon.ergo-1.0` を呼び出します。公式冊子では端末で読み取り・修正した問題文を送ります。既定では日次の回数制限と月間予算の制限はありません。必要な場合は、環境変数 `AI_DAILY_LIMIT`（1人1日あたりの回数）と `AI_MONTHLY_BUDGET_USD`（環境全体の月間予算）に正の値を個別に指定できます。未設定または0で無制限です。
 - チャット欄に次の質問の見積もり、本人の今月の累計、月末の予測を表示します。事前の見積もりは最大出力と入力のキャッシュ書き込みを見込み、応答後は取得できた入出力とキャッシュの使用量に単価を掛けます。Fargate、IPv4、Auroraとブランチ、ストレージ、ログ等の料金は別に発生します。
 - AI履歴の期限切れデータは、稼働中のアプリが毎日3時（日本時間）にまとめて削除します。自動停止したAuroraへの接続は1回につき最大45秒待ち、接続確立時の一時エラーを再試行します。
 - 手動配信の場合は新しいイメージを登録し、まず `migration_image_digest` だけを新しいダイジェストにして適用します。稼働中のバージョンと互換性のある変更をマイグレーションし、成功後に `image_digest` を同じ値に更新して適用します。互換性のない変更は先に `serve = false` でタスクを停止し、停止完了後に実行します。
