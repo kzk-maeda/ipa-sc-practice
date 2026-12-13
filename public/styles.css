@@ -169,6 +169,9 @@ progress::-moz-progress-bar { background: #9abfff; }
   .history li { grid-template-columns: 1fr; gap: 4px; }
 }
 .catalog-filter { display: flex; align-items: center; gap: 8px; margin-top: 13px; }
+.mock-clock { position: sticky; top: 0; z-index: 1; display: flex; align-items: center; flex-wrap: wrap; gap: 2px 8px; margin-bottom: 12px; padding: 8px 14px; border-radius: 8px; background: var(--navy); color: white; font-variant-numeric: tabular-nums; }
+.mock-clock strong { font-size: 1.25rem; }
+.mock-clock small { margin-left: auto; color: #e0e9f7; }
 .catalog-list { padding: 0; margin-top: 12px; list-style: none; }
 .catalog-list .catalog-row { margin: 0; border-top: 0; }
 .catalog-list .catalog-row:first-child { border-top: 1px solid var(--border); }

@@ -15,9 +15,11 @@ import {
 import { ErrorPage } from '../views/layout'
 import { CatalogPage, ProgressPage, SummaryPage } from '../views/pages'
 import { itemUrl, nextUnanswered, StudyPage } from '../views/study'
+import { mockExams } from './mock-exam'
 
 const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i
 const study = new Hono<AppEnv>()
+study.route('/', mockExams)
 
 function jsonRequested(c: Context<AppEnv>) {
   return c.req.header('Accept')?.includes('application/json')
