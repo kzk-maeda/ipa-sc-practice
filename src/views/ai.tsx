@@ -5,7 +5,7 @@ import { questionMicros, usd, type AiCosts } from '../ai/pricing'
 import { stubReply } from '../ai/stub'
 import type { TextItem } from '../corpus/catalog'
 
-function Answer({ text }: { text: string }) {
+export function Answer({ text }: { text: string }) {
   return <div class="ai-answer" dangerouslySetInnerHTML={{ __html: renderAnswer(text) }} />
 }
 
