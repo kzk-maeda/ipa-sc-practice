@@ -97,7 +97,7 @@ export function ProgressPage({ data, subject, filter }: { data: Awaited<ReturnTy
       <div class="panel stat"><span>正答率</span><strong>{answered ? `${Math.round(correct / answered * 100)}%` : '—'}</strong></div>
       <div class="panel stat"><span><a href={`/review?subject=${slug}`}>要復習にした問題</a></span><strong>{data.marks.size}<small> 問</small></strong></div>
     </div>
-    <section class="panel list-panel spaced">
+    <section class="panel list-panel spaced" id="categories">
       <div class="section-name"><h2>カテゴリ別の弱点</h2>{selected && <a href={`/progress?subject=${slug}`}>すべて表示</a>}</div>
       <p class="list-note">本文・解説つきの問題ごとに最新の回答を集計します。通常は異なる{progressRules.minSamples}問に答えると判定します。</p>
       <details class="list-note">

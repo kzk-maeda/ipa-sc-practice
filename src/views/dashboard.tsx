@@ -1,15 +1,22 @@
 import { afternoonPapers } from '../corpus/afternoon'
 import { subjects, type Subject } from '../corpus/catalog'
 import type { dashboardData } from '../study/dashboard'
+import type { LearningStats } from '../study/learning-stats'
+import { ExamDate, MorningStats } from './learning-stats'
 import { Layout } from './layout'
 
-export function Dashboard({ data }: { data: Awaited<ReturnType<typeof dashboardData>> }) {
+export function Dashboard({ data, stats, dateKey }: {
+  data: Awaited<ReturnType<typeof dashboardData>>; stats: LearningStats; dateKey: string
+}) {
   const { totals, drafts, understood, revisit, resume } = data
   const cases = afternoonPapers.reduce((sum, paper) => sum + paper.cases.length, 0)
   const count = totals['A-1'].answered + totals['A-2'].answered
   const correct = totals['A-1'].correct + totals['A-2'].correct
   return <Layout title="学習ダッシュボード" active="home">
-    <header class="page-heading"><div><h1>学習ダッシュボード</h1></div></header>
+    <header class="page-heading dashboard-heading">
+      <h1>学習ダッシュボード</h1>
+      <ExamDate dateKey={dateKey} />
+    </header>
     <section class="dashboard-resume">
       <div><h2>{resume ? '前回の続き' : '演習を始める'}</h2>
         <p>{resume ? resume.label : '午前の選択問題と午後の記述問題を、年度・期から選べます。'}</p></div>
@@ -25,6 +32,7 @@ export function Dashboard({ data }: { data: Awaited<ReturnType<typeof dashboardD
         <div class="panel stat"><span>午後の自己評価済み</span><strong>{understood + revisit}<small> / {cases} 問</small></strong></div>
       </div>
     </section>
+    <MorningStats stats={stats} />
     <section class="dashboard-section panel list-panel" aria-labelledby="courses"><h2 id="courses">科目別の学習状況</h2>
       <ul class="catalog-list">
         {(Object.keys(subjects) as Subject[]).map(subject => {
