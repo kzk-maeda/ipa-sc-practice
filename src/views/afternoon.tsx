@@ -1,4 +1,7 @@
-import { afternoonPapers, afternoonPdf, afternoonUrl, type AfternoonCase, type AfternoonPaper, type Material } from '../corpus/afternoon'
+import type { Feedback } from '../ai/afternoon'
+import { usd } from '../ai/pricing'
+import { Answer } from './ai'
+import { afternoonPapers, afternoonPdf, afternoonUrl, type AfternoonCase as SourceCase, type AfternoonPaper, type Material } from '../corpus/afternoon'
 import { assessments, type Assessment, type WorkSummary } from '../study/afternoon'
 import { Layout } from './layout'
 import { BookletPreview } from './booklet'
@@ -20,7 +23,34 @@ export function AfternoonCatalog({ work }: { work: WorkSummary[] }) {
 }
 
 function WrittenAnswers({ answers }: { answers: string[] }) {
-  return <dl class="written-answers">{answers.map((value, i) => <div key={i}><dt>設問{i + 1}</dt><dd>{value || '未回答'}</dd></div>)}</dl>
+  return <dl class="written-answers">{answers.map((value, i) => <div key={i}>
+    <dt>設問{i + 1}{value && <span class="muted">　{[...value].length}字</span>}</dt>
+    <dd>{value || '未回答'}</dd>
+  </div>)}</dl>
+}
+
+type AfternoonCase = SourceCase & FeedbackProps
+type FeedbackProps = { feedback?: Feedback | { state: 'unavailable' } | null; notice?: string }
+
+function FeedbackSection({ feedback, notice, url, revision }: FeedbackProps & { url: string; revision: number }) {
+  if (!feedback) return null
+  return <section id="feedback" class="ai-section" aria-labelledby="feedback-heading">
+    <div class="ai-heading"><h3 id="feedback-heading">AIの参考添削</h3><span>公式の採点ではありません</span></div>
+    {feedback.state === 'unavailable' && <p role="status">添削の状態を確認できませんでした。</p>}
+    {feedback.state === 'ready' && <form method="post" action={`${url}/feedback`}>
+      <input type="hidden" name="revision" value={revision} />
+      <input type="hidden" name="requestId" value={feedback.request.id} />
+      <p>この大問の保存済み答案とIPA資料の要約をAIに送り、設問別に字数・要点・改善例を確認します。個人情報や機密情報は含めないでください。</p>
+      <p class="ai-costs">今回の見積もり {usd(feedback.request.reserve)}（最大出力を想定）。同じ答案では30日間、結果を再利用します。</p>
+      {(notice || feedback.retry) && <p role="status">{notice || '添削が完了しませんでした。再度依頼できます。'}</p>}
+      <button type="submit">{feedback.retry ? '添削を再依頼する' : 'AIに添削を依頼する'}</button>
+    </form>}
+    {feedback.state === 'pending' && <p role="status">添削中です。<a href={`${url}?view=answers#feedback`}>結果を確認</a></p>}
+    {feedback.state === 'complete' && <>
+      <p class="muted">解答例・採点講評と照らして確認してください。推論費用の概算 {usd(feedback.cost)}</p>
+      <Answer text={feedback.answer} />
+    </>}
+  </section>
 }
 
 export const sectionLimit = 350
@@ -49,6 +79,7 @@ export function AfternoonExercise({ paper, item, answers, revision, assessment, 
             <div class="inline-actions"><a href={`${url}?view=answers`} aria-current={material === 'answers' ? 'page' : undefined}>公式解答例</a>
               <a href={`${url}?view=commentary`} aria-current={material === 'commentary' ? 'page' : undefined}>採点講評</a></div>
             <WrittenAnswers answers={answers} />
+            <FeedbackSection feedback={item.feedback} notice={item.notice} url={url} revision={revision} />
             <form method="post" action={`${url}/assessment`}><input type="hidden" name="revision" value={revision} />
               <fieldset class="choices"><legend>この大問の自己評価</legend><div class="inline-actions">
                 <button name="assessment" value="understood">理解できた</button>
