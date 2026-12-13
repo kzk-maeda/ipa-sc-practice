@@ -17,7 +17,11 @@ export function Layout({ title, active, subject = 'A-1', children }: { title: st
         <meta charset="utf-8" />
         <meta name="viewport" content="width=device-width, initial-scale=1" />
         <meta name="theme-color" content="#f2f5f9" />
+        <meta name="apple-mobile-web-app-title" content="支援士演習" />
         <title>{title} | 支援士 過去問演習</title>
+        <link rel="manifest" href="/manifest.webmanifest" crossorigin="use-credentials" />
+        <link rel="apple-touch-icon" sizes="180x180" href="/icons/sc-180.png" />
+        <link rel="icon" type="image/png" sizes="192x192" href="/icons/sc-192.png" />
         <link rel="stylesheet" href="/styles.css" />
       </head>
       <body>

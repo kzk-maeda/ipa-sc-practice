@@ -12,6 +12,7 @@ import { scheduleDailyCleanup } from './retention'
 
 const root = resolve('public')
 const mime: Record<string, string> = {
+  '.webmanifest': 'application/manifest+json', '.png': 'image/png',
   '.css': 'text/css', '.js': 'text/javascript', '.mjs': 'text/javascript', '.webp': 'image/webp',
 }
 const pool = runtimePool()
