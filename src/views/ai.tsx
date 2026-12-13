@@ -1,9 +1,9 @@
 import type { AiPanel } from '../ai/ask'
-import { historyLimit, maxQuestionLength, presetQuestions } from '../ai/config'
+import { historyLimit, maxBookletText, maxQuestionLength, presetQuestions } from '../ai/config'
 import { renderAnswer } from '../ai/markdown'
 import { questionMicros, usd, type AiCosts } from '../ai/pricing'
 import { stubReply } from '../ai/stub'
-import type { TextItem } from '../corpus/catalog'
+import type { ExamForm, Item } from '../corpus/catalog'
 
 function Answer({ text }: { text: string }) {
   return <div class="ai-answer" dangerouslySetInnerHTML={{ __html: renderAnswer(text) }} />
@@ -24,7 +24,19 @@ function Costs({ costs, draft }: { costs?: AiCosts; draft: string }) {
   </div>
 }
 
-export function AiSection({ ai, item, url }: { ai: AiPanel; item: TextItem; url: string }) {
+function BookletInput({ exam, item }: { exam: ExamForm; item: Item }) {
+  const samePage = exam.items.filter(other => other.page === item.page)
+  return <div class="ai-booklet">
+    <label for="ai-booklet">問{item.number}の問題文と選択肢</label>
+    <p>読み取り結果を原本と照合し、図表や数式の不足を補ってください。質問時にこの欄の文章をAIに送ります。</p>
+    <button type="button" class="secondary" data-scan hidden data-count={samePage.length}
+      data-index={samePage.indexOf(item)}>問{item.number}を端末で読み取る</button>
+    <p role="status" data-scan-status>手入力もできます（{maxBookletText}字まで）。</p>
+    <textarea id="ai-booklet" name="bookletText" rows={6} maxlength={maxBookletText} required></textarea>
+  </div>
+}
+
+export function AiSection({ ai, exam, item, url }: { ai: AiPanel; exam: ExamForm; item: Item; url: string }) {
   const last = ai.mode === 'stub' ? undefined : ai.turns.at(-1)
   const draft = last?.state === 'failed' ? last.question : ''
   return <section id="ai" class="ai-section" aria-labelledby="ai-title">
@@ -37,7 +49,7 @@ export function AiSection({ ai, item, url }: { ai: AiPanel; item: TextItem; url:
         <button class="secondary" type="submit" name="prompt" value="reason">なぜこの選択肢？</button>
         <button class="secondary" type="submit" name="prompt" value="approach">解き方の考え方</button>
       </form>
-      {ai.hint && <Answer text={stubReply(item, ai.hint)} />}
+      {ai.hint && item.format === 'text' && <Answer text={stubReply(item, ai.hint)} />}
     </> : <>
       <ol class="ai-turns" data-ai-turns={historyLimit} aria-label="この問題のAI会話">
         {ai.turns.map(turn => <li class="ai-turn" data-pending={turn.state === 'pending' ? turn.id : undefined}>
@@ -52,6 +64,7 @@ export function AiSection({ ai, item, url }: { ai: AiPanel; item: TextItem; url:
       <form data-ai-form method="post" action={`${url}/ai`} enctype="multipart/form-data">
         <input type="hidden" name="clientRequestId" value={crypto.randomUUID()} />
         <fieldset>
+          {item.format === 'booklet' && <BookletInput exam={exam} item={item} />}
           <label for="ai-question">質問</label>
           <textarea id="ai-question" name="question" rows={3} maxlength={maxQuestionLength} required>{draft}</textarea>
           <Costs costs={ai.costs} draft={draft} />

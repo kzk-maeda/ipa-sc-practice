@@ -12,10 +12,10 @@ const encoder = new TextEncoder()
 const contentBytes = (text: string) => encoder.encode(JSON.stringify(text)).length - 2
 const presetBytes = Math.max(...Object.values(presetQuestions).map(contentBytes))
 
-export function questionMicros(quote: Quote, draft: string) {
+export function questionMicros(quote: Quote, draft: string, bookletText = '') {
   const text = draft.trim()
   const bytes = text ? contentBytes(text) : presetBytes
-  return Math.ceil(quote.baseMicros + bytes * quote.inputRate)
+  return Math.ceil(quote.baseMicros + (bytes + contentBytes(bookletText.trim())) * quote.inputRate)
 }
 
 const dollars = new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD', maximumFractionDigits: 4 })
