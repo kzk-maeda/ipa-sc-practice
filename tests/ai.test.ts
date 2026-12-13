@@ -1,49 +1,12 @@
 import assert from 'node:assert/strict'
-import { readFileSync } from 'node:fs'
-import { DatabaseSync, type SQLInputValue } from 'node:sqlite'
+import type { DatabaseSync } from 'node:sqlite'
+import { database } from './ai-database'
 import test from 'node:test'
 import { type AppEnv } from '../src/auth/access'
 import { finishRequest, monthlyCosts, pruneAi, reserveRequest } from '../src/ai/store'
 import { aiConfig } from '../src/ai/config'
 import { questionMicros } from '../src/ai/pricing'
 import { app } from '../src/index'
-
-function database() {
-  const sqlite = new DatabaseSync(':memory:')
-  for (const migration of ['0001_study', '0002_session_initial_attempt', '0003_ai_requests']) {
-    sqlite.exec(readFileSync(new URL(`../migrations/${migration}.sql`, import.meta.url), 'utf8'))
-  }
-  const prepare = (sql: string, values: SQLInputValue[] = []) => ({
-    bind: (...bound: SQLInputValue[]) => prepare(sql, bound),
-    get: () => sqlite.prepare(sql).get(...values) ?? null,
-    rows: () => ({ results: sqlite.prepare(sql).all(...values) }),
-    run: () => ({ meta: { changes: Number(sqlite.prepare(sql).run(...values).changes) } }),
-  })
-  const db = {
-    prepare: (sql: string) => {
-      const statement = prepare(sql)
-      return {
-        ...statement,
-        bind: (...values: SQLInputValue[]) => {
-          const bound = prepare(sql, values)
-          return { ...bound, first: bound.get, all: bound.rows, sql }
-        },
-      }
-    },
-    batch: async (statements: Array<ReturnType<typeof prepare> & { sql: string }>) => {
-      sqlite.exec('BEGIN')
-      try {
-        const results = statements.map(statement => statement.sql.trimStart().startsWith('SELECT') ? statement.rows() : statement.run())
-        sqlite.exec('COMMIT')
-        return results
-      } catch (error) {
-        sqlite.exec('ROLLBACK')
-        throw error
-      }
-    },
-  } as unknown as D1Database
-  return { sqlite, db }
-}
 
 const origin = 'http://localhost'
 const sessionId = 'aa17250f-b890-4475-9b01-57c765c15df1'
@@ -134,7 +97,7 @@ test('Responses API is gated by the submitted answer, streams and replays, and s
 
   const replay = await post(path + '/ai', request)
   assert.equal(replay.status, 200)
-  assert.deepEqual(await replay.json(), { mode: 'openai', question: request.question, answer: '<script>学習メモ</script>', costs: done.costs })
+  assert.deepEqual(await replay.json(), { mode: 'openai', model: 'gpt-4.1-mini', question: request.question, answer: '<script>学習メモ</script>', costs: done.costs })
   assert.equal(requests.length, 1)
   assert.equal((await post(path + '/ai', { ...request, question: '別の質問' })).status, 409)
 
