@@ -15,10 +15,10 @@ jobs:
         ports: ["5432:5432"]
         options: --health-cmd pg_isready --health-interval 2s --health-timeout 3s --health-retries 20
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
           persist-credentials: false
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         with:
           node-version: 22
           cache: npm
@@ -31,9 +31,16 @@ jobs:
       - run: npm run build:aws
       - run: python -m pip install 'boto3==1.44.18'
       - run: python -m unittest discover -s tests -p 'test_*.py'
-      - uses: hashicorp/setup-terraform@v3
+      - uses: hashicorp/setup-terraform@b9cd54a3c349d3f38e8881555d616ced269862dd # v3.1.2
         with:
           terraform_version: 1.13.5
+          terraform_wrapper: false
+      - name: Verify Terraform CLI checksum
+        env:
+          # Executable from terraform_1.13.5_linux_amd64.zip.
+          TF_CLI_SHA256: 34e179e4f26fbb683af8a70567ea2154fcccad7c8d4dd120fce1673223cf7253
+        run: |
+          printf '%s  %s\n' "$TF_CLI_SHA256" "$(command -v terraform)" | sha256sum --check --strict
       - name: Verify AWS Terraform with mock providers
         working-directory: infra/aws
         run: |
