@@ -33,6 +33,7 @@ export function Dashboard({ data }: { data: Awaited<ReturnType<typeof dashboardD
           return <li class="catalog-row" key={slug}><div><h3>{label}（{subject}）</h3>
             <p>{total.answered ? `延べ${total.answered}問に回答 ・ ${total.correct}問正解` : '未回答'}</p></div>
             <div class="inline-actions"><a href={`/progress?subject=${slug}`}>学習記録</a>
+              <a href={`/review?subject=${slug}&filter=due`}>今日の復習</a>
               <a class="button secondary" href={`/catalog?subject=${slug}`}>問題を選ぶ</a></div></li>
         })}
         <li class="catalog-row"><div><h3>午後（科目B）</h3><p>下書き {drafts}問 ・ 理解できた {understood}問 ・ 要復習 {revisit}問</p></div>

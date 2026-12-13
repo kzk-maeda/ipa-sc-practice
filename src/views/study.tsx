@@ -59,7 +59,7 @@ function Source({ exam, item, answered, url, showPdf }: { exam: ExamForm; item: 
   </footer>
 }
 
-function QuestionBody({ exam, item }: { exam: ExamForm; item: TextItem }) {
+export function QuestionBody({ exam, item }: { exam: ExamForm; item: TextItem }) {
   const figure = item.figure
   const figureUrl = figure && `/questions/${exam.version}/${figure.path}`
   return <>
@@ -74,6 +74,16 @@ function QuestionBody({ exam, item }: { exam: ExamForm; item: TextItem }) {
   </>
 }
 
+export function ChoiceFields({ item }: { item: Item }) {
+  return <fieldset class={item.format === 'booklet' ? 'choices booklet-choices' : 'choices'}>
+    <legend>選択肢</legend>
+    {choices.map((choice, index) => <label class="choice" key={choice}>
+      <input type="radio" name="choice" value={choice} required />
+      <span class="choice-key">{choice}</span>{item.format === 'text' && <span>{item.options[index]}</span>}
+    </label>)}
+  </fieldset>
+}
+
 function AnswerForm({ exam, item, session }: { exam: ExamForm; item: Item; session?: Session }) {
   const clientId = crypto.randomUUID()
   return <form method="post" action={session ? `${itemUrl(session.id, item.number)}/answer` : '/sessions'}>
@@ -82,13 +92,7 @@ function AnswerForm({ exam, item, session }: { exam: ExamForm; item: Item; sessi
       <input type="hidden" name="clientSessionId" value={clientId} />
       <input type="hidden" name="formId" value={exam.id} />
     </>}
-    <fieldset class={item.format === 'booklet' ? 'choices booklet-choices' : 'choices'}>
-      <legend>選択肢</legend>
-      {choices.map((choice, index) => <label class="choice" key={choice}>
-        <input type="radio" name="choice" value={choice} required />
-        <span class="choice-key">{choice}</span>{item.format === 'text' && <span>{item.options[index]}</span>}
-      </label>)}
-    </fieldset>
+    <ChoiceFields item={item} />
     <div class="answer-actions">
       <label class="confidence">自信度 <select name="confidence">
         <option value="">未入力</option><option value="sure">自信あり</option><option value="unsure">自信なし</option>
