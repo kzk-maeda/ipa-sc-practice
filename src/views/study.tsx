@@ -9,9 +9,10 @@ export function itemUrl(sessionId: string, position: number) {
   return `/sessions/${sessionId}/items/${position}`
 }
 
-export function nextUnanswered(exam: ExamForm, attempts: Attempt[]) {
+export function nextUnanswered(exam: ExamForm, attempts: Attempt[], after = 0) {
   const answered = new Set(attempts.map(attempt => attempt.position))
-  return exam.items.find(item => !answered.has(item.number))
+  const remaining = exam.items.filter(item => !answered.has(item.number))
+  return remaining.find(item => item.number > after) ?? remaining.at(0)
 }
 
 function SessionProgress({ exam, item, session, attempts }: { exam: ExamForm; item: Item; session?: Session; attempts: Attempt[] }) {
@@ -108,8 +109,7 @@ function AnswerResult({ exam, item, attempt, session, attempts, marked, ai }: {
   ai?: AiPanel
 }) {
   const url = itemUrl(session.id, item.number)
-  const unresolved = nextUnanswered(exam, attempts)
-  const next = item.number + 1
+  const next = nextUnanswered(exam, attempts, item.number)
   return <>
     {item.format === 'text' && <div class="choices readonly" aria-label="確定済みの選択肢">
       <h3>選択肢</h3>
@@ -132,9 +132,8 @@ function AnswerResult({ exam, item, attempt, session, attempts, marked, ai }: {
           <button class="secondary" type="submit">{marked ? '要復習を解除' : '要復習にする'}</button>
           <span role="status"></span>
         </form>
-        {next <= exam.questionCount
-          ? <a class="button" href={itemUrl(session.id, next)}>次の問題</a>
-          : unresolved ? <a class="button" href={itemUrl(session.id, unresolved.number)}>未回答の問題へ</a>
+        {next
+          ? <a class="button" href={itemUrl(session.id, next.number)}>{next.number > item.number ? '次の問題' : '未回答の問題へ'}</a>
           : <a class="button" href={`/sessions/${session.id}/summary`}>演習結果を見る</a>}
       </div>
       <script src="/review.js" defer></script>

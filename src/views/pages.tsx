@@ -15,7 +15,7 @@ function SubjectLinks({ subject, page, year }: { subject: Subject; page: 'catalo
 }
 
 export function CatalogPage({ sessions, subject, forms, year }: {
-  sessions: Session[]; subject: Subject; forms: ExamForm[]; year: number
+  sessions: (Session & { answered: number })[]; subject: Subject; forms: ExamForm[]; year: number
 }) {
   const { label, slug } = subjects[subject]
   const years = [...new Set(forms.map(exam => exam.year))]
@@ -42,7 +42,9 @@ export function CatalogPage({ sessions, subject, forms, year }: {
               <p>全{exam.questionCount}問 ・ {exam.format === 'text' ? '本文・解説つき' : '公式冊子で演習'}</p>
             </div>
             <div class="inline-actions">
-              {session && <a class="button secondary" href={`/sessions/${session.id}`}>続きから</a>}
+              {session && <a class="button secondary" href={`/sessions/${session.id}`}>
+                {session.answered < exam.questionCount ? '続きから' : '演習結果を見る'}
+              </a>}
               <form action="/sessions" method="post">
                 <input type="hidden" name="formId" value={exam.id} />
                 <input type="hidden" name="clientSessionId" value={crypto.randomUUID()} />

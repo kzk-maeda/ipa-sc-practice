@@ -69,8 +69,7 @@ async function chatContext(db: Database, thread: Thread, config: AiConfig, exam:
 }
 
 study.get('/study', async c => {
-  const sessions = await latestSessions(c.env.DB, c.get('userId'))
-  const session = sessions.find(candidate => getExam(candidate.form_id, candidate.corpus_version))
+  const [session] = await latestSessions(c.env.DB, c.get('userId'))
   if (session) return c.redirect(`/sessions/${session.id}`)
   return c.html(<StudyPage exam={defaultExam} item={defaultExam.items[0]} attempts={[]} showPdf={c.req.query('booklet') === '1'} />)
 })
