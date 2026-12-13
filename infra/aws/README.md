@@ -58,6 +58,26 @@ Cloudflare TunnelはECS Fargateから外向きに接続します。タスクの�
 
 7. 成功したら `serve = true` で再度適用します。`terraform -chdir=infra/aws output -raw app_url` のURLを開き、Cognitoの「Sign up」で登録、メールの確認、ログインの順に進みます。許可メールで問題の採点と「AIに聞く」を試し、別のブラウザセッションで許可リスト外の確認済みアカウントがAccessに拒否されることを確認します。AWS側の実行ログはCloudWatch Logsの `/ecs/<name>` にあります。
 
+## Aurora PostgreSQL 17 の手動アップグレード後に確認すること
+
+1. **Aurora and RDS → Databases → 対象クラスター → Configuration** で、更新完了後の **Engine version** を確認します。既存環境の Git 管理外の `infra/aws/terraform.tfvars` は `engine_version` だけをこの値に合わせます。`environment.tfvars.example` の 17.11 は [S3 Tables の外部参照](https://docs.aws.amazon.com/AmazonRDS/latest/AuroraUserGuide/query-iceberg-and-parquet-data.html)に対応する 17 系の最小バージョンです。実環境の設定ファイルを例で上書きすると、配信中のイメージやサービスの設定も変わります。
+2. 既存環境と同じ backend、workspace、変数で `terraform -chdir=infra/aws plan` を実行します。クラスターと Writer に意図しないバージョン変更や再作成が出たら、適用せず接続先と入力値を確認します。古い保存済み plan は使いません。
+3. **RDS Query Editor** で対象 DB（既定は `practice`）に接続します。Data API は 1 回に 1 文を受け付けます。`Only one sql statement is allowed` が出たら、エディターの内容を次の 1 文に置き換えて実行します。
+
+```sql
+SELECT current_database()::text AS db_name,
+       aurora_version() AS aurora_version,
+       current_setting('server_version') AS postgres_version,
+       current_setting('aurora_analytics.enabled', true) AS analytics_enabled,
+       ext.name IS NOT NULL AS analytics_available,
+       ext.default_version,
+       ext.installed_version
+FROM (VALUES ('aurora_analytics')) AS requested(name)
+LEFT JOIN pg_available_extensions AS ext ON ext.name::text = requested.name;
+```
+
+拡張が提供されていなくても 1 行返ります。`analytics_available` が false なら、接続先と対応バージョンを確認します。true でも `installed_version` が NULL なら接続中の DB では未導入です。`analytics_enabled` はクラスターパラメーターの設定で、未認識の場合は NULL です。[有効化と導入](https://docs.aws.amazon.com/AmazonRDS/latest/AuroraUserGuide/aurora-analytics-getting-started.html)は別途行います。SQL の `aurora_version()` はパッチ番号まで返すことがあるため、Terraform には RDS の Engine version を使います。
+
 ## main マージ後の自動デプロイ
 
 既存のECSサービスに一度設定すると、`main` の更新ごとに GitHub Actions の **Deploy application to AWS** が走ります。PRではテスト、マージ後は対象コミットを改めてテストして配信します。
