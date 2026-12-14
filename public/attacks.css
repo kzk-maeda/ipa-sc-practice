@@ -1,0 +1,231 @@
+.attack-layout {
+  --stage: #102745;
+  --light: #83d5ff;
+  display: grid;
+  grid-template-columns: 270px minmax(0, 1fr);
+  gap: 24px;
+  align-items: start;
+}
+.attack-layout [hidden], .topic-picker { display: none; }
+.topic-sidebar, .topic-picker { padding: 20px 12px 14px; }
+.attack-layout h2, .topic-picker summary {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  font-size: 1rem;
+  font-weight: 740;
+}
+.attack-layout h2 svg, .topic-picker summary svg { color: var(--blue); }
+.topic-sidebar h2 { padding-inline: 12px; }
+.topic-list h3 {
+  margin: 18px 12px 5px;
+  color: var(--muted);
+  font-size: .76rem;
+  font-weight: 650;
+  letter-spacing: .07em;
+}
+.topic-list a {
+  display: flex;
+  align-items: baseline;
+  gap: 11px;
+  padding: 11px 12px;
+  color: var(--ink);
+  font-size: .88rem;
+  font-weight: 600;
+  line-height: 1.6;
+  border-radius: 8px;
+  text-decoration: none;
+}
+.topic-list span { color: var(--muted); font: 600 .76rem ui-monospace, monospace; }
+.topic-list a:hover { background: var(--background); }
+.topic-list a[aria-current] { background: var(--blue-soft); font-weight: 750; color: var(--blue-dark); }
+.topic-list a[aria-current] span { color: var(--blue); }
+.attack-lesson { display: grid; gap: 18px; min-width: 0; }
+.attack-player { overflow: hidden; }
+.attack-intro, .attack-player figcaption, .checkpoint, .attack-point { padding: 20px 24px; }
+.attack-title, .scene-heading, .lesson-footer {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 14px;
+  align-items: center;
+}
+.attack-title, .lesson-footer { justify-content: space-between; }
+.attack-title h1 { font-size: clamp(1.45rem, 2.4vw, 1.85rem); line-height: 1.4; letter-spacing: -.02em; }
+.attack-title small { display: block; margin-top: 1px; color: var(--muted); font-size: .84rem; letter-spacing: 0; }
+.attack-intro p { margin-top: 10px; color: var(--muted); font-size: .93rem; }
+[data-modes] { display: flex; padding: 4px; border-radius: 11px; background: var(--background); }
+[data-modes] button {
+  flex: 1 0 auto;
+  gap: 5px;
+  min-height: 38px;
+  padding: 7px 12px;
+  color: var(--muted);
+  background: none;
+  border: 0;
+  font-size: .85rem;
+  font-weight: 650;
+}
+[data-modes] button svg { width: 17px; height: 17px; }
+[data-modes] button:hover { color: var(--ink); }
+[data-modes] [aria-pressed=true] { background: white; box-shadow: 0 1px 5px #16336024; }
+[data-modes] [data-mode=attack][aria-pressed=true] { color: #ad392a; }
+[data-modes] [data-mode=defense][aria-pressed=true] { color: #00664f; }
+
+/* Keep captions after the controls, including when text wraps on a phone. */
+.attack-player[data-enhanced] { display: flex; flex-direction: column; }
+[data-enhanced] .scene-frames, [data-enhanced] figure:not([hidden]) { display: contents; }
+.attack-player figcaption { order: 2; }
+.attack-player [data-compare] { display: none; }
+[data-enhanced] [data-compare] { display: inline-flex; margin-top: 12px; gap: 6px; }
+.scene-heading h3 { font-size: 1.1rem; line-height: 1.55; }
+.scene-number {
+  padding: 3px 10px;
+  border-radius: 6px;
+  background: #fff0eb;
+  color: #9f3827;
+  font-size: .78rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+[data-frame=defense] .scene-number { background: var(--green-bg); color: var(--green); }
+.attack-player figcaption p { margin-top: 8px; line-height: 1.8; min-height: 3.6em; }
+.scene-defs, .attack-sr { position: absolute; overflow: hidden; width: 1px; height: 1px; clip-path: inset(50%); }
+
+/* The route and message use a warm accent for an incident and mint for protection. */
+.scene-stage {
+  --signal: #ff9377;
+  padding: 16px 8px 10px;
+  background-color: var(--stage);
+  background-image: radial-gradient(#a0cbff25 1px, transparent 1px), radial-gradient(ellipse at 48% 54%, #214a753b, #071c362e);
+  background-size: 19px 19px, auto;
+}
+[data-frame=defense] .scene-stage { --signal: #60edc8; }
+.attack-scene { display: block; width: 100%; max-width: 740px; margin: auto; color: var(--light); }
+.attack-scene text { font-size: 21px; font-weight: 650; text-anchor: middle; fill: #f2f8ff; }
+.scene-network { stroke: #486788; stroke-width: 2; stroke-dasharray: 5 7; }
+.actor-platform { fill: currentColor; fill-opacity: .07; stroke: currentColor; stroke-opacity: .32; }
+.actor-shadow { fill: currentColor; fill-opacity: .13; }
+.art-surface { fill: #183655; }
+.art-inlay { fill: #285580; }
+.art-led { fill: currentColor; }
+.art-danger { fill: #a53333; stroke: #ffa998; }
+.art-ink { stroke: #eaf8ff; }
+.receiving { color: var(--signal); }
+.receiving use, .sending use { filter: drop-shadow(0 1px 8px #79b1ee40); }
+.scene-tag rect { fill: #112c4b; stroke: var(--signal); stroke-opacity: .64; stroke-width: 1.5; }
+.scene-tag text { fill: var(--signal); font-size: 20px; }
+.scene-path, .scene-arrow, .scene-waves {
+  fill: none;
+  stroke: var(--signal);
+  stroke-width: 3.5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.scene-path { stroke-dasharray: 5 6; }
+[data-signal=stop] .scene-path { stroke-dasharray: 50 51; }
+.scene-waves { stroke-width: 3; stroke-dasharray: 4 7; }
+.packet-halo { fill: var(--signal); }
+.packet-core { fill: var(--signal); stroke: var(--stage); stroke-width: 2.2; }
+.packet-mark { fill: none; stroke: #0b233e; stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; }
+
+/* Player controls */
+.play-controls {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 8px 22px 12px 14px;
+  background-color: var(--stage);
+  color: #f2f8ff;
+}
+.play-controls button, .play-controls select {
+  width: 42px;
+  min-height: 42px;
+  padding: 0;
+  border: 0;
+  color: inherit;
+  background: none;
+  border-radius: 8px;
+}
+.play-controls button:hover:not(:disabled) { background: #ffffff1c; }
+.play-controls button:disabled { opacity: .42; cursor: default; }
+.play-controls button:focus-visible, .play-controls select:focus-visible { outline-color: var(--light); }
+.play-controls [data-play] { color: var(--navy); background: #fff; border-radius: 50%; }
+.play-controls button[data-play]:hover:not(:disabled) { background: #d9f1ff; }
+.play-controls [data-play] span:not([hidden]) { display: flex; }
+.play-controls [data-play-icon=play] svg, [data-back] svg, [data-next] svg { fill: currentColor; }
+.play-controls select { color-scheme: dark; width: auto; padding: 0 6px; font-size: .85rem; font-weight: 650; }
+.play-controls option { color: var(--ink); background: white; }
+.stage-track { display: flex; flex: 1; gap: 5px; padding-inline: 10px; }
+.stage-track button { flex: 1; width: auto; min-width: 0; border-radius: 4px; }
+.stage-track progress {
+  appearance: none;
+  width: 100%;
+  min-width: 0;
+  height: 5px;
+  border-radius: 6px;
+  overflow: hidden;
+  pointer-events: none;
+  border: 0;
+  background: #516986;
+  color: var(--light);
+}
+.stage-track progress::-webkit-progress-bar { background: #516986; }
+.stage-track progress::-webkit-progress-value { background: var(--light); }
+.stage-track progress::-moz-progress-bar { background: var(--light); }
+.stage-track [aria-current] progress { height: 8px; box-shadow: 0 0 0 1px var(--light); }
+
+.attack-point { border-radius: 12px; background: #e5effe; }
+.attack-point h2 { color: var(--blue-dark); }
+.attack-point p, .checkpoint p { margin-top: 6px; font-size: .94rem; }
+.attack-point a { display: inline-block; margin-top: 6px; font-size: .88rem; font-weight: 650; }
+.check-options { display: grid; grid-template-columns: repeat(2, minmax(0,1fr)); gap: 10px; margin-top: 14px; }
+.check-options button { justify-content: start; padding: 12px; gap: 10px; text-align: left; color: var(--ink); font-weight: 550; }
+.check-options button span { color: var(--blue-dark); font-weight: 750; }
+.check-options button[aria-pressed=true] { border-color: var(--blue); background: var(--blue-soft); }
+.check-feedback:not(:empty) { padding: 12px; margin-top: 12px; background: var(--red-bg); color: var(--red); border-radius: 8px; font-size: .9rem; }
+.check-feedback[data-correct=true] { background: var(--green-bg); color: var(--green); }
+.lesson-footer a { display: inline-flex; align-items: center; gap: 6px; font-size: .9rem; font-weight: 650; }
+.lesson-footer a:last-child { margin-left: auto; }
+.lesson-footer svg { flex: none; }
+
+@media (max-width: 980px) {
+  .attack-layout { grid-template-columns: minmax(0, 1fr); gap: 14px; }
+  .topic-sidebar { display: none; }
+  .topic-picker { display: block; padding: 0 14px; }
+  .topic-picker summary { min-height: 50px; font-size: .94rem; }
+  .topic-picker summary::-webkit-details-marker { display: none; }
+  .topic-picker summary span { margin-left: auto; font-size: .8rem; color: var(--blue-dark); }
+  .topic-picker summary::after { content: ''; width: 7px; height: 7px; transform: rotate(45deg); border: solid var(--blue-dark); border-width: 0 2px 2px 0; }
+  .topic-picker[open] summary::after { transform: rotate(225deg); }
+  .topic-picker[open] .topic-list { padding-bottom: 10px; }
+}
+@media (max-width: 660px) {
+  .attack-lesson { gap: 12px; }
+  .attack-intro, .attack-player figcaption, .checkpoint, .attack-point { padding: 14px 15px; }
+  .attack-title h1 { font-size: clamp(1.2rem, 5.6vw, 1.5rem); }
+  .attack-title small { font-size: .78rem; }
+  .attack-intro p, .attack-point p, .checkpoint p, .attack-player figcaption p { font-size: .88rem; }
+  [data-modes] { width: 100%; }
+  [data-modes] button { min-height: 40px; padding-inline: 5px; }
+  .scene-stage { padding: 15px 0 10px; }
+  .attack-scene text { font-size: 25px; }
+  .scene-tag text { font-size: 23px; }
+  .play-controls { gap: 0; padding: 6px; }
+  .play-controls button { width: 39px; min-height: 42px; }
+  .play-controls [data-play] { width: 42px; }
+  .stage-track { gap: 4px; padding-inline: 7px; }
+  .stage-track button { width: auto; }
+  .play-controls .stage-track { min-width: 0; }
+  .play-controls select { padding: 0 2px; }
+  .scene-heading { gap: 8px; }
+  .scene-number { padding-inline: 7px; font-size: .73rem; }
+  .scene-heading h3 { font-size: 1rem; }
+  .check-options { grid-template-columns: 1fr; }
+  .attack-player figcaption p { min-height: 7.2em; }
+}
+@media (max-width: 370px) {
+  .topic-picker summary { font-size: .85rem; gap: 5px; }
+  .topic-picker summary span { font-size: .72rem; }
+  .play-controls button { width: 34px; }
+  .play-controls [data-play] { width: 42px; }
+}

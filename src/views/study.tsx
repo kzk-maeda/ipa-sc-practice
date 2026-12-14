@@ -130,6 +130,12 @@ function AnswerResult({ exam, item, attempt, session, attempts, marked, ai }: {
         <span>公式正答 <b>{item.correct}</b> ・ あなたの回答 <b>{attempt.choice}</b></span>
       </div>
       {item.format === 'text' && <><h4>解説</h4><p>{item.explanation}</p></>}
+      {exam.id === 'a2:2025:autumn' && item.number === 16 && <div class="inline-actions">
+        <a href="/attacks/xss">XSSの図解</a><a href="/attacks/csrf">CSRFの図解</a>
+      </div>}
+      {exam.id === 'a2:2025:autumn' && item.number === 7 && <div class="inline-actions">
+        <a href="/attacks/ddos">DDoS攻撃の図解</a><a href="/attacks/credential-stuffing">パスワードリスト攻撃の図解</a>
+      </div>}
       <div class="result-actions">
         <form data-review-form method="post" action={`${url}/review`}>
           <input type="hidden" name="marked" value={marked ? '0' : '1'} />
