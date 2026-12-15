@@ -17,7 +17,7 @@ variables {
   main_deploy_oidc_provider_arn = null
   cloudflare_account_id         = "00000000000000000000000000000001"
   access_team_name              = "example-team"
-  engine_version                = "17.7"
+  engine_version                = "17.11"
   allowed_emails                = ["learner@example.net"]
   cloudflared_image             = "cloudflare/cloudflared@sha256:bf723075c9a1a35e785bdcac0e8420f504e8074cc65784ed03300b8219aafadc"
   image_digest                  = "sha256:0000000000000000000000000000000000000000000000000000000000000001"
@@ -239,6 +239,13 @@ run "s3_tables_source" {
   command = plan
   variables {
     enable_s3_tables_replication = true
+  }
+  assert {
+    condition = (
+      aws_rds_cluster.study.engine_version == var.engine_version &&
+      aws_rds_cluster_instance.writer.engine_version == var.engine_version
+    )
+    error_message = "The Aurora cluster and its writer must use the configured engine version."
   }
   assert {
     condition = (
