@@ -2,8 +2,10 @@ import { test, expect } from '@playwright/test'
 
 test('without JavaScript all eight illustrated scenes and the quiz answer are readable', async ({ page }) => {
   await page.goto('/')
-  await page.getByRole('link', { name: '攻撃手法を図解で学ぶ' }).click()
-  await expect(page).toHaveURL(/\/attacks\/phishing$/)
+  await page.getByRole('link', { name: 'コンテンツで学ぶ' }).click()
+  await expect(page).toHaveURL(/\/contents$/)
+  await page.getByRole('link', { name: /フィッシング/ }).click()
+  await expect(page).toHaveURL(/\/contents\/attacks\/phishing$/)
   await expect(page.locator('.attack-scene:visible')).toHaveCount(8)
   await expect(page.locator('[data-play]')).toBeHidden()
   await page.getByText('正答と解説を見る').click()
@@ -35,7 +37,7 @@ test.describe('animated lessons', () => {
     await page.getByRole('button', { name: /セッションに結び付けた/ }).click()
     await expect(page.locator('.check-feedback')).toContainText('正解です')
     await page.getByRole('link', { name: 'XSSの図解と比べる' }).click()
-    await expect(page).toHaveURL(/\/attacks\/xss$/)
+    await expect(page).toHaveURL(/\/contents\/attacks\/xss$/)
     const bounds = (await page.locator('.attack-scene:visible').boundingBox())!
     expect(bounds.x + bounds.width).toBeLessThanOrEqual(page.viewportSize()!.width)
   })

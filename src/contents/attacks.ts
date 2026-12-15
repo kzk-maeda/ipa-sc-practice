@@ -1,33 +1,13 @@
-// Each scene has a left, middle and right actor. A single position means
-// something changes at that actor, a pair means information travels between them.
-export type Place = 'L' | 'M' | 'R'
-export type Route = Place | 'LM' | 'ML' | 'MR' | 'RM' | 'LR' | 'RL'
-export type SymbolId = 'mail' | 'user' | 'fake' | 'account' | 'credentials' | 'browser' | 'database'
-  | 'server' | 'post' | 'intermediary' | 'dns' | 'crowd' | 'files' | 'backup' | 'package' | 'factory'
-export type Signal = 'mail' | 'link' | 'key' | 'data' | 'warning' | 'lock' | 'shield' | 'stop' | 'flood'
-type Actor = [symbol: SymbolId, label: string]
-type Change = 'form' | 'tampered' | 'exposed' | 'busy' | 'locked' | 'verified' | 'rejected'
-export type Frame = { route: Route; signal: Signal; tag: string; title: string; text: string; change?: Change }
-type Sequence = [Frame, Frame, Frame, Frame]
-type Lesson = {
-  slug: string
-  group: string
-  name: string
-  fullName?: string
-  summary: string
-  actors: [Actor, Actor, Actor]
-  attack: Sequence
-  defense: Sequence
-  takeaway: string
-  quiz: { question: string; options: [string, string]; answer: 0 | 1; why: string }
-}
+import type { Frame, Route, Signal } from './diagram'
+import type { Collection } from './types'
 
-function frame(route: Route, signal: Signal, tag: string, title: string, text: string, change?: Change): Frame {
+function frame(route: Route, signal: Signal, tag: string, title: string, text: string, change?: Frame['change']): Frame {
   return { route, signal, tag, title, text, change }
 }
 
-export const lessons = [
+const lessons: Collection['lessons'] = [
   {
+    kind: 'attack-diagram',
     slug: 'phishing', group: '人と認証', name: 'フィッシング',
     summary: '本物そっくりの通知で偽サイトへ誘導し、利用者に秘密の情報を入力させる攻撃です。',
     actors: [['mail', '偽の通知'], ['user', '利用者'], ['fake', '偽サイト']],
@@ -49,8 +29,10 @@ export const lessons = [
       why: '通知の送り主が用意した経路を離れ、信頼できる別の経路で事実を確認します。' },
   },
   {
+    kind: 'attack-diagram',
     slug: 'credential-stuffing', group: '人と認証', name: 'パスワードリスト攻撃',
     summary: '別のサービスで漏れた認証情報が、パスワードの使い回しによって他のアカウントにも影響します。',
+    questions: ['a2:2025:autumn:7'],
     actors: [['credentials', '流出した情報'], ['server', 'サービスB'], ['account', '利用者の情報']],
     attack: [
       frame('L', 'warning', '漏えい', '別の場所で漏れる', 'サービスAで、メールアドレスとパスワードの組が流出しました。利用者はサービスBにも同じ組を登録しています。', 'exposed'),
@@ -70,6 +52,7 @@ export const lessons = [
       why: 'パスワードの長さは推測への強さに関係しますが、漏れた組の再利用は防げません。' },
   },
   {
+    kind: 'attack-diagram',
     slug: 'sql-injection', group: 'Webアプリ', name: 'SQLインジェクション',
     summary: '入力した値がデータベースへの命令の一部として解釈され、処理の意味が変わる攻撃です。',
     actors: [['browser', '検索画面'], ['server', 'Webアプリ'], ['database', 'データベース']],
@@ -91,8 +74,11 @@ export const lessons = [
       why: 'パラメータとして値を渡すと、データベースが検索語を命令の一部として扱うことを防げます。' },
   },
   {
+    kind: 'attack-diagram',
     slug: 'xss', group: 'Webアプリ', name: 'XSS', fullName: 'クロスサイトスクリプティング',
     summary: '投稿などに含まれる内容が、閲覧者のブラウザで正規サイトのスクリプトとして動く攻撃です。',
+    questions: ['a2:2025:autumn:16'],
+    related: [{ slug: 'csrf', label: 'CSRFの図解と比べる' }],
     actors: [['post', '投稿内容'], ['server', '掲示板'], ['browser', '閲覧者の画面']],
     attack: [
       frame('LM', 'data', '投稿', '内容が保存される', '掲示板に外部から投稿が届きます。ここでは、問題のある内容がサーバに残る「格納型」を見ます。'),
@@ -112,8 +98,11 @@ export const lessons = [
       why: '格納型XSSの例です。投稿をページに出すときに、ブラウザが実行する内容と文字データを区別できるようにします。' },
   },
   {
+    kind: 'attack-diagram',
     slug: 'csrf', group: 'Webアプリ', name: 'CSRF', fullName: 'クロスサイトリクエストフォージェリ',
     summary: 'ログイン中のブラウザを通じて、本人が意図しない更新処理を正規サイトに実行させる攻撃です。',
+    questions: ['a2:2025:autumn:16'],
+    related: [{ slug: 'xss', label: 'XSSの図解と比べる' }],
     actors: [['fake', '外部サイト'], ['browser', 'ブラウザ'], ['account', '正規サイト']],
     attack: [
       frame('RM', 'key', 'ログイン中', '認証状態が残る', '利用者は正規サイトにログイン済みです。ブラウザには、そのサイトでログイン状態を示すCookieが保存されています。'),
@@ -133,6 +122,7 @@ export const lessons = [
       why: 'ログイン用Cookieには自動で送られる場合があります。トークンの照合で、外部からの意図しない更新を防ぎます。' },
   },
   {
+    kind: 'attack-diagram',
     slug: 'mitm', group: '通信・サービス', name: '中間者攻撃',
     summary: '通信相手になりすました第三者が、やり取りを中継しながら内容を盗み見たり、書き換えたりします。',
     actors: [['user', '利用者'], ['intermediary', '介入する第三者'], ['server', '正規サーバ']],
@@ -154,6 +144,7 @@ export const lessons = [
       why: '暗号化した相手が誰かを確かめる必要があります。保護された接続でも、その相手自身には内容が伝わります。' },
   },
   {
+    kind: 'attack-diagram',
     slug: 'dns-poisoning', group: '通信・サービス', name: 'DNSキャッシュポイズニング',
     summary: 'DNSの一時保存領域に誤った対応情報が入り、正しい名前を指定しても別の宛先へ案内されます。',
     actors: [['browser', 'ブラウザ'], ['dns', 'DNSキャッシュ'], ['fake', '誤った宛先']],
@@ -175,8 +166,10 @@ export const lessons = [
       why: 'DNSSECは電子署名を検証します。保存時間だけでは、最初に受け取った情報の正しさは確認できません。' },
   },
   {
+    kind: 'attack-diagram',
     slug: 'ddos', group: '通信・サービス', name: 'DDoS攻撃', fullName: '分散型サービス妨害攻撃',
     summary: '多数の送信元からの通信が回線やサーバの処理能力を圧迫し、正規の利用を妨げます。',
+    questions: ['a2:2025:autumn:7'],
     actors: [['crowd', '多数の端末'], ['server', 'サービス'], ['user', '正規の利用者']],
     attack: [
       frame('RM', 'link', '通常の利用', '普段の状態', '予約サイトに利用者の要求が届きます。ふだんは回線にも処理能力にも余裕があり、すぐに応答できます。'),
@@ -196,6 +189,7 @@ export const lessons = [
       why: '自社のサーバに到達するより手前で回線が飽和しているので、上流での緩和が必要です。' },
   },
   {
+    kind: 'attack-diagram',
     slug: 'ransomware', group: '組織と端末', name: 'ランサムウェア',
     summary: 'ファイルの暗号化などで業務を妨げ、復旧や盗んだ情報の非公開と引き換えに金銭を要求します。',
     actors: [['user', '業務端末'], ['files', '共有ファイル'], ['backup', 'バックアップ']],
@@ -217,6 +211,7 @@ export const lessons = [
       why: '同期だけでは暗号化後の状態まで反映され得ます。独立した世代を保管し、復元できることも確かめます。' },
   },
   {
+    kind: 'attack-diagram',
     slug: 'supply-chain', group: '組織と端末', name: 'サプライチェーン攻撃',
     summary: '取引先やソフトウェアの供給経路を通じて、信頼関係のある組織に被害が広がる攻撃です。',
     actors: [['factory', '開発元'], ['package', '配布物'], ['user', '利用組織']],
@@ -237,6 +232,12 @@ export const lessons = [
       options: ['署名前の開発工程で問題が混入した', '署名後に第三者がファイルを書き換えた'], answer: 0,
       why: '署名は署名時点の内容との一致を検証します。その時点で既に存在する問題は、署名検証だけでは分かりません。' },
   },
-] satisfies Lesson[]
+]
 
-export type Attack = typeof lessons[number]
+export const attacks: Collection = {
+  slug: 'attacks',
+  title: '攻撃手法の図解',
+  description: '攻撃が進む様子と、対策で何が変わるかを同じ場面で比べられます。',
+  subject: 'A-2',
+  lessons,
+}

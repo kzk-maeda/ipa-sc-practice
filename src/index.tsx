@@ -8,8 +8,7 @@ import { afternoon } from './routes/afternoon'
 import { dashboardData } from './study/dashboard'
 import { examDateKey, learningStats } from './study/learning-stats'
 import { Dashboard } from './views/dashboard'
-import { lessons } from './corpus/attacks'
-import { AttackLesson } from './views/attacks'
+import { contents } from './routes/contents'
 import { booklets } from './routes/booklets'
 import { review } from './routes/review'
 import { pageError, study } from './routes/study'
@@ -53,13 +52,6 @@ app.get('/manifest.webmanifest', c => c.env.ASSETS.fetch(c.req.raw))
 app.get('/icons/*', c => c.env.ASSETS.fetch(c.req.raw))
 app.get('/questions/*', c => c.env.ASSETS.fetch(c.req.raw))
 app.get('/exam-date.js', c => c.env.ASSETS.fetch(c.req.raw))
-app.get('/attacks.js', c => c.env.ASSETS.fetch(c.req.raw))
-app.get('/attacks.css', c => c.env.ASSETS.fetch(c.req.raw))
-app.get('/attacks', c => c.redirect(`/attacks/${lessons[0].slug}`))
-app.get('/attacks/:slug', c => {
-  const topic = lessons.find(item => item.slug === c.req.param('slug'))
-  return topic ? c.html(<AttackLesson topic={topic} />) : c.notFound()
-})
 app.get('/', async c => {
   if (c.req.query('booklet') === '1') return c.redirect('/study?booklet=1')
   const user = c.get('userId')
@@ -70,6 +62,7 @@ app.get('/', async c => {
 })
 app.route('/', afternoon)
 app.route('/', booklets)
+app.route('/', contents)
 app.route('/', review)
 app.route('/', study)
 app.notFound(c => pageError(c, 404, '演習または問題のURLを確認してください。'))

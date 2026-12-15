@@ -1,14 +1,22 @@
 import type { Child } from 'hono/jsx'
 import { subjects, type Subject } from '../corpus/catalog'
 
-type Page = 'home' | 'afternoon' | 'study' | 'catalog' | 'progress' | 'attacks'
+type Page = 'home' | 'afternoon' | 'study' | 'catalog' | 'progress' | 'contents'
 
-export function Layout({ title, active, subject = 'A-1', children }: { title: string; active?: Page; subject?: Subject; children: Child }) {
+type LayoutProps = {
+  title: string
+  active?: Page
+  subject?: Subject
+  stylesheets?: string[]
+  children: Child
+}
+
+export function Layout({ title, active, subject = 'A-1', stylesheets, children }: LayoutProps) {
   const links = [
     { href: '/', label: 'ホーム', page: 'home' },
     { href: '/study', label: '午前演習', page: 'study' },
     { href: '/afternoon', label: '午後演習', page: 'afternoon' },
-    { href: '/attacks', label: '攻撃図解', page: 'attacks' },
+    { href: '/contents', label: 'コンテンツ', page: 'contents' },
     { href: `/catalog?subject=${subjects[subject].slug}`, label: '年度・期', page: 'catalog' },
     { href: `/progress?subject=${subjects[subject].slug}`, label: '学習記録', page: 'progress' },
   ]
@@ -24,7 +32,7 @@ export function Layout({ title, active, subject = 'A-1', children }: { title: st
         <link rel="apple-touch-icon" sizes="180x180" href="/icons/sc-180.png" />
         <link rel="icon" type="image/png" sizes="192x192" href="/icons/sc-192.png" />
         <link rel="stylesheet" href="/styles.css" />
-        {active === 'attacks' && <link rel="stylesheet" href="/attacks.css" />}
+        {stylesheets?.map(href => <link rel="stylesheet" href={href} />)}
       </head>
       <body>
         <a class="skip" href="#main">メインコンテンツへ</a>

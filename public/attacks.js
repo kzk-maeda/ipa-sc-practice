@@ -159,25 +159,7 @@ function initPlayer(root) {
   display(false)
   if (!motion.matches && !document.hidden) start()
   else updatePlay()
-  return pause
+  document.querySelector('[data-quiz] .check-options')?.addEventListener('click', pause)
 }
 
-function initQuiz(quiz, pause) {
-  const options = quiz.querySelector('.check-options')
-  const feedback = quiz.querySelector('.check-feedback')
-  const reason = quiz.querySelector('[data-why]').textContent
-  options.hidden = false
-  quiz.querySelector('[data-static-check]').hidden = true
-  for (const [i, button] of [...options.children].entries()) {
-    button.addEventListener('click', () => {
-      pause()
-      for (const choice of options.children) choice.setAttribute('aria-pressed', String(choice === button))
-      const correct = i === Number(quiz.dataset.quiz)
-      feedback.dataset.correct = String(correct)
-      feedback.textContent = (correct ? '正解です。' : 'もう一度考えてみましょう。') + reason
-    })
-  }
-}
-
-const pauseLesson = initPlayer(document.querySelector('[data-player]'))
-initQuiz(document.querySelector('[data-quiz]'), pauseLesson)
+initPlayer(document.querySelector('[data-player]'))

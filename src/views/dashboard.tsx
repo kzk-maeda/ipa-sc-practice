@@ -23,7 +23,7 @@ export function Dashboard({ data, stats, dateKey }: {
       <div class="inline-actions">{resume ? <a class="button" href={resume.url}>演習を再開</a> : <>
         <a class="button" href="/catalog">午前問題を選ぶ</a>
         <a class="button secondary" href="/afternoon">午後問題を選ぶ</a>
-      </>}<a class="button secondary" href="/attacks">攻撃手法を図解で学ぶ</a></div>
+      </>}<a class="button secondary" href="/contents">コンテンツで学ぶ</a></div>
     </section>
     <section class="dashboard-section" aria-labelledby="statistics"><h2 id="statistics">これまでの学習</h2>
       <div class="stat-grid">
