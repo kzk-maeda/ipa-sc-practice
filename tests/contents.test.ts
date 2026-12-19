@@ -43,6 +43,15 @@ test('each collection and lesson has a unique address and all references resolve
       if (lesson.kind === 'article') {
         assert.doesNotMatch(html, /data-player|\/attacks\.(js|css)/)
         for (const section of lesson.sections) assert.ok(html.includes(section.heading))
+        if (lesson.exchange) {
+          const { participants, messages } = lesson.exchange
+          assert.ok(html.includes('通信の流れ'))
+          for (const message of messages) {
+            if (participants.length === 2) assert.ok(!message.route.includes('M'), url)
+            assert.ok(html.includes(`data-route="${message.route}"`))
+            assert.ok(html.includes(message.label))
+          }
+        }
       }
       if (lesson.quiz) assert.ok(html.includes(`data-quiz="${lesson.quiz.answer}"`))
       for (const source of lesson.sources ?? []) assert.equal(new URL(source.url).protocol, 'https:')

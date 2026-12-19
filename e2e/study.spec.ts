@@ -195,6 +195,9 @@ test('A-2 supports a complete 25-question session and keeps progress separate fr
     await page.getByRole('radio', { name: new RegExp(`^${choice}`) }).check()
     await page.getByRole('button', { name: '回答する' }).click()
     await expect(page.locator('.result-summary')).toContainText(`公式正答 ${officialAnswer}`)
+    if (i === 3) {
+      await expect(page.getByRole('link', { name: 'PKIと証明書の検証の解説' })).toHaveAttribute('href', '/contents/crypto-auth/pki')
+    }
     if (i === 6) {
       await expect(page.getByRole('link', { name: 'DDoS攻撃の図解' })).toHaveAttribute('href', '/contents/attacks/ddos')
       await expect(page.getByRole('link', { name: 'パスワードリスト攻撃の図解' })).toHaveAttribute('href', '/contents/attacks/credential-stuffing')
