@@ -1,4 +1,4 @@
-import type { Attack, Frame, Place, Route, Signal, SymbolId } from '../corpus/attacks'
+import type { AttackDiagram, Frame, Place, Route, Signal, SymbolId } from '../contents/diagram'
 
 // Drawings are centered on (0,0). Each actor inherits the colour of its role
 // in the current frame. A second ink colour keeps details legible at phone size.
@@ -137,7 +137,7 @@ const x = { L: 100, M: 340, R: 580 }
 const positions = Object.keys(x) as Place[]
 const glyphId = (place: Place) => 'actor-' + place
 
-export function SceneDefs({ actors }: { actors: Attack['actors'] }) {
+export function SceneDefs({ actors }: { actors: AttackDiagram['actors'] }) {
   return <svg width="0" height="0" class="scene-defs" aria-hidden="true">
     <defs>
       {positions.map((pos, i) => <g id={glyphId(pos)} fill="none" stroke="currentColor" stroke-width="3.6"
@@ -182,7 +182,7 @@ function track(route: Route) {
   return { center, d: `M${from + dir * 71} 149 Q${center} 80 ${end} 149`, y: 115, end, dir }
 }
 
-export function Scene({ actors, frame }: { actors: Attack['actors']; frame: Frame }) {
+export function Scene({ actors, frame }: { actors: AttackDiagram['actors']; frame: Frame }) {
   const { signal, tag, route } = frame
   const { center, d, end, y, dir } = track(route)
   const target = route.at(-1)

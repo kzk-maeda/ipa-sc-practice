@@ -195,9 +195,13 @@ test('A-2 supports a complete 25-question session and keeps progress separate fr
     await page.getByRole('radio', { name: new RegExp(`^${choice}`) }).check()
     await page.getByRole('button', { name: '回答する' }).click()
     await expect(page.locator('.result-summary')).toContainText(`公式正答 ${officialAnswer}`)
+    if (i === 6) {
+      await expect(page.getByRole('link', { name: 'DDoS攻撃の図解' })).toHaveAttribute('href', '/contents/attacks/ddos')
+      await expect(page.getByRole('link', { name: 'パスワードリスト攻撃の図解' })).toHaveAttribute('href', '/contents/attacks/credential-stuffing')
+    }
     if (i === 15) {
-      await expect(page.getByRole('link', { name: 'XSSの図解' })).toHaveAttribute('href', '/attacks/xss')
-      await expect(page.getByRole('link', { name: 'CSRFの図解' })).toHaveAttribute('href', '/attacks/csrf')
+      await expect(page.getByRole('link', { name: 'XSSの図解' })).toHaveAttribute('href', '/contents/attacks/xss')
+      await expect(page.getByRole('link', { name: 'CSRFの図解' })).toHaveAttribute('href', '/contents/attacks/csrf')
     }
     if (i === 0) await page.getByRole('button', { name: '要復習にする' }).click()
     if (i < 24) await page.getByRole('link', { name: '次の問題' }).click()

@@ -287,11 +287,11 @@ progress::-moz-progress-bar { background: #9abfff; }
   .topnav { flex-wrap: wrap; gap: 0 12px; }
   .topnav a { padding: 6px 0 8px; }
 }
-@media (max-width: 430px) {
+@media (max-width: 440px) {
   .topnav { justify-content: space-between; column-gap: 4px; }
   .topnav a { font-size: .8rem; }
 }
-@media (max-width: 350px) {
+@media (max-width: 360px) {
   .topbar-inner { padding-inline: 8px; }
-  .topnav a { font-size: .75rem; }
+  .topnav a { font-size: clamp(.7rem, 3.66vw, .75rem); }
 }
