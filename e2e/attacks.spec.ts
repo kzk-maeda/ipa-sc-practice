@@ -38,7 +38,10 @@ test.describe('animated lessons', () => {
     await expect(page.locator('.check-feedback')).toContainText('正解です')
     await page.getByRole('link', { name: 'XSSの図解と比べる' }).click()
     await expect(page).toHaveURL(/\/contents\/attacks\/xss$/)
-    const bounds = (await page.locator('.attack-scene:visible').boundingBox())!
+    // All eight stills are visible until the deferred player script initializes.
+    const scene = page.locator('[data-player][data-enhanced] .attack-scene:visible')
+    await expect(scene).toHaveCount(1)
+    const bounds = (await scene.boundingBox())!
     expect(bounds.x + bounds.width).toBeLessThanOrEqual(page.viewportSize()!.width)
   })
 
