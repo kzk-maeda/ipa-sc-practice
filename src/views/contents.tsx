@@ -1,5 +1,5 @@
 import { subjects } from '../corpus/catalog'
-import { collections, collectionUrl, lessonUrl } from '../contents/catalog'
+import { collections, collectionUrl, lessonUrl, relatedLessons } from '../contents/catalog'
 import type { Collection, Lesson, Quiz } from '../contents/types'
 import { AttackPlayer } from './attacks'
 import { Icon } from './content-icon'
@@ -95,6 +95,7 @@ function Reading({ lesson }: { lesson: Extract<Lesson, { kind: 'article' }> }) {
 
 export function LessonPage({ collection, lesson }: LessonProps) {
   const { title, lessons, subject } = collection
+  const related = relatedLessons(collection, lesson)
   const i = lessons.indexOf(lesson)
   const next = lessons[(i + 1) % lessons.length]
   const diagram = lesson.kind === 'attack-diagram'
@@ -115,10 +116,17 @@ export function LessonPage({ collection, lesson }: LessonProps) {
       </details>
       <article class="lesson-body">
         {diagram ? <AttackPlayer topic={lesson} /> : <Reading lesson={lesson} />}
-        {(lesson.takeaway || !!lesson.related?.length) && <section class="lesson-point" aria-labelledby="point-title">
+        {diagram && lesson.sections && <section class="panel reading technical" aria-labelledby="technical-title">
+          <h2 id="technical-title"><Icon name="diagram" />技術解説</h2>
+          {lesson.sections.map(section => <section>
+            <h3>{section.heading}</h3>
+            <p>{section.text}</p>
+          </section>)}
+        </section>}
+        {(lesson.takeaway || !!related?.length) && <section class="lesson-point" aria-labelledby="point-title">
           <h2 id="point-title"><Icon name="book" />試験のポイント</h2>
           {lesson.takeaway && <p>{lesson.takeaway}</p>}
-          {lesson.related?.map(link => <a href={lessonUrl(collection, link.slug)}>{link.label}</a>)}
+          {related?.map(link => <a href={link.href}>{link.label}</a>)}
         </section>}
         {lesson.quiz && <Checkpoint quiz={lesson.quiz} />}
         {!!lesson.sources?.length && <section class="lesson-sources">

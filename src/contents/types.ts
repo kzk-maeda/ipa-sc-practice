@@ -9,6 +9,8 @@ export type Quiz = {
 }
 
 type Section = { heading: string; text: string }
+type Sections = [Section, ...Section[]]
+
 export type Message = {
   route: 'LR' | 'RL' | 'LM' | 'ML' | 'MR' | 'RM'
   label: string
@@ -22,7 +24,7 @@ export type Exchange = {
 
 type Article = {
   kind: 'article'
-  sections: [Section, ...Section[]]
+  sections: Sections
   exchange?: Exchange
 }
 
@@ -35,9 +37,9 @@ export type Lesson = {
   takeaway?: string
   quiz?: Quiz
   sources?: { title: string; url: `https://${string}` }[]
-  related?: { slug: string; label: string }[]
+  related?: { collection?: string; slug: string; label: string }[]
   questions?: string[]
-} & (Article | AttackDiagram)
+} & (Article | (AttackDiagram & { sections?: Sections }))
 
 export type Collection = {
   slug: string

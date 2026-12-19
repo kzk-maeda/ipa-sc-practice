@@ -38,7 +38,10 @@ test.describe('animated lessons', () => {
     await expect(page.locator('.check-feedback')).toContainText('正解です')
     await page.getByRole('link', { name: 'XSSの図解と比べる' }).click()
     await expect(page).toHaveURL(/\/contents\/attacks\/xss$/)
-    const bounds = (await page.locator('.attack-scene:visible').boundingBox())!
+    // All eight stills are visible until the deferred player script initializes.
+    const scene = page.locator('[data-player][data-enhanced] .attack-scene:visible')
+    await expect(scene).toHaveCount(1)
+    const bounds = (await scene.boundingBox())!
     expect(bounds.x + bounds.width).toBeLessThanOrEqual(page.viewportSize()!.width)
   })
 
@@ -67,4 +70,14 @@ test.describe('animated lessons', () => {
     await expect(page.locator('figcaption:visible')).toContainText('いったん止まる')
     await expect(button).toHaveAttribute('aria-label', '一時停止')
   })
+})
+
+test('technical notes connect an attack to the relevant authentication mechanism', async ({ page }) => {
+  await page.goto('/contents/attacks/mitm')
+  const explanation = page.getByRole('region', { name: '技術解説' })
+  await expect(explanation.getByRole('heading', { name: '接続先の名前と秘密鍵の所持' })).toBeVisible()
+  await expect(explanation).toContainText('CertificateVerify')
+  await page.getByRole('link', { name: 'TLS 1.3で署名を検証する場面を見る' }).click()
+  await expect(page).toHaveURL(/\/contents\/crypto-auth\/tls$/)
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('TLS 1.3のハンドシェイク')
 })
