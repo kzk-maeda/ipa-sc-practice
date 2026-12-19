@@ -3,6 +3,7 @@ import { collections, collectionUrl, lessonUrl } from '../contents/catalog'
 import type { Collection, Lesson, Quiz } from '../contents/types'
 import { AttackPlayer } from './attacks'
 import { Icon } from './content-icon'
+import { SequenceDiagram } from './sequence-diagram'
 import { Layout } from './layout'
 
 const serial = (n: number) => String(n + 1).padStart(2, '0')
@@ -25,7 +26,7 @@ function Checkpoint({ quiz }: { quiz: Quiz }) {
 }
 
 function LessonCard({ collection, lesson }: { collection: Collection; lesson: Lesson }) {
-  const diagram = lesson.kind === 'attack-diagram'
+  const diagram = lesson.kind === 'attack-diagram' || !!lesson.exchange
   return <a class="panel lesson-card" href={lessonUrl(collection, lesson.slug)}>
     <div class="card-meta">
       <span class={diagram ? 'diagram-tag' : 'article-tag'}>
@@ -84,6 +85,7 @@ function Reading({ lesson }: { lesson: Extract<Lesson, { kind: 'article' }> }) {
       <h1>{lesson.name}{lesson.fullName && <small>{lesson.fullName}</small>}</h1>
       <p>{lesson.summary}</p>
     </header>
+    {lesson.exchange && <SequenceDiagram exchange={lesson.exchange} />}
     {lesson.sections.map(section => <section>
       <h2>{section.heading}</h2>
       <p>{section.text}</p>

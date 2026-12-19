@@ -9,7 +9,22 @@ export type Quiz = {
 }
 
 type Section = { heading: string; text: string }
-type Article = { kind: 'article'; sections: [Section, ...Section[]] }
+export type Message = {
+  route: 'LR' | 'RL' | 'LM' | 'ML' | 'MR' | 'RM'
+  label: string
+  text: string
+}
+
+export type Exchange = {
+  participants: [string, string] | [string, string, string]
+  messages: [Message, ...Message[]]
+}
+
+type Article = {
+  kind: 'article'
+  sections: [Section, ...Section[]]
+  exchange?: Exchange
+}
 
 export type Lesson = {
   slug: string

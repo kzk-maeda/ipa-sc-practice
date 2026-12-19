@@ -1,8 +1,9 @@
 import { attacks } from './attacks'
+import { cryptoAuth } from './crypto-auth'
 import { law } from './law'
 import type { Collection } from './types'
 
-export const collections: Collection[] = [attacks, law]
+export const collections: Collection[] = [attacks, cryptoAuth, law]
 
 export function collectionUrl(collection: Collection) {
   return `/contents/${collection.slug}`
