@@ -33,8 +33,10 @@ test('each collection and lesson has a unique address and all references resolve
       assert.ok(html.includes('href="/contents.css"'))
       assert.ok(html.includes(`href="${url}" aria-current="page"`))
       for (const link of lesson.related ?? []) {
-        assert.ok(slugs.has(link.slug), link.slug)
-        assert.ok(html.includes(`href="${lessonUrl(collection, link.slug)}"`))
+        const target = collections.find(item => item.slug === (link.collection ?? collection.slug))
+        assert.ok(target, link.collection)
+        assert.ok(target.lessons.some(item => item.slug === link.slug), link.slug)
+        assert.ok(html.includes(`href="/contents/${target.slug}/${link.slug}"`))
       }
       for (const question of lesson.questions ?? []) {
         assert.ok(getItemById(question), question)

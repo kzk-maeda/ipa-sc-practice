@@ -17,6 +17,7 @@ test('each attack has a reachable, self-contained lesson and matching defense st
     assert.ok(item, slug)
     assert.equal(item.kind, 'attack-diagram')
     assert.ok(item.quiz)
+    assert.ok(item.sections?.length)
     const path = '/contents/attacks/' + item.slug
     const legacy = await app.request('/attacks/' + item.slug, {}, local)
     assert.equal(legacy.status, 302)
@@ -28,6 +29,11 @@ test('each attack has a reachable, self-contained lesson and matching defense st
     assert.match(html, /src="\/attacks.js"/)
     assert.ok(html.includes(`<h1>${item.name}`))
     assert.ok(html.includes(item.quiz.options[item.quiz.answer]))
+    assert.ok(html.includes('技術解説'))
+    for (const section of item.sections) {
+      assert.ok(html.includes(section.heading))
+      assert.ok(html.includes(section.text))
+    }
     assert.equal((html.match(/data-frame="attack"/g) ?? []).length, 4)
     assert.equal((html.match(/data-frame="defense"/g) ?? []).length, 4)
     assert.equal((html.match(/class="attack-scene"/g) ?? []).length, 8)

@@ -34,6 +34,8 @@
 .lesson-body h1 small { display: block; margin-top: 1px; color: var(--muted); font-size: .84rem; letter-spacing: 0; }
 .reading header { padding-bottom: 17px; border-bottom: 1px solid var(--border); }
 .reading header p:last-child, .attack-intro p { margin-top: 10px; color: var(--muted); font-size: .93rem; }
+.technical > h2 { padding-bottom: 12px; border-bottom: 1px solid var(--border); color: var(--blue-dark); }
+.technical h3 { font-size: 1rem; }
 .reading section { margin: 22px 0 4px; }
 .reading section p { margin-top: 6px; font-size: .98rem; line-height: 1.9; }
 .lesson-sources { font-size: .86rem; line-height: 1.8; }

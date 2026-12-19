@@ -1,7 +1,7 @@
 import { attacks } from './attacks'
 import { cryptoAuth } from './crypto-auth'
 import { law } from './law'
-import type { Collection } from './types'
+import type { Collection, Lesson } from './types'
 
 export const collections: Collection[] = [attacks, cryptoAuth, law]
 
@@ -11,6 +11,16 @@ export function collectionUrl(collection: Collection) {
 
 export function lessonUrl(collection: Collection, slug: string) {
   return `${collectionUrl(collection)}/${slug}`
+}
+
+export function relatedLessons(current: Collection, lesson: Lesson) {
+  return lesson.related?.map(link => {
+    const collection = link.collection
+      ? collections.find(item => item.slug === link.collection)
+      : current
+    if (!collection) throw new Error(`Unknown collection: ${link.collection}`)
+    return { href: lessonUrl(collection, link.slug), label: link.label }
+  })
 }
 
 export function lessonsForQuestion(itemId: string) {

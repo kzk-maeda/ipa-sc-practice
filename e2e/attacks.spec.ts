@@ -68,3 +68,13 @@ test.describe('animated lessons', () => {
     await expect(button).toHaveAttribute('aria-label', '一時停止')
   })
 })
+
+test('technical notes connect an attack to the relevant authentication mechanism', async ({ page }) => {
+  await page.goto('/contents/attacks/mitm')
+  const explanation = page.getByRole('region', { name: '技術解説' })
+  await expect(explanation.getByRole('heading', { name: '接続先の名前と秘密鍵の所持' })).toBeVisible()
+  await expect(explanation).toContainText('CertificateVerify')
+  await page.getByRole('link', { name: 'TLS 1.3で署名を検証する場面を見る' }).click()
+  await expect(page).toHaveURL(/\/contents\/crypto-auth\/tls$/)
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('TLS 1.3のハンドシェイク')
+})
