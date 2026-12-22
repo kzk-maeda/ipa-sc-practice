@@ -1,4 +1,5 @@
 import MarkdownIt from 'markdown-it'
+import { sourceUrl, type WebEvidence } from './web'
 
 // Answers are untrusted. Keep HTML escaped and never load media or navigate from model output.
 const markdown = new MarkdownIt({ html: false, breaks: true })
@@ -18,6 +19,24 @@ for (const rule of ['th_open', 'td_open']) {
   }
 }
 
-export function renderAnswer(text: string) {
-  return markdown.render(text)
+export function renderAnswer(text: string, web?: WebEvidence) {
+  if (!web) return markdown.render(text)
+  if (web.unavailable) return markdown.render(text) + '<div class="ai-sources">Web検索を利用できなかったため、検索なしで回答しました。</div>'
+  const escape = markdown.utils.escapeHtml
+  const links = []
+  for (const source of web.sources) {
+    const url = sourceUrl(source.url)
+    if (!url) continue
+    // Some models repeat citations in the text as Markdown. Only link the actual
+    // annotation, and leave all ordinary Markdown links disabled.
+    const number = links.length + 1
+    const marker = `[${number}]`
+    const link = `[${url.hostname}](${source.url})`
+    text = text.replaceAll(`(${link})`, marker).replaceAll(link, marker)
+    const host = source.title === url.hostname ? '' : `（${escape(url.hostname)}）`
+    links.push(`<li><a href="${escape(url.href)}" target="_blank" rel="noopener noreferrer">${escape(source.title)}</a>${host}</li>`)
+  }
+  const sources = links.length ? `<strong>Web出典</strong><ol>${links.join('')}</ol>` :
+    web.calls ? '検索しましたが、参照できる出典はありません。' : 'Web出典なし'
+  return markdown.render(text) + `<div class="ai-sources">${sources}</div>`
 }

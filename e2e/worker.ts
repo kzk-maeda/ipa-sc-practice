@@ -16,6 +16,13 @@ const infer: ErgoInference = async (_instructions, _input, _limit, _signal, onDe
 export default {
   fetch(request: Request, env: AppEnv['Bindings'], ctx: ExecutionContext) {
     const mode = request.headers.get('X-Test-AI')
+    if (mode === 'web') {
+      const search: ErgoInference = async (...args) => ({
+        ...await infer(...args),
+        web: { calls: 1, sources: [{ title: 'IPA 試験情報', url: 'https://www.ipa.go.jp/shiken/' }] },
+      })
+      return app.fetch(request, { ...env, AI_MODE: 'ergo', ERGO_INFERENCE: infer, ERGO_WEB_INFERENCE: search }, ctx)
+    }
     if (mode === 'stream' || mode === 'delayed') {
       const delayed: ErgoInference = async (...args) => {
         await args[4]?.('回答を準備中です。')

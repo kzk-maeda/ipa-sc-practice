@@ -96,6 +96,18 @@ Cloudflare TunnelはECS Fargateから外向きに接続します。タスクの�
 
 - 自動配信中はリリースと同時に手動のTerraform変更を適用するのを避けます。インフラ変更時のTerraformはECSサービスが参照するイメージを引き継ぎます。手動配信に戻すときは、現在のイメージのダイジェストを `image_digest` に設定し、`migration_image_digest` も整合させてから `enable_main_deploy = false` を適用してください。
 
+## 解答後のチャットでWeb検索を使う（任意）
+
+午前Ⅰ・Ⅱの「AIに聞く」で、Ergo が質問に応じて [Bedrock Web Search](https://docs.aws.amazon.com/bedrock/latest/userguide/web-search.html#web-search-cris) を使えます。計算や読解は教材で説明し、法改正や規格の確認、出典を求められた場合は IPA、e-Gov、RFC Editor、NIST などの一次資料を調べるよう指示します。検索の要否はモデルが判断します。出題時点の公式正答は教材のものを使います。
+
+1. アプリを配信し、追加マイグレーション `005_ai_web_evidence.sql` の適用を確認します。既存の `ai_requests` に出典用の NULL 許容列が加わります。検索は既定で無効です。
+2. `terraform.tfvars` の `enable_bedrock_web_search` を `true` にします。配信が完了してから、既存の手順で Terraform の計画を確認し適用します。アプリのタスクロールに [検索・キャッシュ参照権限](https://docs.aws.amazon.com/bedrock/latest/userguide/security-web-search.html) とデフォルトプロジェクトの推論権限が加わり、ECS に `BEDROCK_WEB_SEARCH=true` が設定されます。main の自動配信だけではこの設定は変わりません。
+3. 採点後の質問欄で検索単価が表示されることを確認します。法令問題で「根拠となる条文を e-Gov で確認して、出題当時との違いも説明して」と質問し、出典と本文を照合します。再読み込み後も同じ出典が残ることを確認します。無効に戻すには `false` で再適用します。
+
+有効時はオハイオの `bedrock-runtime` の Responses API をタスクロールで署名して呼び出します。追加の API キーは不要です。`store: false` と `external_web_access: false` を指定し、AWS の検索インデックスとキャッシュを使います。最新の改正や未収録の資料を取得できないことがあります。対象ドメインは [sourceDomains](../../src/ai/web.ts) にまとめています。引用情報のある HTTPS リンクを本文と分けて保存・表示し、会話と一緒に削除します。検索語とページ全文はアプリの DB には保存しません。
+
+[料金](https://aws.amazon.com/bedrock/pricing/)は推論に加えて 1,000 回の検索につき 12 米ドルです。次の質問の見積もりには可変の検索料と検索結果の入力分を含めず、検索単価を併記します。月間累計と予測には、応答の検索 ID 数を使った概算を含めます。引用だけが返ったときは 1 回と見積もるため、請求と異なる場合があります。検索回数を事前に確定できないため、`AI_MONTHLY_BUDGET_USD` が正の場合は従来の検索なしの経路を使います。午後の答案添削と代替モデルでも検索しません。
+
 ## Ergo が混雑したときの代替モデル（任意）
 
 既定は Ergo のみです。米国内の Amazon Nova へ切り替えるには、Ohio から `ConverseStream` で利用できる推論プロファイルを選びます。`aws bedrock get-inference-profile --region us-east-2 --inference-profile-identifier us.amazon.nova-lite-v1:0` などで対象モデルと推論先を確認し、[Bedrock の料金](https://aws.amazon.com/bedrock/pricing/)を確認してください。

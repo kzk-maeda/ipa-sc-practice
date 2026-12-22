@@ -1,12 +1,13 @@
 import type { AiPanel } from '../ai/ask'
 import { historyLimit, maxBookletText, maxQuestionLength, presetQuestions } from '../ai/config'
 import { renderAnswer } from '../ai/markdown'
+import type { WebEvidence } from '../ai/web'
 import { questionMicros, usd, type AiCosts } from '../ai/pricing'
 import { stubReply } from '../ai/stub'
 import type { ExamForm, Item } from '../corpus/catalog'
 
-export function Answer({ text }: { text: string }) {
-  return <div class="ai-answer" dangerouslySetInnerHTML={{ __html: renderAnswer(text) }} />
+export function Answer({ text, web }: { text: string; web?: WebEvidence }) {
+  return <div class="ai-answer" dangerouslySetInnerHTML={{ __html: renderAnswer(text, web) }} />
 }
 
 function Costs({ costs, draft }: { costs?: AiCosts; draft: string }) {
@@ -16,9 +17,11 @@ function Costs({ costs, draft }: { costs?: AiCosts; draft: string }) {
       <div><dt>今月の累計</dt><dd data-month-cost>{usd(costs?.monthly?.total)}</dd></div>
       <div><dt>月末の予測</dt><dd data-forecast-cost>{usd(costs?.monthly?.forecast)}</dd></div>
     </dl>
+    {costs?.quote.webSearchMicros && <p>必要に応じてWeb検索を使います。検索料は1回につき {usd(costs.quote.webSearchMicros)} です。</p>}
     <details>
       <summary>推論費用の計算方法（USD）</summary>
       <p>次の質問は、問題文と会話履歴を含め、回答が最大の長さになる場合を想定した高めの見積もりです。未入力時は定型質問のうち最も高い金額を表示します。</p>
+      {costs?.quote.webSearchMicros && <p>次の質問の見積もりには検索料と検索結果の入力分を含みません。今月の累計と予測には、回答で報告された検索回数に応じた料金を含みます。</p>}
       {costs?.quote.fallback && <p>代替モデルの利用時に備え、次の質問には両モデルで高い方の見積もりを表示します。</p>}
       <p>今月の累計は、日本時間で今月に送信して回答を受け取った分の概算です。使用量が不明な回答には使用モデルの見積もりを使います。月末の予測は、今日までの1日平均を今月の日数で換算したものです。実際の請求額とは異なる場合があります。</p>
     </details>
@@ -56,7 +59,7 @@ export function AiSection({ ai, exam, item, url }: { ai: AiPanel; exam: ExamForm
         {ai.turns.map(turn => <li class="ai-turn" data-pending={turn.state === 'pending' ? turn.id : undefined}>
           <p><b>あなた</b> <span>{turn.question}</span></p>
           {turn.state === 'complete' ? <>
-            <Answer text={turn.answer} />
+            <Answer text={turn.answer} web={turn.web} />
             <small>回答モデル　{turn.model}</small>
           </> :
             <div class="ai-answer" role="status">{turn.state === 'pending' ? <>

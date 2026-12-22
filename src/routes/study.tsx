@@ -3,7 +3,7 @@ import { exportCsv, exportRecords } from '../study/export'
 import { Hono, type Context } from 'hono'
 import { streamSSE } from 'hono/streaming'
 import { aiMessages, completeQuestion, type AiPanel, type AiProblem, type AiReply } from '../ai/ask'
-import { aiConfig, maxBookletText, questionText, type AiConfig } from '../ai/config'
+import { explanationConfig, maxBookletText, questionText, type AiConfig } from '../ai/config'
 import { buildInput, estimatedCost, inputQuote, promptVersion } from '../ai/responses'
 import { clearThread, hashQuestion, monthlyCosts, previousRequest, recentTurns, reserveRequest, type Thread } from '../ai/store'
 import type { AppEnv } from '../auth/access'
@@ -123,7 +123,7 @@ study.get('/sessions/:id/items/:position', async c => {
   let ai: AiPanel | undefined
   if (attempt) {
     if (c.env.AI_MODE === 'stub' && item.format === 'text') ai = { mode: 'stub', hint: parsePrompt(c.req.query('hint')) }
-    const config = aiConfig(c.env)
+    const config = explanationConfig(c.env)
     if (config) {
       const thread = { userId: c.get('userId'), sessionId: id, position: item.number }
       const problem = c.req.query('ai_error')
@@ -192,7 +192,7 @@ async function aiTarget(c: Context<AppEnv>, id: string, position: number) {
 
 // A reopened page only reads the existing request, never starting another inference.
 study.get('/sessions/:id/items/:position/ai/:requestId', async c => {
-  const config = aiConfig(c.env)
+  const config = explanationConfig(c.env)
   const { id, position, requestId } = c.req.param()
   if (!config || !uuid.test(requestId)) return c.notFound()
   const row = await previousRequest(c.env.DB, c.get('userId'), requestId, Date.now())
@@ -203,7 +203,7 @@ study.get('/sessions/:id/items/:position/ai/:requestId', async c => {
   if (!target?.attempt) return c.notFound()
   const { thread, exam, item, attempt } = target
   const context = await chatContext(c.env.DB, thread, config, exam, item, attempt.choice).catch(() => null)
-  return c.json({ state: 'complete', answer: row.answer, model: row.model, costs: context?.costs })
+  return c.json({ state: 'complete', answer: row.answer, web: row.web, model: row.model, costs: context?.costs })
 })
 
 study.post('/sessions/:id/items/:position/ai', async c => {
@@ -221,7 +221,7 @@ study.post('/sessions/:id/items/:position/ai', async c => {
     return c.redirect(`${url}?hint=${prompt}#ai`, 303)
   }
 
-  const config = aiConfig(c.env)
+  const config = explanationConfig(c.env)
   if (!config) return aiError(c, url, 'config', 503)
   const question = questionText(data)
   const requestId = data.clientRequestId
@@ -244,7 +244,7 @@ study.post('/sessions/:id/items/:position/ai', async c => {
     if (previous.payload_hash !== hash) return aiError(c, url, 'conflict', 409)
     if (previous.state === 'pending' && previous.lease_until > Date.now()) return aiError(c, url, 'pending', 409)
     if (!previous.question || !previous.answer) return aiError(c, url, 'gone', 409)
-    const reply = await withCosts({ question: previous.question, answer: previous.answer, model: previous.model })
+    const reply = await withCosts({ question: previous.question, answer: previous.answer, web: previous.web, model: previous.model })
     return useStream ? privateAiStream(c, stream => stream.writeSSE({ event: 'done', data: JSON.stringify(reply) })) :
       aiSuccess(c, url, reply)
   }
@@ -292,7 +292,7 @@ study.post('/sessions/:id/items/:position/ai', async c => {
 })
 
 study.post('/sessions/:id/items/:position/ai/clear', async c => {
-  if (!aiConfig(c.env)) return c.notFound()
+  if (!explanationConfig(c.env)) return c.notFound()
   const target = await aiTarget(c, c.req.param('id'), Number(c.req.param('position')))
   if (!target) return c.notFound()
   if (!target.attempt) return pageError(c, 403, '回答を確定してから会話を削除できます。')

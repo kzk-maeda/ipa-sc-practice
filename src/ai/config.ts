@@ -1,3 +1,5 @@
+import type { WebEvidence } from './web'
+
 export const maxQuestionLength = 1500
 export const maxBookletText = 900
 export const historyLimit = 6
@@ -11,7 +13,7 @@ export const presetQuestions = {
 export type Usage = { input: number; output: number; cacheReadInput?: number; cacheWriteInput?: number }
 
 export type InferenceResult = {
-  answer: string; usage: Usage | null; incomplete: boolean
+  answer: string; usage: Usage | null; incomplete: boolean; web?: WebEvidence
 }
 export type ErgoInference = (instructions: string, input: string, limit: number, signal: AbortSignal,
   onDelta?: (delta: string) => Promise<void>) => Promise<InferenceResult>
@@ -30,6 +32,7 @@ export type BedrockModel = {
 
 export type AiBindings = {
   ERGO_INFERENCE?: ErgoInference
+  ERGO_WEB_INFERENCE?: ErgoInference
   BEDROCK_FALLBACK?: BedrockModel
   AI_MODE?: string
   OPENAI_API_KEY?: string
@@ -41,7 +44,7 @@ export type AiBindings = {
 }
 
 type Provider = { provider: 'openai'; apiKey: string } |
-  { provider: 'ergo'; infer: ErgoInference; cacheReadRate: number; cacheWriteRate: number; fallback?: BedrockModel }
+  { provider: 'ergo'; infer: ErgoInference; webSearch?: boolean; cacheReadRate: number; cacheWriteRate: number; fallback?: BedrockModel }
 
 export type AiConfig = Provider & {
   responseTimeoutMs: number
@@ -90,6 +93,16 @@ export function aiConfig(env: AiBindings): AiConfig | null {
     maxOutputTokens: provider.provider === 'ergo' ? 8192 : 800,
     responseTimeoutMs: provider.provider === 'ergo' ? 90_000 : 35_000,
   }
+}
+
+// Only the post-answer chat may enable search. The monthly reservation can't bound
+// a variable number of tool calls, so capped deployments keep text-only inference.
+export function explanationConfig(env: AiBindings): AiConfig | null {
+  const config = aiConfig(env)
+  if (config?.provider === 'ergo' && env.ERGO_WEB_INFERENCE && !config.monthlyBudgetMicros) {
+    return { ...config, infer: env.ERGO_WEB_INFERENCE, webSearch: true }
+  }
+  return config
 }
 
 export function questionText(input: Record<string, unknown>) {

@@ -66,10 +66,16 @@ test('PostgreSQL grades and resumes sessions and serializes competing AI budget 
   assert.equal(results.filter(Boolean).length, 1)
   const winner = requests[results.indexOf(true)]
   assert.equal(await clearThread(db, winner, now), false)
-  assert.ok(await finishRequest(db, winner.userId, winner.id, now, { question: '質問', answer: '解説' }, null, 3000))
+  const web = { calls: 1, sources: [{ title: 'IPA', url: 'https://www.ipa.go.jp/' }] }
+  assert.ok(await finishRequest(db, winner.userId, winner.id, now, { question: '質問', answer: '解説', web }, null, 3000))
+  assert.deepEqual((await previousRequest(db, winner.userId, winner.id, now))?.web, web)
   assert.equal((await previousRequest(db, winner.userId, winner.id, now))?.answer, '解説')
-  assert.equal((await recentTurns(db, winner, now)).length, 1)
+  const saved = await recentTurns(db, winner, now)
+  assert.equal(saved.length, 1)
+  assert.equal(saved[0].state, 'complete')
+  assert.deepEqual(saved[0].web, web)
   assert.ok(await clearThread(db, winner, now))
+  assert.equal((await previousRequest(db, winner.userId, winner.id, now))?.web, undefined)
   assert.deepEqual(await recentTurns(db, winner, now), [])
   assert.equal((await monthlyCosts(db, winner.userId, now)).total, 3000)
   const unlimited = aiConfig({ AI_MODE: 'openai', OPENAI_API_KEY: 'fixture' })!

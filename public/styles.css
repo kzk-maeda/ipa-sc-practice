@@ -184,6 +184,9 @@ progress::-moz-progress-bar { background: #9abfff; }
 .ai-turn { min-width: 0; }
 .ai-turn > p { overflow-wrap: anywhere; white-space: pre-wrap; }
 .ai-answer { margin-top: 8px; padding: 12px 14px; border-radius: 7px; background: var(--blue-soft); overflow-wrap: anywhere; }
+.ai-sources { border-top: 1px solid #cbdcf3; padding-top: .7em; font-size: .875rem; color: var(--muted); }
+.ai-sources ol { margin: .35em 0 0; }
+.ai-sources strong { color: var(--navy); }
 .ai-answer > * { margin: 0; }
 .ai-answer > * + * { margin-top: .85em; }
 .ai-answer :is(h1, h2, h3, h4, h5, h6) { font-size: 1.05em; color: var(--navy); }

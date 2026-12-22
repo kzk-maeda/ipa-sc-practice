@@ -1,7 +1,9 @@
 import { presetQuestions } from './config'
 
 type ModelQuote = { baseMicros: number; inputRate: number }
-export type Quote = ModelQuote & { fallback?: ModelQuote }
+export type Quote = ModelQuote & { fallback?: ModelQuote; webSearchMicros?: number }
+// Ohio, USE2-Bedrock-Web-Search, USD 12 per 1,000 tool calls.
+export const webSearchMicros = 12_000
 export type AiCosts = {
   quote: Quote
   monthly: { total: number; forecast: number } | null

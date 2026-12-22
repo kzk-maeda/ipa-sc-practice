@@ -117,7 +117,7 @@ OpenAI Responses APIには現在の問題・公式正答・選択した回答と
 
 既存のAWS環境は、GitHub ActionsのOIDCロールを一度設定すると、`main` の更新に合わせてテスト・DBマイグレーション・ECSへの配信を自動実行できます。[自動デプロイの初回設定](infra/aws/README.md#main-マージ後の自動デプロイ)
 
-AWS版はCognitoのメール登録とCloudflare Zero Trust Accessの許可リストを組み合わせます。演習履歴はAurora Serverless v2に保存し、「AIに聞く」はAmazon BedrockのErgoを使います。PRごとのAuroraブランチも設定できます。[AWSの初回デプロイと利用者登録](infra/aws/README.md)
+AWS版はCognitoのメール登録とCloudflare Zero Trust Accessの許可リストを組み合わせます。演習履歴はAurora Serverless v2に保存し、「AIに聞く」はAmazon BedrockのErgoを使います。[解答後のWeb検索](infra/aws/README.md#解答後のチャットでweb検索を使う任意)を有効にすると、Ergo が必要に応じて公的機関や標準化団体の資料を調べ、解説の下に出典リンクを表示します。PRごとのAuroraブランチも設定できます。[AWSの初回デプロイと利用者登録](infra/aws/README.md)
 
 既存環境を更新する際は、新しいイメージのマイグレーションタスクで `bash scripts/aws/migrate.sh` を実行し、成功を確認してからアプリの新バージョンを配信します。午後の答案はAuroraの `afternoon_work` に保存します。
 

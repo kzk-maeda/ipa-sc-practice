@@ -1,6 +1,7 @@
 import { BedrockRuntimeClient } from '@aws-sdk/client-bedrock-runtime'
 import type { AiBindings, BedrockModel } from '../ai/config'
 import { ergoInference } from './ergo'
+import { webInference } from './web-search'
 
 function parseFallback(value: string): Omit<BedrockModel, 'infer'> {
   const invalid = new Error('Invalid BEDROCK_FALLBACK configuration')
@@ -13,7 +14,7 @@ function parseFallback(value: string): Omit<BedrockModel, 'infer'> {
   return { model, maxOutputTokens, inputRate, outputRate, cacheReadRate, cacheWriteRate }
 }
 
-export function bedrockBindings(region: string, settings?: string): AiBindings {
+export function bedrockBindings(region: string, settings?: string, webSearch = false): AiBindings {
   const fallback = settings === undefined ? undefined : parseFallback(settings)
   // In fallback mode the application owns retries. Keep the original SDK
   // retry policy in deployments which have not opted in.
@@ -21,6 +22,7 @@ export function bedrockBindings(region: string, settings?: string): AiBindings {
   return {
     AI_MODE: 'ergo',
     ERGO_INFERENCE: ergoInference(client),
+    ERGO_WEB_INFERENCE: webSearch ? webInference(client, region) : undefined,
     BEDROCK_FALLBACK: fallback && { ...fallback, infer: ergoInference(client, fallback.model) },
   }
 }

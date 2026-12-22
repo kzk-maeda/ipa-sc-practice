@@ -287,3 +287,29 @@ run "main_delivery_uses_the_serving_digest" {
     error_message = "Delivery must follow the released image and require a main-branch OIDC token."
   }
 }
+
+run "web_search_disabled" {
+  command = plan
+  assert {
+    condition     = length(local.bedrock_search_env) == 0 && length(aws_iam_role_policy.bedrock_search) == 0
+    error_message = "Search must be opt-in for both the application and its IAM role."
+  }
+}
+
+run "web_search_with_cached_fetch" {
+  command = plan
+  variables {
+    enable_bedrock_web_search = true
+  }
+  assert {
+    condition = (
+      local.bedrock_search_env.BEDROCK_WEB_SEARCH == "true" &&
+      jsondecode(aws_iam_role_policy.bedrock_search[0].policy).Statement[0].Resource == "arn:aws:bedrock:us-east-2:123456789012:project/default" &&
+      toset(jsondecode(aws_iam_role_policy.bedrock_search[0].policy).Statement[1].Action) == toset([
+        "bedrock-websearch:InvokeSearch", "bedrock-websearch:InvokeFetch"
+      ]) &&
+      jsondecode(aws_iam_role_policy.bedrock_search[0].policy).Statement[1].Condition.StringEquals["aws:RequestedRegion"] == "us-east-2"
+    )
+    error_message = "Search must use the default project and stay within the AWS index and cache in Ohio."
+  }
+}

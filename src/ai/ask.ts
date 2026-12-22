@@ -1,6 +1,6 @@
 import type { Database } from '../database'
 import { BedrockUnavailable, maxBookletText, type AiConfig } from './config'
-import type { AiCosts } from './pricing'
+import { webSearchMicros, type AiCosts } from './pricing'
 import { costMicros, estimatedCost, explain } from './responses'
 import { finishRequest, type AiTurn, type ChatTurn, type Thread } from './store'
 
@@ -34,7 +34,7 @@ export async function completeQuestion(
   try {
     result = await run().catch(error => {
       if (!(error instanceof BedrockUnavailable) || signal.aborted || config.provider !== 'ergo' || !config.fallback) throw error
-      selected = { ...config, ...config.fallback, fallback: undefined }
+      selected = { ...config, ...config.fallback, fallback: undefined, webSearch: false }
       return run()
     })
   } catch {
@@ -47,10 +47,13 @@ export async function completeQuestion(
     }
   }
 
-  const reply = { question, answer: result.answer, incomplete: result.incomplete, model: selected.model }
+  const web = config.provider === 'ergo' && config.webSearch
+    ? result.web ?? { sources: [], calls: 0, unavailable: true } : undefined
+  const reply = { question, answer: result.answer, incomplete: result.incomplete, model: selected.model, web }
   // The reservation covers the more expensive model. Settle only the model that answered.
-  const micros = result.usage ? costMicros(selected, result.usage) :
+  const tokenMicros = result.usage ? costMicros(selected, result.usage) :
     selected.provider === 'ergo' ? estimatedCost({ ...selected, fallback: undefined }, input) : reserve
+  const micros = tokenMicros + (web?.calls ?? 0) * webSearchMicros
   try {
     const saved = await finishRequest(db, thread.userId, id, Date.now(), reply, result.usage, micros, selected.model)
     return saved ? { reply } : { problem: 'storage' }

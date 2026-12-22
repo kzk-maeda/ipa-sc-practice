@@ -408,6 +408,30 @@ test.describe('AI explanations', () => {
     await expect(review).toHaveText('要復習にする')
   })
 
+  test('web citations and search cost survive a reload', async ({ page, baseURL }) => {
+    await page.setExtraHTTPHeaders({ 'X-Test-AI': 'web' })
+    const headers = { Origin: baseURL!, Accept: 'application/json' }
+    const clientSessionId = crypto.randomUUID()
+    const location = `/sessions/${clientSessionId}/items/6`
+    await page.request.post('/sessions', { headers, data: { formId: source.id, clientSessionId } })
+    await page.request.post(`${location}/answer`, { headers, data: { choice: 'ウ', clientAttemptId: crypto.randomUUID() } })
+    await page.goto(location)
+    await expect(page.locator('.ai-costs')).toContainText('$0.012')
+    const total = page.locator('[data-month-cost]')
+    const expected = Number((await total.innerText()).slice(1)) + 0.0197
+    await page.getByLabel('質問', { exact: true }).fill('公式の出典も教えてください。')
+    await page.getByRole('button', { name: '質問する' }).click()
+    const check = async () => {
+      const link = page.getByRole('link', { name: 'IPA 試験情報' })
+      await expect(link).toHaveAttribute('href', 'https://www.ipa.go.jp/shiken/')
+      await expect(link).toHaveAttribute('rel', 'noopener noreferrer')
+      expect(Number((await total.innerText()).slice(1))).toBeCloseTo(expected, 4)
+    }
+    await check()
+    await page.reload()
+    await check()
+  })
+
   test('returning during generation recovers the question and answer without resubmitting', async ({ page, baseURL }) => {
     await page.setExtraHTTPHeaders({ 'X-Test-AI': 'delayed' })
     const headers = { Origin: baseURL!, Accept: 'application/json' }
