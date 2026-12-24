@@ -266,6 +266,7 @@ const lessons: Collection['lessons'] = [
   {
     kind: 'attack-diagram',
     slug: 'supply-chain', group: '組織と端末', name: 'サプライチェーン攻撃',
+    questions: ['a1:2025:spring:13'],
     summary: '取引先やソフトウェアの供給経路を通じて、信頼関係のある組織に被害が広がる攻撃です。',
     related: [{ collection: 'crypto-auth', slug: 'signatures', label: 'コード署名で確認できることを整理する' }],
     actors: [['factory', '開発元'], ['package', '配布物'], ['user', '利用組織']],
