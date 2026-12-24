@@ -183,6 +183,12 @@ progress::-moz-progress-bar { background: #9abfff; }
 .ai-turns { display: grid; gap: 12px; padding: 0; margin: 12px 0; list-style: none; }
 .ai-turn { min-width: 0; }
 .ai-turn > p { overflow-wrap: anywhere; white-space: pre-wrap; }
+.ai-review { margin-top: 16px; padding-top: 14px; border-top: 1px solid var(--border); }
+.ai-review p, .ai-plan p { margin: .35em 0; }
+.ai-review p, .ai-review small, .ai-plan small { color: var(--muted); font-size: .875rem; }
+.ai-plan { display: grid; gap: 8px; }
+.ai-card { display: grid; gap: 3px; background: var(--paper); padding: 10px 12px; border: 1px solid #cbdcf3; border-radius: 7px; }
+.ai-card b { color: var(--navy); font-size: .875rem; }
 .ai-answer { margin-top: 8px; padding: 12px 14px; border-radius: 7px; background: var(--blue-soft); overflow-wrap: anywhere; }
 .ai-sources { border-top: 1px solid #cbdcf3; padding-top: .7em; font-size: .875rem; color: var(--muted); }
 .ai-sources ol { margin: .35em 0 0; }

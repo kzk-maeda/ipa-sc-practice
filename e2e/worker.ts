@@ -16,6 +16,20 @@ const infer: ErgoInference = async (_instructions, _input, _limit, _signal, onDe
 export default {
   fetch(request: Request, env: AppEnv['Bindings'], ctx: ExecutionContext) {
     const mode = request.headers.get('X-Test-AI')
+    if (mode === 'review') {
+      return app.fetch(request, {
+        ...env, AI_MODE: 'ergo', ERGO_INFERENCE: infer,
+        REVIEW_INFERENCE: async (_input, tools, _signal, record) => {
+          tools.getProgress()
+          const practice = tools.listReviewItems().find(q => q.title.includes('登録時の身元確認'))
+          const lesson = tools.findLessons().find(l => l.current)
+          await record({ input: 1000, output: 200 })
+          await new Promise(resolve => setTimeout(resolve, 2400))
+          await record({ input: 2000, output: 200 })
+          return { practice: practice?.id ?? '', lesson: lesson?.id ?? '', advice: '本人確認の手順を整理しましょう。' }
+        },
+      }, ctx)
+    }
     if (mode === 'web') {
       const search: ErgoInference = async (...args) => ({
         ...await infer(...args),

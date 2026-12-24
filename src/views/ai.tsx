@@ -1,3 +1,4 @@
+import { reviewLimits, reviewPrompt, type ReviewPlan } from '../ai/recommend'
 import type { AiPanel } from '../ai/ask'
 import { historyLimit, maxBookletText, maxQuestionLength, presetQuestions } from '../ai/config'
 import { renderAnswer } from '../ai/markdown'
@@ -6,8 +7,8 @@ import { questionMicros, usd, type AiCosts } from '../ai/pricing'
 import { stubReply } from '../ai/stub'
 import type { ExamForm, Item } from '../corpus/catalog'
 
-export function Answer({ text, web }: { text: string; web?: WebEvidence }) {
-  return <div class="ai-answer" dangerouslySetInnerHTML={{ __html: renderAnswer(text, web) }} />
+export function Answer({ text, web, plan }: { text: string; web?: WebEvidence; plan?: ReviewPlan }) {
+  return <div class="ai-answer" dangerouslySetInnerHTML={{ __html: renderAnswer(text, web, plan) }} />
 }
 
 function Costs({ costs, draft }: { costs?: AiCosts; draft: string }) {
@@ -23,7 +24,7 @@ function Costs({ costs, draft }: { costs?: AiCosts; draft: string }) {
       <p>次の質問は、問題文と会話履歴を含め、回答が最大の長さになる場合を想定した高めの見積もりです。未入力時は定型質問のうち最も高い金額を表示します。</p>
       {costs?.quote.webSearchMicros && <p>次の質問の見積もりには検索料と検索結果の入力分を含みません。今月の累計と予測には、回答で報告された検索回数に応じた料金を含みます。</p>}
       {costs?.quote.fallback && <p>代替モデルの利用時に備え、次の質問には両モデルで高い方の見積もりを表示します。</p>}
-      <p>今月の累計は、日本時間で今月に送信して回答を受け取った分の概算です。使用量が不明な回答には使用モデルの見積もりを使います。月末の予測は、今日までの1日平均を今月の日数で換算したものです。実際の請求額とは異なる場合があります。</p>
+      <p>今月の累計は、日本時間で今月に送信して回答を受け取った分の概算です。通常の質問で使用量が不明な場合は見積もりを使います。復習提案は途中で失敗した分も含め、使用量が判明した推論だけを計上します。月末の予測は、今日までの1日平均を今月の日数で換算したものです。実際の請求額とは異なる場合があります。</p>
     </details>
   </div>
 }
@@ -42,7 +43,7 @@ function BookletInput({ exam, item }: { exam: ExamForm; item: Item }) {
 
 export function AiSection({ ai, exam, item, url }: { ai: AiPanel; exam: ExamForm; item: Item; url: string }) {
   const last = ai.mode === 'stub' ? undefined : ai.turns.at(-1)
-  const draft = last?.state === 'failed' ? last.question : ''
+  const draft = last?.state === 'failed' && last.purpose === 'explanation' ? last.question : ''
   return <section id="ai" class="ai-section" aria-labelledby="ai-title">
     <div class="ai-heading">
       <h3 id="ai-title">AIに聞く</h3>
@@ -59,11 +60,11 @@ export function AiSection({ ai, exam, item, url }: { ai: AiPanel; exam: ExamForm
         {ai.turns.map(turn => <li class="ai-turn" data-pending={turn.state === 'pending' ? turn.id : undefined}>
           <p><b>あなた</b> <span>{turn.question}</span></p>
           {turn.state === 'complete' ? <>
-            <Answer text={turn.answer} web={turn.web} />
-            <small>回答モデル　{turn.model}</small>
+            <Answer text={turn.answer} web={turn.web} plan={turn.plan} />
+            {!turn.plan?.fallback && <small>回答モデル　{turn.model}</small>}
           </> :
             <div class="ai-answer" role="status">{turn.state === 'pending' ? <>
-              AIが回答しています…<noscript><a href={`${url}#ai`}>回答を確認</a></noscript>
+              {turn.purpose === 'review' ? '学習記録と教材を確認しています…' : 'AIが回答しています…'}<noscript><a href={`${url}#ai`}>回答を確認</a></noscript>
             </> : '回答を取得できませんでした。'}</div>}
         </li>)}
       </ol>
@@ -81,6 +82,12 @@ export function AiSection({ ai, exam, item, url }: { ai: AiPanel; exam: ExamForm
             <button class="secondary" type="submit" name="prompt" value="approach" data-question={presetQuestions.approach} formnovalidate>解き方の考え方</button>
             <button class="secondary" type="submit" name="prompt" value="alternatives" data-question={presetQuestions.alternatives} formnovalidate>ほかの選択肢との違い</button>
           </div>
+          {ai.reviewEstimate !== undefined && <div class="ai-review">
+            <button type="submit" class="secondary" name="prompt" value="review" formnovalidate
+              data-review-prompt={reviewPrompt}>履歴から次の復習を選ぶ</button>
+            <p>この科目の学習記録と教材を使います。質問欄に「今日は10分」などの希望も書けます。Web検索は使いません。{item.format === 'booklet' && '冊子の転記は不要です。'}</p>
+            <small>概算例 {usd(ai.reviewEstimate)}（最大{reviewLimits.turns}回の推論で、各回入力4,000・出力{reviewLimits.maxTokens}トークンの場合）</small>
+          </div>}
         </fieldset>
       </form>
       <form data-ai-clear method="post" action={`${url}/ai/clear`} hidden={!ai.turns.length}>

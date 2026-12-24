@@ -20,7 +20,7 @@ export type AiReply = AiTurn & { model: string; incomplete?: boolean; costs?: Ai
 
 export type AiPanel =
   | { mode: 'stub'; hint?: import('./stub').StubPrompt }
-  | { mode: 'openai' | 'ergo'; turns: ChatTurn[]; notice?: string; costs?: AiCosts }
+  | { mode: 'openai' | 'ergo'; turns: ChatTurn[]; reviewEstimate?: number; notice?: string; costs?: AiCosts }
 
 export type Completion = { reply: AiReply } | { problem: 'provider' | 'storage' }
 

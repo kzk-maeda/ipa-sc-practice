@@ -1,3 +1,4 @@
+import type { ReviewPlan } from './recommend'
 import type { Database } from '../database'
 import type { WebEvidence } from './web'
 import { historyLimit, type AiConfig, type Usage } from './config'
@@ -7,9 +8,9 @@ const usageLifetime = 90 * 86_400_000
 
 export type Purpose = 'explanation' | 'feedback' | 'review'
 export type Thread = { userId: string; sessionId: string; position: number }
-export type AiTurn = { question: string; answer: string; web?: WebEvidence }
+export type AiTurn = { question: string; answer: string; web?: WebEvidence; plan?: ReviewPlan }
 export type ChatTurn = { id: string; question: string; model: string; purpose: Purpose } & (
-  | { state: 'complete'; answer: string; web?: WebEvidence }
+  | { state: 'complete'; answer: string; web?: WebEvidence; plan?: ReviewPlan }
   | { state: 'pending' | 'failed'; answer: null }
 )
 type Reservation = Thread & {
@@ -51,7 +52,7 @@ export async function hashQuestion(thread: Thread, question: string, bookletText
   return [...new Uint8Array(digest)].map(byte => byte.toString(16).padStart(2, '0')).join('')
 }
 
-function readEvidence(value: string | null): WebEvidence | undefined {
+function readJson<T>(value: string | null): T | undefined {
   return value ? JSON.parse(value) : undefined
 }
 
@@ -60,25 +61,29 @@ export async function previousRequest(db: Database, userId: string, id: string, 
     SELECT session_id, position, model, purpose, payload_hash, state, lease_until,
       CASE WHEN COALESCE(finished_at, started_at) > ? THEN question END AS question,
       CASE WHEN finished_at > ? THEN answer END AS answer,
-      CASE WHEN finished_at > ? THEN web_evidence END AS web_evidence
+      CASE WHEN finished_at > ? THEN web_evidence END AS web_evidence,
+      CASE WHEN finished_at > ? THEN review_plan END AS review_plan
     FROM ai_requests WHERE user_id = ? AND id = ?`)
-    .bind(now - contentLifetime, now - contentLifetime, now - contentLifetime, userId, id)
-    .first<{ session_id: string; position: number; model: string; purpose: Purpose; payload_hash: string; state: ChatTurn['state']; lease_until: number; question: string | null; answer: string | null; web_evidence: string | null }>()
+    .bind(now - contentLifetime, now - contentLifetime, now - contentLifetime, now - contentLifetime, userId, id)
+    .first<{ session_id: string; position: number; model: string; purpose: Purpose; payload_hash: string; state: ChatTurn['state']; lease_until: number; question: string | null; answer: string | null; web_evidence: string | null; review_plan: string | null }>()
   if (!row) return null
-  const { web_evidence, ...request } = row
-  return { ...request, web: readEvidence(web_evidence) }
+  const { web_evidence, review_plan, ...request } = row
+  return { ...request, web: readJson<WebEvidence>(web_evidence), plan: readJson<ReviewPlan>(review_plan) }
 }
 
 export async function recentTurns(db: Database, thread: Thread, now: number) {
   const { results } = await db.prepare(`
-    SELECT id, model, purpose, question, answer, web_evidence,
+    SELECT id, model, purpose, question, answer, web_evidence, review_plan,
       CASE WHEN state = 'pending' AND lease_until <= ? THEN 'failed' ELSE state END AS state
     FROM ai_requests
     WHERE user_id = ? AND session_id = ? AND position = ? AND COALESCE(finished_at, started_at) > ? AND question IS NOT NULL
     ORDER BY started_at DESC, rowid DESC LIMIT ?`)
-    .bind(now, thread.userId, thread.sessionId, thread.position, now - contentLifetime, historyLimit).all<ChatTurn & { web_evidence: string | null }>()
-  return results.reverse().map(({ web_evidence, ...turn }) => {
-    if (turn.state === 'complete') turn.web = readEvidence(web_evidence)
+    .bind(now, thread.userId, thread.sessionId, thread.position, now - contentLifetime, historyLimit).all<ChatTurn & { web_evidence: string | null; review_plan: string | null }>()
+  return results.reverse().map(({ web_evidence, review_plan, ...turn }) => {
+    if (turn.state === 'complete') {
+      turn.web = readJson<WebEvidence>(web_evidence)
+      turn.plan = readJson<ReviewPlan>(review_plan)
+    }
     return turn
   })
 }
@@ -128,11 +133,11 @@ export async function finishRequest(
 ) {
   const inputTokens = usage ? usage.input + (usage.cacheReadInput ?? 0) + (usage.cacheWriteInput ?? 0) : null
   const { meta } = await db.prepare(`
-    UPDATE ai_requests SET state = ?, finished_at = ?, answer = ?, web_evidence = ?,
+    UPDATE ai_requests SET state = ?, finished_at = ?, answer = ?, web_evidence = ?, review_plan = ?,
       input_tokens = ?, output_tokens = ?, charged_micros = ?, model = COALESCE(?, model)
     WHERE user_id = ? AND id = ? AND state = 'pending' AND lease_until > ?`)
     .bind(result ? 'complete' : 'failed', now, result?.answer ?? null, result?.web ? JSON.stringify(result.web) : null,
-      inputTokens, usage?.output ?? null, micros, model ?? null, userId, id, now).run()
+      result?.plan ? JSON.stringify(result.plan) : null, inputTokens, usage?.output ?? null, micros, model ?? null, userId, id, now).run()
   return meta.changes === 1
 }
 

@@ -4,6 +4,7 @@ import { Hono, type Context } from 'hono'
 import { streamSSE } from 'hono/streaming'
 import { aiMessages, completeQuestion, type AiPanel, type AiProblem, type AiReply } from '../ai/ask'
 import { explanationConfig, maxBookletText, questionText, type AiConfig } from '../ai/config'
+import { completeReview, reviewEstimate, reviewInference, reviewPrompt } from '../ai/recommend'
 import { buildInput, estimatedCost, inputQuote, promptVersion } from '../ai/responses'
 import { clearThread, explanationHistory, hashQuestion, monthlyCosts, previousRequest, recentTurns, reserveRequest, type Thread } from '../ai/store'
 import type { AppEnv } from '../auth/access'
@@ -130,7 +131,8 @@ study.get('/sessions/:id/items/:position', async c => {
       const problem = c.req.query('ai_error')
       const notice = problem && Object.hasOwn(aiMessages, problem) ? aiMessages[problem as AiProblem] : undefined
       const context = await chatContext(c.env.DB, thread, config, exam, item, attempt.choice).catch(() => ({ turns: [] }))
-      ai = { mode: config.provider, ...context, notice }
+      ai = { mode: config.provider, ...context, notice,
+        reviewEstimate: reviewInference(c.env, config) ? reviewEstimate(config) : undefined }
     }
   }
   return c.html(<StudyPage {...{ exam, item, session, attempts, marked, ai }} showPdf={c.req.query('booklet') === '1'} />)
@@ -204,7 +206,7 @@ study.get('/sessions/:id/items/:position/ai/:requestId', async c => {
   if (!target?.attempt) return c.notFound()
   const { thread, exam, item, attempt } = target
   const context = await chatContext(c.env.DB, thread, config, exam, item, attempt.choice).catch(() => null)
-  return c.json({ state: 'complete', answer: row.answer, web: row.web, model: row.model, costs: context?.costs })
+  return c.json({ state: 'complete', answer: row.answer, web: row.web, plan: row.plan, model: row.model, costs: context?.costs })
 })
 
 study.post('/sessions/:id/items/:position/ai', async c => {
@@ -224,17 +226,20 @@ study.post('/sessions/:id/items/:position/ai', async c => {
 
   const config = explanationConfig(c.env)
   if (!config) return aiError(c, url, 'config', 503)
-  const question = questionText(data)
+  const purpose = data.prompt === 'review' ? 'review' : 'explanation'
+  const review = purpose === 'review' ? reviewInference(c.env, config) : undefined
+  const empty = data.question === undefined || (typeof data.question === 'string' && !data.question.trim())
+  const question = purpose === 'review' && empty ? reviewPrompt : questionText(data)
   const requestId = data.clientRequestId
-  if (!question || typeof requestId !== 'string' || !uuid.test(requestId)) return aiError(c, url, 'invalid', 400)
-  const bookletText = item.format === 'booklet' && typeof data.bookletText === 'string'
+  if (!question || question.includes('\0') || typeof requestId !== 'string' || !uuid.test(requestId)) return aiError(c, url, 'invalid', 400)
+  const bookletText = purpose === 'explanation' && item.format === 'booklet' && typeof data.bookletText === 'string'
     ? data.bookletText.replace(/\r\n/g, '\n').trim() : ''
-  if (item.format === 'booklet' && (!bookletText || bookletText.length > maxBookletText || bookletText.includes('\0'))) {
+  if (purpose === 'explanation' && item.format === 'booklet' && (!bookletText || bookletText.length > maxBookletText || bookletText.includes('\0'))) {
     return aiError(c, url, 'booklet', 400)
   }
   const db = c.env.DB
   const useStream = c.req.header('Accept')?.includes('text/event-stream')
-  const hash = await hashQuestion(thread, question, bookletText)
+  const hash = await hashQuestion(thread, question, bookletText, purpose)
   // Read persisted totals, including on replay. A failed estimate must never turn
   // a saved answer into a failed submission.
   const withCosts = async (reply: AiReply) => {
@@ -242,23 +247,31 @@ study.post('/sessions/:id/items/:position/ai', async c => {
     return { ...reply, costs: context?.costs }
   }
   const replay = async (previous: NonNullable<Awaited<ReturnType<typeof previousRequest>>>) => {
-    if (previous.payload_hash !== hash) return aiError(c, url, 'conflict', 409)
+    if (previous.purpose !== purpose || previous.payload_hash !== hash) return aiError(c, url, 'conflict', 409)
     if (previous.state === 'pending' && previous.lease_until > Date.now()) return aiError(c, url, 'pending', 409)
     if (!previous.question || !previous.answer) return aiError(c, url, 'gone', 409)
-    const reply = await withCosts({ question: previous.question, answer: previous.answer, web: previous.web, model: previous.model })
+    const reply = await withCosts({ question: previous.question, answer: previous.answer, web: previous.web, plan: previous.plan, model: previous.model })
     return useStream ? privateAiStream(c, stream => stream.writeSSE({ event: 'done', data: JSON.stringify(reply) })) :
       aiSuccess(c, url, reply)
   }
 
-  let input: string
+  let input = ''
   let reserve: number
   try {
     const previous = await previousRequest(db, thread.userId, requestId, Date.now())
     if (previous) return replay(previous)
-    const history = await explanationHistory(db, thread, Date.now())
-    input = buildInput(exam, item, attempt.choice, history, question, bookletText)
-    reserve = estimatedCost(config, input)
-    const reserved = await reserveRequest(db, { ...thread, id: requestId, hash, question, now: Date.now(), reserve, promptVersion }, config)
+    if (purpose === 'review') {
+      if (!review) return c.notFound()
+      reserve = reviewEstimate(config)
+    } else {
+      const history = await explanationHistory(db, thread, Date.now())
+      input = buildInput(exam, item, attempt.choice, history, question, bookletText)
+      reserve = estimatedCost(config, input)
+    }
+    const reserved = await reserveRequest(db, {
+      ...thread, id: requestId, hash, question, now: Date.now(), reserve, purpose,
+      promptVersion: review ? 1 : promptVersion,
+    }, config)
     if (!reserved) {
       const raced = await previousRequest(db, thread.userId, requestId, Date.now())
       return raced ? replay(raced) : aiError(c, url, 'quota', 429)
@@ -268,7 +281,8 @@ study.post('/sessions/:id/items/:position/ai', async c => {
   }
 
   const generate = (onDelta?: (text: string) => Promise<void>) => {
-    const task = completeQuestion(db, thread, requestId, question, input, reserve, config, onDelta)
+    const task = review ? completeReview(db, thread, requestId, question, exam, item, attempt.choice, config, review) :
+      completeQuestion(db, thread, requestId, question, input, reserve, config, onDelta)
     // Hono's Node adapter and in-process tests do not supply a Worker context.
     let context
     try { context = c.executionCtx } catch { /* not a Worker */ }

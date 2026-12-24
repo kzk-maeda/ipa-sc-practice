@@ -124,7 +124,7 @@ resource "aws_ecs_task_definition" "app" {
       name = "study", image = local.image, essential = true, logConfiguration = local.logs
       environment = [for k, v in merge(local.db_env, {
         APP_HOSTNAME = var.hostname, CF_ACCESS_ISSUER = local.issuer, CF_ACCESS_AUD = cloudflare_zero_trust_access_application.study.aud
-      }, var.on_demand ? { PRUNE_ON_START = "true" } : {}, local.bedrock_fallback_env, local.bedrock_search_env) : { name = k, value = v }]
+      }, var.on_demand ? { PRUNE_ON_START = "true" } : {}, local.bedrock_fallback_env, local.bedrock_search_env, local.strands_review_env) : { name = k, value = v }]
     },
     {
       name    = "cloudflared", image = var.cloudflared_image, essential = true, logConfiguration = local.logs

@@ -41,18 +41,18 @@ if (form) {
     return { entry, answer }
   }
 
-  function updateAnswer(answer, markdown, web) {
+  function updateAnswer(answer, markdown, web, plan) {
     // Keep the column being read visible as more of the answer arrives.
     const offsets = Array.from(answer.querySelectorAll('.ai-table'), table => table.scrollLeft)
-    answer.innerHTML = renderAnswer(markdown, web)
+    answer.innerHTML = renderAnswer(markdown, web, plan)
     answer.querySelectorAll('.ai-table').forEach((table, index) => {
       if (offsets[index]) table.scrollLeft = offsets[index]
     })
   }
 
   function showReply(answer, reply) {
-    updateAnswer(answer, reply.answer, reply.web)
-    if (reply.model) {
+    updateAnswer(answer, reply.answer, reply.web, reply.plan)
+    if (reply.model && !reply.plan?.fallback) {
       const note = document.createElement('small')
       note.textContent = `回答モデル　${reply.model}`
       answer.after(note)
@@ -149,21 +149,23 @@ if (form) {
   form.addEventListener('submit', async event => {
     event.preventDefault()
     if (fieldset.disabled) return
-    if (booklet && !booklet.reportValidity()) return
+    const review = event.submitter?.dataset.reviewPrompt
+    if (!review && booklet && !booklet.reportValidity()) return
     const payload = new FormData(form)
     if (event.submitter?.name) payload.set(event.submitter.name, event.submitter.value)
     const draft = textarea.value
-    const submission = event.submitter?.dataset.question ?? draft.trim()
-    const identity = JSON.stringify([submission, booklet?.value.trim()])
+    if (review) payload.delete('bookletText')
+    const submission = review ? draft.trim() || review : event.submitter?.dataset.question ?? draft.trim()
+    const identity = JSON.stringify([submission, review ? null : booklet?.value.trim(), !!review])
     if (lastSubmission !== undefined && identity !== lastSubmission) requestId.value = crypto.randomUUID()
     lastSubmission = identity
     payload.set('clientRequestId', requestId.value)
     const { entry, answer } = startTurn(submission)
-    if (!payload.has('prompt')) textarea.value = ''
+    if (review || !payload.has('prompt')) textarea.value = ''
     fieldset.disabled = true
     previewCost(submission)
     clearButton.disabled = true
-    status.textContent = 'AIが回答しています…'
+    status.textContent = review ? '学習記録と教材を確認しています…' : 'AIが回答しています…'
     try {
       const reply = await sendQuestion(payload, answer)
       showReply(answer, reply)

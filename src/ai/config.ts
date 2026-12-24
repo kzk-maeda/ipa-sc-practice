@@ -31,6 +31,7 @@ export type BedrockModel = {
 }
 
 export type AiBindings = {
+  REVIEW_INFERENCE?: import('./recommend').ReviewInference
   ERGO_INFERENCE?: ErgoInference
   ERGO_WEB_INFERENCE?: ErgoInference
   BEDROCK_FALLBACK?: BedrockModel
