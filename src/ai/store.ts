@@ -5,14 +5,16 @@ import { historyLimit, type AiConfig, type Usage } from './config'
 export const contentLifetime = 30 * 86_400_000
 const usageLifetime = 90 * 86_400_000
 
+export type Purpose = 'explanation' | 'feedback' | 'review'
 export type Thread = { userId: string; sessionId: string; position: number }
 export type AiTurn = { question: string; answer: string; web?: WebEvidence }
-export type ChatTurn = { id: string; question: string; model: string } & (
+export type ChatTurn = { id: string; question: string; model: string; purpose: Purpose } & (
   | { state: 'complete'; answer: string; web?: WebEvidence }
   | { state: 'pending' | 'failed'; answer: null }
 )
 type Reservation = Thread & {
   id: string
+  purpose?: Purpose
   hash: string
   question: string
   now: number
@@ -27,10 +29,11 @@ function periods(now: number) {
 
 export async function monthlyCosts(db: Database, userId: string, now: number) {
   const { day, month } = periods(now)
-  // Failed and abandoned requests only contain a reservation, not a measured charge.
+  // For multi-step requests the last recorded charges survive interruption.
+  // Never include an ordinary failed request's reservation.
   const row = await db.prepare(`
     SELECT CAST(COALESCE(SUM(charged_micros), 0) AS BIGINT) AS total
-    FROM ai_requests WHERE user_id = ? AND month = ? AND state = 'complete'`)
+    FROM ai_requests WHERE user_id = ? AND month = ? AND (state = 'complete' OR (purpose = 'review' AND usage_steps IS NOT NULL))`)
     .bind(userId, month).first<{ total: number }>()
   const total = row!.total
   const [year, monthNumber, elapsedDays] = day.split('-').map(Number)
@@ -38,9 +41,11 @@ export async function monthlyCosts(db: Database, userId: string, now: number) {
   return { total, forecast: Math.round(total * days / elapsedDays) }
 }
 
-export async function hashQuestion(thread: Thread, question: string, bookletText = '') {
-  const parts = [thread.sessionId, thread.position, question]
+export async function hashQuestion(thread: Thread, question: string, bookletText = '', purpose: Purpose = 'explanation') {
+  const parts: unknown[] = [thread.sessionId, thread.position, question]
   if (bookletText) parts.push(bookletText)
+  // Keep legacy hashes unchanged for existing clients.
+  if (purpose === 'review') parts.push({ purpose })
   const payload = new TextEncoder().encode(JSON.stringify(parts))
   const digest = await crypto.subtle.digest('SHA-256', payload)
   return [...new Uint8Array(digest)].map(byte => byte.toString(16).padStart(2, '0')).join('')
@@ -52,13 +57,13 @@ function readEvidence(value: string | null): WebEvidence | undefined {
 
 export async function previousRequest(db: Database, userId: string, id: string, now: number) {
   const row = await db.prepare(`
-    SELECT session_id, position, model, payload_hash, state, lease_until,
+    SELECT session_id, position, model, purpose, payload_hash, state, lease_until,
       CASE WHEN COALESCE(finished_at, started_at) > ? THEN question END AS question,
       CASE WHEN finished_at > ? THEN answer END AS answer,
       CASE WHEN finished_at > ? THEN web_evidence END AS web_evidence
     FROM ai_requests WHERE user_id = ? AND id = ?`)
     .bind(now - contentLifetime, now - contentLifetime, now - contentLifetime, userId, id)
-    .first<{ session_id: string; position: number; model: string; payload_hash: string; state: ChatTurn['state']; lease_until: number; question: string | null; answer: string | null; web_evidence: string | null }>()
+    .first<{ session_id: string; position: number; model: string; purpose: Purpose; payload_hash: string; state: ChatTurn['state']; lease_until: number; question: string | null; answer: string | null; web_evidence: string | null }>()
   if (!row) return null
   const { web_evidence, ...request } = row
   return { ...request, web: readEvidence(web_evidence) }
@@ -66,7 +71,7 @@ export async function previousRequest(db: Database, userId: string, id: string, 
 
 export async function recentTurns(db: Database, thread: Thread, now: number) {
   const { results } = await db.prepare(`
-    SELECT id, model, question, answer, web_evidence,
+    SELECT id, model, purpose, question, answer, web_evidence,
       CASE WHEN state = 'pending' AND lease_until <= ? THEN 'failed' ELSE state END AS state
     FROM ai_requests
     WHERE user_id = ? AND session_id = ? AND position = ? AND COALESCE(finished_at, started_at) > ? AND question IS NOT NULL
@@ -76,6 +81,18 @@ export async function recentTurns(db: Database, thread: Thread, now: number) {
     if (turn.state === 'complete') turn.web = readEvidence(web_evidence)
     return turn
   })
+}
+
+// Visible turns can include personal recommendations. Neither their prompts nor
+// their answers belong in model context, including a subsequent web search.
+export async function explanationHistory(db: Database, thread: Thread, now: number) {
+  const { results } = await db.prepare(`
+    SELECT question, answer FROM ai_requests
+    WHERE user_id = ? AND session_id = ? AND position = ? AND purpose = 'explanation'
+      AND state = 'complete' AND finished_at > ? AND question IS NOT NULL AND answer IS NOT NULL
+    ORDER BY started_at DESC, rowid DESC LIMIT ?`)
+    .bind(thread.userId, thread.sessionId, thread.position, now - contentLifetime, historyLimit).all<AiTurn>()
+  return results.reverse()
 }
 
 export async function reserveRequest(db: Database, request: Reservation, config: AiConfig) {
@@ -96,13 +113,13 @@ export async function reserveRequest(db: Database, request: Reservation, config:
   const { meta } = await db.prepare(`
     INSERT INTO ai_requests (
       user_id, id, session_id, position, payload_hash, model, prompt_version, state,
-      started_at, lease_until, day, month, reserved_micros, question
+      started_at, lease_until, day, month, reserved_micros, question, purpose
     )
-    SELECT ?, ?, ?, ?, ?, ?, ?, 'pending', ?, ?, ?, ?, ?, ?
+    SELECT ?, ?, ?, ?, ?, ?, ?, 'pending', ?, ?, ?, ?, ?, ?, ?
     WHERE ${checks.join(' AND ') || 'TRUE'}
     ON CONFLICT(user_id, id) DO NOTHING`)
     .bind(userId, id, sessionId, position, hash, config.model, promptVersion, now, now + config.responseTimeoutMs + 45_000, day, month, reserve,
-      request.question, ...params).run()
+      request.question, request.purpose ?? 'explanation', ...params).run()
   return meta.changes === 1
 }
 
@@ -125,7 +142,7 @@ export async function clearThread(db: Database, thread: Thread, now: number) {
   const [active] = await db.batch([
     db.prepare(`SELECT 1 FROM ai_requests WHERE ${selector} AND state = 'pending' AND lease_until > ? LIMIT 1`)
       .bind(userId, sessionId, position, now),
-    db.prepare(`UPDATE ai_requests SET question = NULL, answer = NULL, web_evidence = NULL
+    db.prepare(`UPDATE ai_requests SET question = NULL, answer = NULL, web_evidence = NULL, review_plan = NULL
       WHERE ${selector} AND question IS NOT NULL
       AND NOT EXISTS (SELECT 1 FROM ai_requests WHERE ${selector} AND state = 'pending' AND lease_until > ?)`)
       .bind(userId, sessionId, position, userId, sessionId, position, now),
@@ -136,7 +153,7 @@ export async function clearThread(db: Database, thread: Thread, now: number) {
 export async function pruneAi(db: Database, now: number) {
   await db.batch([
     db.prepare('DELETE FROM ai_requests WHERE started_at <= ?').bind(now - usageLifetime),
-    db.prepare('UPDATE ai_requests SET question = NULL, answer = NULL, web_evidence = NULL WHERE COALESCE(finished_at, started_at) <= ? AND question IS NOT NULL')
+    db.prepare('UPDATE ai_requests SET question = NULL, answer = NULL, web_evidence = NULL, review_plan = NULL WHERE COALESCE(finished_at, started_at) <= ? AND question IS NOT NULL')
       .bind(now - contentLifetime),
   ])
 }

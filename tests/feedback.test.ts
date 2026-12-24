@@ -19,7 +19,7 @@ const url = `${site}/afternoon/${paper.id}/${item.number}`
 
 function fixture(infer: ErgoInference) {
   const sqlite = new DatabaseSync(':memory:')
-  for (const migration of ['0003_ai_requests', '0004_afternoon_work', '0007_ai_web_evidence']) {
+  for (const migration of ['0003_ai_requests', '0004_afternoon_work', '0007_ai_web_evidence', '0008_ai_purpose']) {
     sqlite.exec(readFileSync(`migrations/${migration}.sql`, 'utf8'))
   }
   function prepare(sql: string, values: (string | number | null)[] = []): Statement {

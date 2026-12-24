@@ -45,7 +45,7 @@ export async function afternoonFeedback(db: Database, config: AiConfig, userId: 
 
   // All tabs see the same ID. Only a new explicit submission can retry a failed or expired request.
   const id = 'feedback-' + await hashQuestion(thread, JSON.stringify([userId, hash, last?.id]))
-  const request = { ...thread, id, hash, question: '午後の答案の参考添削', reserve: estimatedCost(config, input), promptVersion: 1 }
+  const request = { ...thread, id, hash, purpose: 'feedback' as const, question: '午後の答案の参考添削', reserve: estimatedCost(config, input), promptVersion: 1 }
   return { state: 'ready', input, request, retry: !!last && last.state !== 'complete' } as const
 }
 

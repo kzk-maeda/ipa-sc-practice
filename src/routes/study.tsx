@@ -5,7 +5,7 @@ import { streamSSE } from 'hono/streaming'
 import { aiMessages, completeQuestion, type AiPanel, type AiProblem, type AiReply } from '../ai/ask'
 import { explanationConfig, maxBookletText, questionText, type AiConfig } from '../ai/config'
 import { buildInput, estimatedCost, inputQuote, promptVersion } from '../ai/responses'
-import { clearThread, hashQuestion, monthlyCosts, previousRequest, recentTurns, reserveRequest, type Thread } from '../ai/store'
+import { clearThread, explanationHistory, hashQuestion, monthlyCosts, previousRequest, recentTurns, reserveRequest, type Thread } from '../ai/store'
 import type { AppEnv } from '../auth/access'
 import { choices, defaultExam, exams, getExam, getItem, parseSubject, type Choice, type ExamForm, type Item } from '../corpus/catalog'
 import { stubReply, type StubPrompt } from '../ai/stub'
@@ -63,11 +63,12 @@ function parsePrompt(value: unknown): StubPrompt | undefined {
 
 async function chatContext(db: Database, thread: Thread, config: AiConfig, exam: ExamForm, item: Item, choice: Choice) {
   const now = Date.now()
-  const [turns, monthly] = await Promise.all([
+  const [turns, history, monthly] = await Promise.all([
     recentTurns(db, thread, now),
+    explanationHistory(db, thread, now),
     monthlyCosts(db, thread.userId, now).catch(() => null),
   ])
-  const quote = inputQuote(config, buildInput(exam, item, choice, turns.filter(turn => turn.state === 'complete'), ''))
+  const quote = inputQuote(config, buildInput(exam, item, choice, history, ''))
   return { turns, costs: { quote, monthly } }
 }
 
@@ -254,8 +255,8 @@ study.post('/sessions/:id/items/:position/ai', async c => {
   try {
     const previous = await previousRequest(db, thread.userId, requestId, Date.now())
     if (previous) return replay(previous)
-    const history = await recentTurns(db, thread, Date.now())
-    input = buildInput(exam, item, attempt.choice, history.filter(turn => turn.state === 'complete'), question, bookletText)
+    const history = await explanationHistory(db, thread, Date.now())
+    input = buildInput(exam, item, attempt.choice, history, question, bookletText)
     reserve = estimatedCost(config, input)
     const reserved = await reserveRequest(db, { ...thread, id: requestId, hash, question, now: Date.now(), reserve, promptVersion }, config)
     if (!reserved) {
