@@ -1,5 +1,5 @@
 import type { Database } from '../database'
-import { BedrockUnavailable, maxBookletText, type AiConfig } from './config'
+import { BedrockUnavailable, maxBookletText, type AiConfig, type Usage } from './config'
 import { webSearchMicros, type AiCosts } from './pricing'
 import { costMicros, estimatedCost, explain } from './responses'
 import { finishRequest, type AiTurn, type ChatTurn, type Thread } from './store'
@@ -22,10 +22,24 @@ export type AiPanel =
   | { mode: 'stub'; hint?: import('./stub').StubPrompt }
   | { mode: 'openai' | 'ergo'; turns: ChatTurn[]; notice?: string; costs?: AiCosts }
 
+export type Completion = { reply: AiReply } | { problem: 'provider' | 'storage' }
+
+export async function settleQuestion(
+  db: Database, userId: string, id: string, reply: AiReply | null, usage: Usage | null, micros: number, model: string,
+): Promise<Completion> {
+  try {
+    const saved = await finishRequest(db, userId, id, Date.now(), reply, usage, micros, model)
+    if (!saved) return { problem: 'storage' }
+    return reply ? { reply } : { problem: 'provider' }
+  } catch {
+    return { problem: 'storage' }
+  }
+}
+
 export async function completeQuestion(
   db: Database, thread: Thread, id: string, question: string, input: string, reserve: number,
   config: AiConfig, onDelta?: (delta: string) => Promise<void>,
-): Promise<{ reply: AiReply } | { problem: 'provider' | 'storage' }> {
+): Promise<Completion> {
   // The learner can leave the page while the provider is still generating the answer.
   const signal = AbortSignal.timeout(config.responseTimeoutMs)
   let selected = config
@@ -38,13 +52,7 @@ export async function completeQuestion(
       return run()
     })
   } catch {
-    try {
-      const saved = await finishRequest(db, thread.userId, id, Date.now(), null, null, reserve, selected.model)
-      return { problem: saved ? 'provider' : 'storage' }
-    } catch {
-      // An expired lease still retains its reservation for this month's budget.
-      return { problem: 'storage' }
-    }
+    return settleQuestion(db, thread.userId, id, null, null, reserve, selected.model)
   }
 
   const web = config.provider === 'ergo' && config.webSearch
@@ -54,10 +62,5 @@ export async function completeQuestion(
   const tokenMicros = result.usage ? costMicros(selected, result.usage) :
     selected.provider === 'ergo' ? estimatedCost({ ...selected, fallback: undefined }, input) : reserve
   const micros = tokenMicros + (web?.calls ?? 0) * webSearchMicros
-  try {
-    const saved = await finishRequest(db, thread.userId, id, Date.now(), reply, result.usage, micros, selected.model)
-    return saved ? { reply } : { problem: 'storage' }
-  } catch {
-    return { problem: 'storage' }
-  }
+  return settleQuestion(db, thread.userId, id, reply, result.usage, micros, selected.model)
 }
