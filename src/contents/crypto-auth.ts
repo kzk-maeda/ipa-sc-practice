@@ -71,7 +71,7 @@ export const cryptoAuth: Collection = {
     {
       kind: 'article', slug: 'signatures', name: 'デジタル署名とXML署名', group: '署名と信頼',
       summary: '電子請求書の署名を検証します。画面に表示した金額が本当に署名の対象か、どう判断しますか。',
-      questions: ['a2:2025:autumn:6', 'a1:2025:autumn:13'],
+      questions: ['a2:2025:autumn:6', 'a1:2025:autumn:13', 'a1:2025:autumn:15'],
       sections: [
         { heading: '秘密鍵で署名し、公開鍵で検証する', text: '発行者は署名用の秘密鍵で署名を作り、受信者は発行者に結び付いた公開鍵で検証します。例えばソフトウェアの発行元を確認する場合、コード署名用証明書の信頼性と、対象ファイルの署名を確認します。署名だけで本文の機密性は得られません。' },
         { heading: 'XMLでは参照と署名を両方確かめる', text: 'XML署名のSignedInfoには署名対象を示すReferenceとそのダイジェスト値などが入ります。検証では、各参照先の変換後のデータから計算した値を照合し、正規化したSignedInfoに対する署名値も確認します。業務で使う金額は、この検証を通った要素から取得します。' },

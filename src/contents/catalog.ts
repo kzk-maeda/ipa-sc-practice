@@ -1,9 +1,10 @@
+import { foundations } from './foundations'
 import { attacks } from './attacks'
 import { cryptoAuth } from './crypto-auth'
 import { law } from './law'
 import type { Collection, Lesson } from './types'
 
-export const collections: Collection[] = [attacks, cryptoAuth, law]
+export const collections: Collection[] = [attacks, cryptoAuth, law, foundations]
 
 export function collectionUrl(collection: Collection) {
   return `/contents/${collection.slug}`
@@ -28,6 +29,7 @@ export function lessonsForQuestion(itemId: string) {
     .filter(lesson => lesson.questions?.includes(itemId))
     .map(lesson => ({
       href: lessonUrl(collection, lesson.slug),
+      summary: lesson.summary,
       label: lesson.name + (lesson.kind === 'attack-diagram' ? 'の図解' : 'の解説'),
     })))
 }
