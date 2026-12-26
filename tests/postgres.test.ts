@@ -2,6 +2,7 @@ import assert from 'node:assert/strict'
 import { readFileSync, readdirSync } from 'node:fs'
 import test from 'node:test'
 import pg from 'pg'
+import { checkWords } from './word-storage'
 import { PgDatabase } from '../src/aws/postgres'
 import { defaultExam } from '../src/corpus/catalog'
 import { reviewAnswer, reviewItems } from '../src/study/review'
@@ -25,6 +26,7 @@ test('PostgreSQL grades and resumes sessions and serializes competing AI budget 
   for (const name of readdirSync('migrations/postgres').filter(name => name.endsWith('.sql')).sort()) {
     await pool.query(readFileSync('migrations/postgres/' + name, 'utf8'))
   }
+  await checkWords(db)
   const user = 'test-user'
   const id = crypto.randomUUID()
   const item = defaultExam.items[0]
