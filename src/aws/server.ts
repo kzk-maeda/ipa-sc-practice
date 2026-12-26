@@ -21,7 +21,7 @@ const hostname = required('APP_HOSTNAME')
 const env: AppEnv['Bindings'] = {
   APP_ENV: 'aws', APP_HOSTNAME: hostname,
   CF_ACCESS_ISSUER: required('CF_ACCESS_ISSUER'), CF_ACCESS_AUD: required('CF_ACCESS_AUD'),
-  ...bedrockBindings(required('AWS_REGION'), process.env.BEDROCK_FALLBACK),
+  ...bedrockBindings(required('AWS_REGION'), process.env.BEDROCK_FALLBACK, process.env.BEDROCK_WEB_SEARCH === 'true'),
   AI_MONTHLY_BUDGET_USD: process.env.AI_MONTHLY_BUDGET_USD,
   AI_DAILY_LIMIT: process.env.AI_DAILY_LIMIT,
   DB: db, ASSETS: { async fetch(request: Request) {

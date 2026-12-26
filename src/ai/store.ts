@@ -1,13 +1,14 @@
 import type { Database } from '../database'
+import type { WebEvidence } from './web'
 import { historyLimit, type AiConfig, type Usage } from './config'
 
 export const contentLifetime = 30 * 86_400_000
 const usageLifetime = 90 * 86_400_000
 
 export type Thread = { userId: string; sessionId: string; position: number }
-export type AiTurn = { question: string; answer: string }
+export type AiTurn = { question: string; answer: string; web?: WebEvidence }
 export type ChatTurn = { id: string; question: string; model: string } & (
-  | { state: 'complete'; answer: string }
+  | { state: 'complete'; answer: string; web?: WebEvidence }
   | { state: 'pending' | 'failed'; answer: null }
 )
 type Reservation = Thread & {
@@ -45,25 +46,36 @@ export async function hashQuestion(thread: Thread, question: string, bookletText
   return [...new Uint8Array(digest)].map(byte => byte.toString(16).padStart(2, '0')).join('')
 }
 
-export function previousRequest(db: Database, userId: string, id: string, now: number) {
-  return db.prepare(`
+function readEvidence(value: string | null): WebEvidence | undefined {
+  return value ? JSON.parse(value) : undefined
+}
+
+export async function previousRequest(db: Database, userId: string, id: string, now: number) {
+  const row = await db.prepare(`
     SELECT session_id, position, model, payload_hash, state, lease_until,
       CASE WHEN COALESCE(finished_at, started_at) > ? THEN question END AS question,
-      CASE WHEN finished_at > ? THEN answer END AS answer
+      CASE WHEN finished_at > ? THEN answer END AS answer,
+      CASE WHEN finished_at > ? THEN web_evidence END AS web_evidence
     FROM ai_requests WHERE user_id = ? AND id = ?`)
-    .bind(now - contentLifetime, now - contentLifetime, userId, id)
-    .first<{ session_id: string; position: number; model: string; payload_hash: string; state: ChatTurn['state']; lease_until: number; question: string | null; answer: string | null }>()
+    .bind(now - contentLifetime, now - contentLifetime, now - contentLifetime, userId, id)
+    .first<{ session_id: string; position: number; model: string; payload_hash: string; state: ChatTurn['state']; lease_until: number; question: string | null; answer: string | null; web_evidence: string | null }>()
+  if (!row) return null
+  const { web_evidence, ...request } = row
+  return { ...request, web: readEvidence(web_evidence) }
 }
 
 export async function recentTurns(db: Database, thread: Thread, now: number) {
   const { results } = await db.prepare(`
-    SELECT id, model, question, answer,
+    SELECT id, model, question, answer, web_evidence,
       CASE WHEN state = 'pending' AND lease_until <= ? THEN 'failed' ELSE state END AS state
     FROM ai_requests
     WHERE user_id = ? AND session_id = ? AND position = ? AND COALESCE(finished_at, started_at) > ? AND question IS NOT NULL
     ORDER BY started_at DESC, rowid DESC LIMIT ?`)
-    .bind(now, thread.userId, thread.sessionId, thread.position, now - contentLifetime, historyLimit).all<ChatTurn>()
-  return results.reverse()
+    .bind(now, thread.userId, thread.sessionId, thread.position, now - contentLifetime, historyLimit).all<ChatTurn & { web_evidence: string | null }>()
+  return results.reverse().map(({ web_evidence, ...turn }) => {
+    if (turn.state === 'complete') turn.web = readEvidence(web_evidence)
+    return turn
+  })
 }
 
 export async function reserveRequest(db: Database, request: Reservation, config: AiConfig) {
@@ -99,10 +111,10 @@ export async function finishRequest(
 ) {
   const inputTokens = usage ? usage.input + (usage.cacheReadInput ?? 0) + (usage.cacheWriteInput ?? 0) : null
   const { meta } = await db.prepare(`
-    UPDATE ai_requests SET state = ?, finished_at = ?, answer = ?,
+    UPDATE ai_requests SET state = ?, finished_at = ?, answer = ?, web_evidence = ?,
       input_tokens = ?, output_tokens = ?, charged_micros = ?, model = COALESCE(?, model)
     WHERE user_id = ? AND id = ? AND state = 'pending' AND lease_until > ?`)
-    .bind(result ? 'complete' : 'failed', now, result?.answer ?? null,
+    .bind(result ? 'complete' : 'failed', now, result?.answer ?? null, result?.web ? JSON.stringify(result.web) : null,
       inputTokens, usage?.output ?? null, micros, model ?? null, userId, id, now).run()
   return meta.changes === 1
 }
@@ -113,7 +125,7 @@ export async function clearThread(db: Database, thread: Thread, now: number) {
   const [active] = await db.batch([
     db.prepare(`SELECT 1 FROM ai_requests WHERE ${selector} AND state = 'pending' AND lease_until > ? LIMIT 1`)
       .bind(userId, sessionId, position, now),
-    db.prepare(`UPDATE ai_requests SET question = NULL, answer = NULL
+    db.prepare(`UPDATE ai_requests SET question = NULL, answer = NULL, web_evidence = NULL
       WHERE ${selector} AND question IS NOT NULL
       AND NOT EXISTS (SELECT 1 FROM ai_requests WHERE ${selector} AND state = 'pending' AND lease_until > ?)`)
       .bind(userId, sessionId, position, userId, sessionId, position, now),
@@ -124,7 +136,7 @@ export async function clearThread(db: Database, thread: Thread, now: number) {
 export async function pruneAi(db: Database, now: number) {
   await db.batch([
     db.prepare('DELETE FROM ai_requests WHERE started_at <= ?').bind(now - usageLifetime),
-    db.prepare('UPDATE ai_requests SET question = NULL, answer = NULL WHERE COALESCE(finished_at, started_at) <= ? AND question IS NOT NULL')
+    db.prepare('UPDATE ai_requests SET question = NULL, answer = NULL, web_evidence = NULL WHERE COALESCE(finished_at, started_at) <= ? AND question IS NOT NULL')
       .bind(now - contentLifetime),
   ])
 }

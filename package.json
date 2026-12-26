@@ -21,6 +21,7 @@
     "@aws-sdk/client-secrets-manager": "^3.1184.0",
     "@aws-sdk/rds-signer": "^3.1184.0",
     "@hono/node-server": "^2.1.11",
+    "@smithy/signature-v4": "^5.7.5",
     "hono": "4.13.19",
     "jose": "6.2.18",
     "markdown-it": "15.0.3",

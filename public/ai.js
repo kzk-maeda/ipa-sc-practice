@@ -41,17 +41,17 @@ if (form) {
     return { entry, answer }
   }
 
-  function updateAnswer(answer, markdown) {
+  function updateAnswer(answer, markdown, web) {
     // Keep the column being read visible as more of the answer arrives.
     const offsets = Array.from(answer.querySelectorAll('.ai-table'), table => table.scrollLeft)
-    answer.innerHTML = renderAnswer(markdown)
+    answer.innerHTML = renderAnswer(markdown, web)
     answer.querySelectorAll('.ai-table').forEach((table, index) => {
       if (offsets[index]) table.scrollLeft = offsets[index]
     })
   }
 
   function showReply(answer, reply) {
-    updateAnswer(answer, reply.answer)
+    updateAnswer(answer, reply.answer, reply.web)
     if (reply.model) {
       const note = document.createElement('small')
       note.textContent = `回答モデル　${reply.model}`
