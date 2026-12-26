@@ -1,9 +1,12 @@
 import { Hono, type Context } from 'hono'
 import { z } from 'zod'
 import type { AppEnv } from '../auth/access'
-import { categories } from '../corpus/catalog'
+import { aiConfig } from '../ai/config'
+import { wordRequest } from '../ai/words'
+import { categories, getItemById } from '../corpus/catalog'
 import { editWord, exportWords, history, listWords, wordCsv } from '../vocabulary/library'
 import { gradeWord, nextWord, registerWords, wordById, wordSources, wordSummary } from '../vocabulary/store'
+import { identify } from '../vocabulary/catalog'
 import type { Grade } from '../vocabulary/schedule'
 import { NewWord, WordDetail, WordHistory, WordList, WordStudy } from '../views/words'
 import { pageError } from './study'
@@ -44,7 +47,10 @@ words.post('/words', async c => {
   const form = manual.safeParse(await c.req.parseBody({ all: true }))
   if (!form.success) return pageError(c, 400, '単語と解説を入力し、文字数を確認してください。')
   const { requestId, ...data } = form.data
-  const result = await registerWords(c.env.DB, c.get('userId'), requestId, [{ ...data, reason: '' }], Date.now())
+  const identity = identify(data.term, data.sense)
+  const result = await registerWords(c.env.DB, c.get('userId'), requestId, [{
+    ...data, term: identity.term, sense: identity.sense, full_name: data.full_name || identity.full_name, reason: '',
+  }], Date.now())
   if (result.state === 'conflict') return conflict(c)
   return c.redirect('/words?saved=' + (result.created.length ? 'added' : 'known'), 303)
 })
@@ -84,7 +90,12 @@ words.get('/words/:id', async c => {
   const word = await wordById(c.env.DB, user, id)
   if (!word) return c.notFound()
   const [rows, sources] = await Promise.all([history(c.env.DB, user, 0, id), wordSources(c.env.DB, user, id)])
-  return c.html(<WordDetail {...{ word, rows, sources }} now={Date.now()} />)
+  const config = !word.definition && aiConfig(c.env)
+  const source = sources[0]
+  const question = source && getItemById(source.item_id)
+  const item = question?.form.version === source?.corpus_version ? question?.item : undefined
+  const estimate = config ? wordRequest(config, [word], item).reserve : undefined
+  return c.html(<WordDetail {...{ word, rows, sources, estimate }} now={Date.now()} />)
 })
 
 words.post('/words/:id/reviews', async c => {
