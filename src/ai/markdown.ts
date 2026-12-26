@@ -1,3 +1,5 @@
+import { usd } from './pricing'
+import type { ReviewPlan } from './recommend'
 import MarkdownIt from 'markdown-it'
 import { sourceUrl, type WebEvidence } from './web'
 
@@ -19,7 +21,34 @@ for (const rule of ['th_open', 'td_open']) {
   }
 }
 
-export function renderAnswer(text: string, web?: WebEvidence) {
+function renderPlan(text: string, plan: ReviewPlan) {
+  const escape = markdown.utils.escapeHtml
+  const { progress, lesson, practice, overview } = plan
+  const parts = ['<p>' + escape(text) + '</p>']
+  if (progress) {
+    parts.push('<p>' + escape(
+      progress.label + '（' + plan.day + '時点・直近' + plan.days + '日）' +
+      progress.sampleSize + '問中、誤答' + progress.wrong + '問、正解で自信なし' + progress.unsure + '問。' + progress.status,
+    ) + '</p>')
+  }
+  if (lesson && /^\/contents\/[a-z0-9-]+\/[a-z0-9-]+$/.test(lesson.href)) {
+    parts.push('<a class="ai-card" href="' + escape(lesson.href) + '"><b>教材を読む</b>' + escape(lesson.label) + '</a>')
+  }
+  if (practice && /^\/review\/a[12]:\d{4}:[a-z]+:\d+\/practice\?filter=due$/.test(practice.href)) {
+    parts.push('<a class="ai-card" href="' + escape(practice.href) + '"><b>解き直す</b>' +
+      escape(practice.label + '（' + practice.reason + '）') + '</a>')
+  }
+  if (/^\/review\?subject=a[12]&filter=due$/.test(overview)) {
+    parts.push('<a href="' + escape(overview) + '">今日の復習一覧を見る</a>')
+  }
+  const cost = plan.missing && !plan.micros ? '費用不明' :
+    usd(plan.micros) + (plan.missing ? '（使用量が判明した分のみ）' : '')
+  parts.push('<small>' + escape(plan.calls ? '推論' + plan.calls + '回・概算 ' + cost : 'モデルの呼び出しなし') + '</small>')
+  return '<div class="ai-plan">' + parts.join('') + '</div>'
+}
+
+export function renderAnswer(text: string, web?: WebEvidence, plan?: ReviewPlan) {
+  if (plan) return renderPlan(text, plan)
   if (!web) return markdown.render(text)
   if (web.unavailable) return markdown.render(text) + '<div class="ai-sources">Web検索を利用できなかったため、検索なしで回答しました。</div>'
   const escape = markdown.utils.escapeHtml

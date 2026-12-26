@@ -432,6 +432,37 @@ test.describe('AI explanations', () => {
     await check()
   })
 
+  test('a review plan survives a mark and reload and links to the chosen lesson and practice', async ({ page, baseURL }) => {
+    await page.setExtraHTTPHeaders({ 'X-Test-AI': 'review' })
+    const headers = { Origin: baseURL!, Accept: 'application/json' }
+    const clientSessionId = crypto.randomUUID()
+    const path = '/sessions/' + clientSessionId + '/items/'
+    await page.request.post('/sessions', { headers, data: { formId: 'a2:2025:autumn', clientSessionId } })
+    for (const number of [11, 4]) {
+      await page.request.post(path + number + '/answer', { headers,
+        data: { choice: 'ア', confidence: 'unsure', clientAttemptId: crypto.randomUUID() } })
+    }
+    let posts = 0
+    page.on('request', req => { if (req.method() === 'POST' && req.url().endsWith('/ai')) posts++ })
+    await page.goto(path + 4)
+    await page.getByLabel('質問', { exact: true }).fill('今日は10分')
+    await page.getByRole('button', { name: '履歴から次の復習を選ぶ' }).click()
+    await expect(page.locator('.ai-status')).toContainText('学習記録と教材')
+    await page.locator('[data-review-form] button').click()
+    await expect(page.locator('[data-review-form] button')).toHaveText('要復習を解除')
+    await page.reload()
+    const plan = page.locator('.ai-plan')
+    await expect(plan).toContainText('本人確認の手順', { timeout: 12_000 })
+    await expect(plan).toContainText('推論2回')
+    await expect(plan.getByRole('link', { name: /教材を読む/ })).toHaveAttribute('href', '/contents/crypto-auth/pki')
+    await expect(plan.getByRole('link', { name: /解き直す/ })).toHaveAttribute('href', '/review/a2:2025:autumn:11/practice?filter=due')
+    await page.reload()
+    await expect(plan).toContainText('本人確認の手順')
+    await plan.getByRole('link', { name: /解き直す/ }).click()
+    await expect(page).toHaveURL(/11\/practice/)
+    expect(posts).toBe(1)
+  })
+
   test('returning during generation recovers the question and answer without resubmitting', async ({ page, baseURL }) => {
     await page.setExtraHTTPHeaders({ 'X-Test-AI': 'delayed' })
     const headers = { Origin: baseURL!, Accept: 'application/json' }

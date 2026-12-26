@@ -9,6 +9,7 @@ import { createSession, latestSessions, saveAttempt, sessionAttempts, progressDa
 import { clearThread, finishRequest, monthlyCosts, previousRequest, recentTurns, reserveRequest } from '../src/ai/store'
 import { assessWork, afternoonWork, saveDraft } from '../src/study/afternoon'
 import { dashboardData } from '../src/study/dashboard'
+import { completeReview } from '../src/ai/recommend'
 import { aiConfig } from '../src/ai/config'
 
 test('PostgreSQL grades and resumes sessions and serializes competing AI budget reservations', {
@@ -78,6 +79,25 @@ test('PostgreSQL grades and resumes sessions and serializes competing AI budget 
   assert.equal((await previousRequest(db, winner.userId, winner.id, now))?.web, undefined)
   assert.deepEqual(await recentTurns(db, winner, now), [])
   assert.equal((await monthlyCosts(db, winner.userId, now)).total, 3000)
+  const ergo = aiConfig({ AI_MODE: 'ergo', ERGO_INFERENCE: async () => { throw new Error() } })!
+  const review = { ...reserve(user), purpose: 'review' as const, position: 6 }
+  const lru = defaultExam.items[5]
+  await saveAttempt(db, user, id, defaultExam, lru, { ...submission, choice: lru.correct, clientAttemptId: crypto.randomUUID() })
+  assert.ok(await reserveRequest(db, review, ergo))
+  const result = await completeReview(db, review, review.id, review.question, defaultExam, lru, lru.correct, ergo,
+    async (_input, tools, _signal, record) => {
+      tools.getProgress()
+      const lesson = tools.findLessons().find(l => l.current)!
+      const [practice] = tools.listReviewItems()
+      await record({ input: 1000, output: 100 })
+      await record({ input: 2000, output: 100 })
+      return { advice: '最後の参照を確認しましょう。', lesson: lesson.id, practice: practice?.id ?? '' }
+    })
+  assert.ok('reply' in result)
+  assert.equal(result.reply.plan?.fallback, false)
+  assert.equal(result.reply.plan?.micros, 3960)
+  // Compare the JSON seen by clients. Optional cards are omitted on the wire.
+  assert.deepEqual((await previousRequest(db, user, review.id, now))?.plan, JSON.parse(JSON.stringify(result.reply.plan)))
   const unlimited = aiConfig({ AI_MODE: 'openai', OPENAI_API_KEY: 'fixture' })!
   const next = reserve(user)
   assert.deepEqual(await Promise.all([next, next].map(r => reserveRequest(db, r, unlimited))).then(rows => rows.sort()), [false, true])

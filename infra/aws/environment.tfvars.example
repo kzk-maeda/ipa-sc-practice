@@ -30,3 +30,4 @@ serve             = false
 
 # Allow optional Bedrock search in post-answer chat. See README for pricing and IAM.
 # enable_bedrock_web_search = true
+# enable_strands_review = true

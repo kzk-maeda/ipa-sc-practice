@@ -313,3 +313,22 @@ run "web_search_with_cached_fetch" {
     error_message = "Search must use the default project and stay within the AWS index and cache in Ohio."
   }
 }
+
+run "review_disabled" {
+  command = plan
+  assert {
+    condition     = length(local.strands_review_env) == 0
+    error_message = "Review suggestions must be opt-in."
+  }
+}
+
+run "review_no_search" {
+  command = plan
+  variables {
+    enable_strands_review = true
+  }
+  assert {
+    condition     = local.strands_review_env.STRANDS_REVIEW == "true" && length(aws_iam_role_policy.bedrock_search) == 0
+    error_message = "Personal review must not require web access."
+  }
+}
