@@ -30,7 +30,7 @@ export async function exportRecords(db: Database, user: string) {
   }
 }
 
-function csvRow(...values: (string | number)[]) {
+export function csvRow(...values: (string | number)[]) {
   return values.map(value => {
     // Quoting alone does not stop spreadsheet apps evaluating an answer as a formula.
     const text = String(value)
