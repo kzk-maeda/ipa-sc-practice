@@ -290,15 +290,15 @@ progress::-moz-progress-bar { background: #9abfff; }
 [data-draft] button:disabled { opacity: .6; }
 .question-inner a[aria-current="page"] { font-weight: 700; }
 .save-notice { margin-bottom: 12px; color: var(--green); }
-@media (max-width: 820px) {
+@media (max-width: 970px) {
   .topbar-inner { display: block; }
   .brand { min-height: 46px; }
   .topnav { flex-wrap: wrap; gap: 0 12px; }
   .topnav a { padding: 6px 0 8px; }
 }
-@media (max-width: 440px) {
-  .topnav { justify-content: space-between; column-gap: 4px; }
-  .topnav a { font-size: .8rem; }
+@media (max-width: 540px) {
+  .topnav { display: grid; grid-template-columns: repeat(4, 1fr); gap: 0; }
+  .topnav a { font-size: .82rem; justify-content: center; min-height: 42px; }
 }
 @media (max-width: 360px) {
   .topbar-inner { padding-inline: 8px; }
