@@ -10,6 +10,7 @@ import { examDateKey, learningStats } from './study/learning-stats'
 import { Dashboard } from './views/dashboard'
 import { contents } from './routes/contents'
 import { booklets } from './routes/booklets'
+import { wordRegistration } from './routes/word-registration'
 import { words } from './routes/words'
 import { wordSummary } from './vocabulary/store'
 import { review } from './routes/review'
@@ -66,6 +67,7 @@ app.route('/', afternoon)
 app.route('/', booklets)
 app.route('/', contents)
 app.route('/', review)
+app.route('/', wordRegistration)
 app.route('/', words)
 app.route('/', study)
 app.notFound(c => pageError(c, 404, '演習または問題のURLを確認してください。'))

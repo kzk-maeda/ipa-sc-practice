@@ -40,10 +40,22 @@ export async function completeQuestion(
   db: Database, thread: Thread, id: string, question: string, input: string, reserve: number,
   config: AiConfig, onDelta?: (delta: string) => Promise<void>,
 ): Promise<Completion> {
+  const { selected, result, tokenMicros } = await runInference(config, input, reserve, onDelta)
+  if (!result) return settleQuestion(db, thread.userId, id, null, null, reserve, selected.model)
+  const web = config.provider === 'ergo' && config.webSearch
+    ? result.web ?? { sources: [], calls: 0, unavailable: true } : undefined
+  const reply = { question, answer: result.answer, incomplete: result.incomplete, model: selected.model, web }
+  const micros = tokenMicros + (web?.calls ?? 0) * webSearchMicros
+  return settleQuestion(db, thread.userId, id, reply, result.usage, micros, selected.model)
+}
+
+export async function runInference(
+  config: AiConfig, input: string, reserve: number, onDelta?: (delta: string) => Promise<void>, system?: string,
+) {
   // The learner can leave the page while the provider is still generating the answer.
   const signal = AbortSignal.timeout(config.responseTimeoutMs)
   let selected = config
-  const run = () => explain(selected, input, signal, onDelta)
+  const run = () => explain(selected, input, signal, onDelta, system)
   let result: Awaited<ReturnType<typeof explain>>
   try {
     result = await run().catch(error => {
@@ -52,15 +64,11 @@ export async function completeQuestion(
       return run()
     })
   } catch {
-    return settleQuestion(db, thread.userId, id, null, null, reserve, selected.model)
+    return { selected, result: null, tokenMicros: reserve }
   }
 
-  const web = config.provider === 'ergo' && config.webSearch
-    ? result.web ?? { sources: [], calls: 0, unavailable: true } : undefined
-  const reply = { question, answer: result.answer, incomplete: result.incomplete, model: selected.model, web }
   // The reservation covers the more expensive model. Settle only the model that answered.
   const tokenMicros = result.usage ? costMicros(selected, result.usage) :
-    selected.provider === 'ergo' ? estimatedCost({ ...selected, fallback: undefined }, input) : reserve
-  const micros = tokenMicros + (web?.calls ?? 0) * webSearchMicros
-  return settleQuestion(db, thread.userId, id, reply, result.usage, micros, selected.model)
+    selected.provider === 'ergo' ? estimatedCost({ ...selected, fallback: undefined }, input, system) : reserve
+  return { selected, result, tokenMicros }
 }

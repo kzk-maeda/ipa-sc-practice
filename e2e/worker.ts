@@ -16,6 +16,18 @@ const infer: ErgoInference = async (_instructions, _input, _limit, _signal, onDe
 export default {
   fetch(request: Request, env: AppEnv['Bindings'], ctx: ExecutionContext) {
     const mode = request.headers.get('X-Test-AI')
+    if (mode === 'words') {
+      const generate: ErgoInference = async (_instructions, input) => {
+        const { words } = JSON.parse(input)
+        await new Promise(resolve => setTimeout(resolve, 1800))
+        const cards = words.map(({ id }: { id: number }) => ({
+          id, fullName: 'Registration Authority', definition: '証明書の申請者を確認し、承認する機関。',
+          tip: '発行するのはCA', category: 'auth_crypto', importance: 3, reason: '直接問われる',
+        }))
+        return { answer: JSON.stringify({ cards }), usage: { input: 500, output: 100 }, incomplete: false }
+      }
+      return app.fetch(request, { ...env, AI_MODE: 'ergo', ERGO_INFERENCE: generate }, ctx)
+    }
     if (mode === 'review') {
       return app.fetch(request, {
         ...env, AI_MODE: 'ergo', ERGO_INFERENCE: infer,

@@ -182,7 +182,7 @@ function privateAiStream(c: Context<AppEnv>, callback: Parameters<typeof streamS
   return response
 }
 
-async function aiTarget(c: Context<AppEnv>, id: string, position: number) {
+export async function answeredTarget(c: Context<AppEnv>, id: string, position: number) {
   const userId = c.get('userId')
   const saved = await findSession(c.env.DB, userId, id)
   const item = saved && getItem(saved.exam, position)
@@ -202,7 +202,7 @@ study.get('/sessions/:id/items/:position/ai/:requestId', async c => {
   if (!row?.question || row.session_id !== id || row.position !== Number(position)) return c.notFound()
   if (row.state === 'pending' && row.lease_until > Date.now()) return c.json({ state: 'pending' }, 202)
   if (!row.answer) return c.json({ state: 'failed' })
-  const target = await aiTarget(c, id, Number(position))
+  const target = await answeredTarget(c, id, Number(position))
   if (!target?.attempt) return c.notFound()
   const { thread, exam, item, attempt } = target
   const context = await chatContext(c.env.DB, thread, config, exam, item, attempt.choice).catch(() => null)
@@ -211,7 +211,7 @@ study.get('/sessions/:id/items/:position/ai/:requestId', async c => {
 
 study.post('/sessions/:id/items/:position/ai', async c => {
   if (c.env.AI_MODE !== 'stub' && c.env.AI_MODE !== 'openai' && c.env.AI_MODE !== 'ergo') return c.notFound()
-  const target = await aiTarget(c, c.req.param('id'), Number(c.req.param('position')))
+  const target = await answeredTarget(c, c.req.param('id'), Number(c.req.param('position')))
   if (!target) return c.notFound()
   const { exam, item, url, thread, attempt } = target
   if (!attempt) return pageError(c, 403, '回答を確定してから質問できます。')
@@ -308,7 +308,7 @@ study.post('/sessions/:id/items/:position/ai', async c => {
 
 study.post('/sessions/:id/items/:position/ai/clear', async c => {
   if (!explanationConfig(c.env)) return c.notFound()
-  const target = await aiTarget(c, c.req.param('id'), Number(c.req.param('position')))
+  const target = await answeredTarget(c, c.req.param('id'), Number(c.req.param('position')))
   if (!target) return c.notFound()
   if (!target.attempt) return pageError(c, 403, '回答を確定してから会話を削除できます。')
   if (!await clearThread(c.env.DB, target.thread, Date.now())) return aiError(c, target.url, 'pending', 409)

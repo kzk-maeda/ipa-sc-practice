@@ -15,7 +15,7 @@
 .word-pair, .word-filter, .word-ratings { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
 .word-filter { grid-template-columns: 1.5fr 1.4fr .85fr 1fr auto; align-items: end; }
 .word-shell label { font-size: .875rem; color: var(--muted); font-weight: 650; min-width: 0; }
-.word-shell :is(input, select, textarea) { display: block; width: 100%; min-height: 44px; margin-top: 4px; border: 1px solid #b5c5d9; border-radius: 7px; padding: 7px; background: white; color: var(--ink); line-height: 1.6; font-family: inherit; font-size: 1rem; font-weight: 400; }
+.word-shell :is(input, select, textarea), .word-picker input[type=text] { display: block; width: 100%; min-height: 44px; margin-top: 4px; border: 1px solid #b5c5d9; border-radius: 7px; padding: 7px; background: white; color: var(--ink); line-height: 1.6; font-family: inherit; font-size: 1rem; font-weight: 400; }
 .word-shell textarea { resize: vertical; }
 .word-list { padding: 0; list-style: none; }
 .word-list:empty, .word-shell .inline-actions:empty { display: none; }
@@ -57,3 +57,19 @@
   .word-banner .button, .word-editor button { width: 100%; }
   .word-ratings { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
+
+.word-picker { border: 1px solid var(--border); border-radius: 10px; margin-top: 18px; padding: 0 16px 12px; overflow-wrap: anywhere; }
+.word-picker:not([open]) { padding-bottom: 0; }
+.word-picker > summary { color: var(--blue-dark); font-weight: 700; padding: 14px 0; }
+.word-picker [hidden], .word-picker p:empty { display: none; }
+.word-picker p, .word-picker label { color: var(--muted); font-size: .875rem; }
+.word-picker .inline-actions { margin-top: 10px; }
+.word-picker form, [data-word-confirm] { display: grid; gap: 12px; grid-template-columns: minmax(0, 1fr); }
+.word-picker form { margin-bottom: 12px; }
+.word-options { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 185px), 1fr)); gap: 8px; }
+.word-options label { display: flex; align-items: center; gap: 8px; border: 1px solid var(--border); padding: 10px; border-radius: 8px; min-height: 48px; color: var(--ink); cursor: pointer; }
+.word-options label:has(:checked) { background: var(--blue-soft); border-color: var(--blue); }
+.word-options input { width: 18px; height: 18px; flex: none; accent-color: var(--blue); }
+.word-options small { display: block; color: var(--muted); }
+.word-picker button:disabled { opacity: .65; }
+.word-picker [data-word-progress] { padding: 10px; color: var(--navy); background: var(--blue-soft); border-radius: 8px; }

@@ -32,3 +32,56 @@ test('mobile flashcards work without scripts and only a rating schedules a revie
   await page.getByRole('button', { name: '履歴も含めて削除する' }).click()
   await expect(page.locator('.word-list')).toHaveCount(0)
 })
+
+test.describe('vocabulary after answering', () => {
+  test.use({ javaScriptEnabled: true, extraHTTPHeaders: { 'X-Test-AI': 'words' } })
+
+  test('a confirmed registration survives marking for review and moving on', async ({ page, baseURL }) => {
+    const id = crypto.randomUUID()
+    const url = '/sessions/' + id + '/items/4'
+    const headers = { Origin: baseURL!, Accept: 'application/json' }
+    await page.request.post('/sessions', { headers, data: { formId: 'a2:2025:autumn', clientSessionId: id } })
+    await page.goto(url)
+    await expect(page.locator('#add-words')).toHaveCount(0)
+    await page.request.post(url + '/answer', { headers, data: { choice: 'ア', clientAttemptId: crypto.randomUUID() } })
+    await page.goto(url)
+    const picker = page.locator('#add-words')
+    await picker.locator('summary').click()
+    await picker.getByRole('checkbox', { name: /RA（PKI）/ }).check()
+    await picker.getByRole('button', { name: '単語と費用を確認' }).click()
+    await expect(picker).toContainText('AI解説の費用目安')
+    await picker.getByRole('button', { name: '1語を単語帳に追加' }).click()
+    await expect(picker.locator('[data-word-progress]')).toContainText('登録しました')
+    await page.locator('[data-review-form] button').click()
+    await page.getByRole('link', { name: '次の問題', exact: true }).click()
+    await page.goto('/words')
+    await expect(async () => {
+      await page.reload()
+      await expect(page.locator('.word-list')).toContainText('未学習', { timeout: 300 })
+    }).toPass({ timeout: 12000 })
+    await page.getByRole('link', { name: '学習を始める' }).click()
+    await page.locator('.word-card summary').click()
+    await expect(page.locator('.word-answer')).toContainText('証明書の申請者を確認し、承認する機関。')
+    await page.locator('.word-answer a[href*="/sessions/"]').click()
+    await expect(page.locator('#result-title')).toBeVisible()
+  })
+})
+
+test('a booklet supports confirmation, manual completion and study without scripts or AI', async ({ page, baseURL }) => {
+  const id = crypto.randomUUID()
+  const headers = { Origin: baseURL!, Accept: 'application/json' }
+  const url = '/sessions/' + id + '/items/1'
+  await page.route('**/booklets/**', r => r.fulfill({ status: 204 }))
+  await page.request.post('/sessions', { headers, data: { formId: 'a2:2025:spring', clientSessionId: id } })
+  await page.request.post(url + '/answer', { headers, data: { choice: 'ア', clientAttemptId: crypto.randomUUID() } })
+  await page.goto(url)
+  await page.locator('#add-words summary').click()
+  await page.getByLabel('手入力で追加').fill('DMARC')
+  await page.getByRole('button', { name: '単語と費用を確認' }).click()
+  await expect(page.locator('main')).toContainText('AIは未設定')
+  await page.getByRole('button', { name: '1語を単語帳に追加' }).click()
+  await page.getByRole('link', { name: /DMARC.*要確認/ }).click()
+  await page.locator('[name=definition]').fill('送信ドメイン認証結果の扱いを指定する')
+  await page.getByRole('button', { name: '変更を保存' }).click()
+  await expect(page.locator('.word-status').first()).toHaveText('未学習')
+})

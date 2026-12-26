@@ -6,7 +6,7 @@ import { historyLimit, type AiConfig, type Usage } from './config'
 export const contentLifetime = 30 * 86_400_000
 const usageLifetime = 90 * 86_400_000
 
-export type Purpose = 'explanation' | 'feedback' | 'review'
+export type Purpose = 'explanation' | 'feedback' | 'review' | 'word'
 export type Thread = { userId: string; sessionId: string; position: number }
 export type AiTurn = { question: string; answer: string; web?: WebEvidence; plan?: ReviewPlan }
 export type ChatTurn = { id: string; question: string; model: string; purpose: Purpose } & (
@@ -46,7 +46,7 @@ export async function hashQuestion(thread: Thread, question: string, bookletText
   const parts: unknown[] = [thread.sessionId, thread.position, question]
   if (bookletText) parts.push(bookletText)
   // Keep legacy hashes unchanged for existing clients.
-  if (purpose === 'review') parts.push({ purpose })
+  if (purpose === 'review' || purpose === 'word') parts.push({ purpose })
   const payload = new TextEncoder().encode(JSON.stringify(parts))
   const digest = await crypto.subtle.digest('SHA-256', payload)
   return [...new Uint8Array(digest)].map(byte => byte.toString(16).padStart(2, '0')).join('')

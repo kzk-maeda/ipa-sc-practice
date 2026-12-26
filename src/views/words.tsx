@@ -1,4 +1,5 @@
 import type { Child } from 'hono/jsx'
+import { usd } from '../ai/pricing'
 import { categories, getItemById, subjects, type Category } from '../corpus/catalog'
 import { type Filter, type History, pageSize, statuses } from '../vocabulary/library'
 import { grades, intervalLabel, ratingNames } from '../vocabulary/schedule'
@@ -20,7 +21,7 @@ export function WordBanner({ summary, home }: { summary: WordSummary; home?: boo
         <p>今の復習 <b>{due}語</b>　新規 <b>{fresh}語</b>　登録 {total}語</p>
         {upcoming !== null && <small>次の復習　{dateLabel(upcoming)}（日本時間）</small>}
         {!!drafts && <p><a href="/words?state=draft">解説待ち {drafts}語を確認</a></p>}
-      </> : <p>覚えたい用語を登録して、忘れそうな頃にもう一度。</p>}
+      </> : <p>午前演習の採点後に用語を選ぶか、ここから手入力できます。</p>}
     </div>
     {due + fresh > 0 ? <a class="button" href="/words/study">学習を始める</a> : total && home ?
       <a class="button secondary" href="/words">単語帳を開く</a> :
@@ -162,11 +163,21 @@ export function WordHistory({ rows, page }: { rows: History[]; page: number }) {
 
 type CardProps = { word: Word; sources: Source[]; now: number }
 
-export function WordDetail({ word, sources, rows, now }: CardProps & { rows: History[] }) {
+export function WordDetail({ word, sources, rows, now, estimate }: CardProps & { rows: History[]; estimate?: number }) {
   return <Shell active="/words"><section class="word-panel panel">
     <div class="word-between"><h2>{word.term}{word.sense && '（' + word.sense + '）'}</h2><Status word={word} now={now} /></div>
     <Meaning {...{ word, sources }} />
-    {!word.definition && <p>解説を入力すると学習を始められます。</p>}
+    {!word.definition && <>
+      <p>解説を入力すると学習を始められます。手入力した内容はAIで上書きされません。</p>
+      {(word.generation_until ?? 0) > now ?
+        <p>生成中です。<a href={url(word)}>最新の状態を確認</a></p> : estimate !== undefined &&
+          <form method="post" action={url(word) + '/generate'}>
+            <input type="hidden" name="revision" value={word.revision} />
+            <input type="hidden" name="estimate" value={estimate} />
+            <p>AIに用語と文脈・教材の解説を送ります。費用目安 {usd(estimate)}</p>
+            <button>この単語のAI解説を生成</button>
+          </form>}
+    </>}
     <details open={!word.definition}><summary>解説・分類を編集</summary><Editor word={word} /></details>
     <form method="post" action={url(word) + '/pause'}>
       <input type="hidden" name="revision" value={word.revision} />

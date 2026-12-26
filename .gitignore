@@ -182,3 +182,4 @@ __pycache__/
 /public/vendor/ocr/
 /public/vendor/markdown.js
 /public/vendor/pricing.js
+/public/vendor/catalog.js
