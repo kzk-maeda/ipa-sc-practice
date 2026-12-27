@@ -5,9 +5,17 @@ on:
 permissions:
   contents: read
 jobs:
-  webkit:
-    name: WebKit study flows
+  browser:
+    name: WebKit (${{ matrix.project }})
+    strategy:
+      fail-fast: false
+      matrix:
+        project: [study, other]
     runs-on: ubuntu-24.04
+    # Match @playwright/test in package.json. Each job gets a separate local D1.
+    container:
+      image: mcr.microsoft.com/playwright:v1.59.1-noble@sha256:b0ab6f3cb99aa7803adbc14d9027ec1785fc6e433b97e134e0f8fe61683b6b53
+      options: --shm-size=512m
     timeout-minutes: 15
     env:
       WRANGLER_SEND_METRICS: "false"
@@ -19,9 +27,17 @@ jobs:
         with:
           node-version: 22
           cache: npm
-      - run: npm ci
-      - run: npx playwright install --with-deps webkit
-      - run: npm run test:e2e -- --reporter=list
+      - run: npm ci --no-audit --no-fund
+      - run: npm run test:e2e -- --reporter=list --project=${{ matrix.project }}
+  # Preserve the required check on main, including when a browser job fails.
+  webkit:
+    name: WebKit study flows
+    needs: browser
+    if: always()
+    runs-on: ubuntu-24.04
+    timeout-minutes: 2
+    steps:
+      - run: test "${{ needs.browser.result }}" = success
   test:
     runs-on: ubuntu-latest
     services:
