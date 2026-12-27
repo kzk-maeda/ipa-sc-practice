@@ -38,8 +38,12 @@ test('WebKit renders the fresh first question and completes the 30-question form
     await expect(page.locator('.result-summary')).toContainText(`公式正答 ${officialAnswer}`)
 
     if (index === 0) {
+      const open = page.getByRole('button', { name: 'AI解説を開く' })
+      await open.click()
       await page.getByRole('button', { name: 'なぜこの選択肢？' }).click()
-      await expect(page.locator('.ai-answer')).toContainText('10 回で終了')
+      await open.click()
+      await expect(page.getByRole('dialog').locator('.ai-answer')).toContainText('10 回で終了')
+      await page.getByRole('button', { name: 'AI解説を閉じる' }).click()
       await page.getByRole('button', { name: '要復習にする' }).click()
       await expect(page.getByRole('button', { name: '要復習を解除' })).toBeVisible()
       await page.goto('/')

@@ -39,18 +39,19 @@ export function createChatWindow(section, prepare) {
   const expand = panel.querySelector('[data-expand]')
   const close = panel.querySelector('[data-close]')
   const log = panel.querySelector('.chat-log')
-  const dialog = document.createElement('dialog')
-  dialog.className = 'chat-window'
-  dialog.setAttribute('aria-labelledby', 'ai-title')
+  // The server's popover is usable even while the study bundle is loading.
+  const dialog = section.querySelector('.chat-window')
+  const alreadyOpen = dialog.showPopover && dialog.matches(':popover-open')
+  if (!dialog.showPopover) dialog.hidden = true
+  dialog.classList.add('enhanced')
   const resize = document.createElement('div')
   resize.className = 'chat-resize'
   resize.setAttribute('aria-hidden', 'true')
   const title = panel.querySelector('#ai-title')
   title.tabIndex = -1
   title.autofocus = true
-  dialog.append(panel, resize)
-  section.append(dialog)
-  open.hidden = false
+  dialog.append(resize)
+  open.setAttribute('aria-expanded', 'false')
   const box = { width: 460, height: 640, left: innerWidth - 492, top: innerHeight - 672 }
   const refresh = () => position(dialog, box)
   function change(dx, dy, sizing) {
@@ -77,14 +78,21 @@ export function createChatWindow(section, prepare) {
   let listeners
   function hide() {
     listeners?.abort()
-    dialog.close()
+    listeners = undefined
+    if (dialog.hidePopover) dialog.hidePopover()
+    else dialog.hidden = true
     open.setAttribute('aria-expanded', 'false')
     try { sessionStorage.removeItem('open-chat') } catch { /* storage is optional */ }
   }
   function show() {
-    if (dialog.open) return
+    if (listeners) return
     refresh()
-    dialog.show()
+    if (dialog.showPopover) {
+      if (!dialog.matches(':popover-open')) dialog.showPopover()
+    } else {
+      dialog.hidden = false
+      title.focus({ preventScroll: true })
+    }
     open.setAttribute('aria-expanded', 'true')
     try { sessionStorage.setItem('open-chat', location.pathname) } catch { /* storage is optional */ }
     listeners = new AbortController()
@@ -98,10 +106,13 @@ export function createChatWindow(section, prepare) {
     if (log) log.scrollTop = log.scrollHeight
     prepare()
   }
+  // Once mounted, the handlers own the open state (including restore and Escape).
+  open.removeAttribute('popovertarget')
+  close.removeAttribute('popovertarget')
   open.addEventListener('click', show)
   close.addEventListener('click', hide)
   section.addEventListener('study-leave', hide)
   let restore = false
   try { restore = sessionStorage.getItem('open-chat') === location.pathname } catch { /* optional */ }
-  if (restore || location.hash === '#ai' || section.querySelector('[data-pending]')) show()
+  if (alreadyOpen || restore || location.hash === '#ai' || section.querySelector('[data-pending]')) show()
 }

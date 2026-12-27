@@ -44,11 +44,8 @@ app.use('*', bodyLimit({
   onError: c => pageError(c, 413, '送信データのサイズが上限を超えています。'),
 }))
 
-app.get('/chat-window.js', c => c.env.ASSETS.fetch(c.req.raw))
 app.get('/chat.css', c => c.env.ASSETS.fetch(c.req.raw))
-app.get('/ai.js', c => c.env.ASSETS.fetch(c.req.raw))
-app.get('/study.js', c => c.env.ASSETS.fetch(c.req.raw))
-app.get('/review.js', c => c.env.ASSETS.fetch(c.req.raw))
+app.get('/vendor/study.js', c => c.env.ASSETS.fetch(c.req.raw))
 app.get('/vendor/markdown.js', c => c.env.ASSETS.fetch(c.req.raw))
 app.get('/vendor/pricing.js', c => c.env.ASSETS.fetch(c.req.raw))
 app.get('/booklet.js', c => c.env.ASSETS.fetch(c.req.raw))

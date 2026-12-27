@@ -111,6 +111,39 @@ test('booklet chat reads on open, keeps edits per question and allows manual rec
   expect(posts).toBe(1)
 })
 
+test('text questions keep a floating chat when optional rendering fails', async ({ page, baseURL }) => {
+  const clientSessionId = crypto.randomUUID()
+  const headers = { Origin: baseURL!, Accept: 'application/json' }
+  const path = '/sessions/' + clientSessionId + '/items/1'
+  await page.request.post('/sessions', { headers, data: { formId: 'a2:2025:autumn', clientSessionId } })
+  await page.route('**/vendor/markdown.js', route => route.abort())
+  await page.goto(path)
+  await page.getByRole('radio', { name: /^エ/ }).check()
+  await page.getByRole('button', { name: '回答する' }).click()
+  await expect(page.locator('.chat-panel')).toBeHidden()
+  const open = page.getByRole('button', { name: 'AI解説を開く' })
+  await open.click()
+  const dialog = page.getByRole('dialog')
+  await expect(dialog).toHaveCSS('position', 'fixed')
+  await dialog.getByRole('button', { name: 'なぜこの選択肢？' }).click()
+  await expect(dialog.locator('.ai-answer')).toContainText('<script>学習メモ</script>')
+  await expect(dialog.locator('script')).toHaveCount(0)
+  await dialog.getByRole('button', { name: '最大化' }).click()
+  await dialog.getByRole('button', { name: 'AI解説を閉じる' }).click()
+  await expect(page.locator('.chat-panel')).toBeHidden()
+
+  // Even if the whole study module fails to load, the saved conversation
+  // remains accessible in a declarative popover, with server-rendered Markdown.
+  await page.route('**/vendor/study.js', route => route.abort())
+  await page.reload()
+  await expect(page.locator('.chat-panel')).toBeHidden()
+  await open.click()
+  await expect(dialog).toHaveCSS('position', 'fixed')
+  await expect(dialog.locator('table')).toBeVisible()
+  await dialog.getByRole('button', { name: 'AI解説を閉じる' }).click()
+  await expect(dialog).toBeHidden()
+})
+
 test.describe('desktop chat window', () => {
   test.use({ viewport: { width: 1260, height: 920 }, isMobile: false, hasTouch: false })
 

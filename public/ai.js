@@ -1,5 +1,4 @@
 import { createChatWindow } from './chat-window.js'
-import { renderAnswer } from '/vendor/markdown.js'
 
 export function mountChat(section) {
   if (!section.isConnected) return
@@ -16,6 +15,11 @@ export function mountChat(section) {
   const clearButton = clear.querySelector('button')
   const log = section.querySelector('.chat-log')
   let lastSubmission
+  // Rendering is optional. A missing bundle must not stop the window or the stream.
+  let renderAnswer
+  const renderer = import('/vendor/markdown.js').then(module => {
+    renderAnswer = module.renderAnswer
+  }).catch(() => {})
 
   function scrollDown() {
     log.scrollTop = log.scrollHeight
@@ -39,7 +43,8 @@ export function mountChat(section) {
     // Keep the column being read visible as more of the answer arrives.
     const atEnd = log.scrollHeight - log.scrollTop - log.clientHeight < 48
     const offsets = Array.from(answer.querySelectorAll('.ai-table'), table => table.scrollLeft)
-    answer.innerHTML = renderAnswer(markdown, web, plan)
+    if (renderAnswer) answer.innerHTML = renderAnswer(markdown, web, plan)
+    else answer.textContent = markdown
     answer.querySelectorAll('.ai-table').forEach((table, index) => {
       if (offsets[index]) table.scrollLeft = offsets[index]
     })
@@ -47,7 +52,10 @@ export function mountChat(section) {
   }
 
   function showReply(answer, reply) {
-    updateAnswer(answer, reply.answer, reply.web, reply.plan)
+    const draw = () => updateAnswer(answer, reply.answer, reply.web, reply.plan)
+    draw()
+    // Do not hold the form disabled on a slow or unavailable renderer.
+    if (!renderAnswer) void renderer.then(() => { if (renderAnswer) draw() })
     if (reply.model && !reply.plan?.fallback) {
       const note = document.createElement('small')
       note.textContent = `回答モデル　${reply.model}`
