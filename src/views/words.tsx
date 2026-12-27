@@ -2,7 +2,7 @@ import type { Child } from 'hono/jsx'
 import { usd } from '../ai/pricing'
 import { categories, getItemById, subjects, type Category } from '../corpus/catalog'
 import { type Filter, type History, type WordGenre, pageSize, statuses } from '../vocabulary/library'
-import { grades, intervalLabel, ratingNames } from '../vocabulary/schedule'
+import { type Grade, intervalLabel, ratingNames } from '../vocabulary/schedule'
 import { importanceNames, type Source, type Word, type WordSummary } from '../vocabulary/store'
 import { Layout } from './layout'
 
@@ -219,39 +219,61 @@ export function WordDetail({ word, sources, rows, now, estimate }: CardProps & {
   </Shell>
 }
 
+function ReviewControls({ word, now }: { word: Word; now: number }) {
+  const button = (grade: Grade, label: string) =>
+    <button type="submit" name="rating" value={grade}>
+      <span>{label}</span><small>{intervalLabel(word.memory, now, grade)}</small>
+    </button>
+  return <form method="post" action={url(word) + '/reviews'} data-word-review>
+    <input type="hidden" name="revision" value={word.revision} />
+    <input type="hidden" name="event" value={crypto.randomUUID()} />
+    <div class="word-ratings">
+      {button(1, '← 覚えていない')}
+      {button(3, '覚えている →')}
+    </div>
+    <details class="word-extra">
+      <summary>「難しい」「簡単」で評価</summary>
+      <div class="word-ratings">{button(2, ratingNames[2])}{button(4, ratingNames[4])}</div>
+    </details>
+    <p role="alert" hidden data-word-error></p>
+  </form>
+}
+
 export function WordStudy({ word, sources, now, summary, recorded }: Omit<CardProps, 'word'> & {
   word: Word | null; summary: WordSummary; recorded?: number
 }) {
   return <Shell active="/words/study">
-    {recorded && <p role="status" class="word-note">記録しました。次回は {dateLabel(recorded)} です。</p>}
-    {word ? <>
-      <div class="word-between"><span class="word-status">{word.memory ? '復習' : '新しい単語'}</span>
-        <span>復習 {summary.due}語　新規 {summary.fresh}語</span></div>
-      <details class="word-card panel">
-        <summary>
-          <span class="word-cue">意味や役割を思い出してみましょう</span>
-          <strong>{word.term}</strong>{word.sense && <span>{word.sense}</span>}
-          <span class="word-flip">タップで解説を見る</span>
-        </summary>
-        <div class="word-answer">
-          <Meaning {...{ word, sources }} />
-          <form method="post" action={url(word) + '/reviews'}>
-            <input type="hidden" name="revision" value={word.revision} />
-            <input type="hidden" name="event" value={crypto.randomUUID()} />
-            <h2>どれくらい思い出せましたか？</h2>
-            <div class="word-ratings">{grades.map(g =>
-              <button type="submit" name="rating" value={g}>{ratingNames[g]}<small>{intervalLabel(word.memory, now, g)}</small></button>)}</div>
-            <p class="word-muted">解説を見て初めて分かったら「忘れた」、時間をかけて自力で答えられたら「難しい」。間隔は目安です。</p>
-          </form>
-          <a href={url(word)}>解説を編集・一時停止</a>
+    <section class="word-deck" aria-label="単語学習" data-word-deck>
+      {word ? <>
+        <div class="word-between">
+          <span class="word-status">{word.memory ? '復習' : '新しい単語'}</span>
+          <span>復習 {summary.due}語　新規 {summary.fresh}語</span>
         </div>
-      </details>
-      <p class="word-muted">カードを開くだけでは評価されません。<a href="/words">あとで学ぶ</a></p>
-    </> : <section class="word-panel panel">
-      <h2>{summary.total ? '今の学習はここまで' : '覚えたい単語を登録しましょう'}</h2>
-      {summary.upcoming && <p>次の復習　{dateLabel(summary.upcoming)}（日本時間）</p>}
-      <div class="inline-actions"><a class="button" href="/words">単語一覧へ</a>
-        {summary.upcoming ? <a class="button secondary" href="/words/study">復習の時間を確認</a> : <a href="/words/new">手入力で追加</a>}</div>
-    </section>}
+        <div class="word-stage">
+          <details class="word-card panel">
+            <summary>
+              <span class="word-cue">意味や役割を思い出してみましょう</span>
+              <strong>{word.term}</strong>{word.sense && <span>{word.sense}</span>}
+              <span class="word-flip">タップで解説を見る</span>
+              <span class="word-return">タップで単語に戻る</span>
+            </summary>
+            <div class="word-answer"><Meaning {...{ word, sources }} /></div>
+          </details>
+          <span class="word-stamp" aria-hidden="true"></span>
+        </div>
+        <p class="word-swipe-hint word-muted" hidden>左右にスワイプ、またはボタンで評価</p>
+        <ReviewControls word={word} now={now} />
+        <div class="word-between">
+          <a href={url(word)}>解説を編集・一時停止</a><a href="/words">あとで学ぶ</a>
+        </div>
+      </> : <section class="word-panel panel">
+        <h2 tabindex={-1}>{summary.total ? '今の学習はここまで' : '覚えたい単語を登録しましょう'}</h2>
+        {summary.upcoming && <p>次の復習　{dateLabel(summary.upcoming)}（日本時間）</p>}
+        <div class="inline-actions"><a class="button" href="/words">単語一覧へ</a>
+          {summary.upcoming ? <a class="button secondary" href="/words/study">復習の時間を確認</a> : <a href="/words/new">手入力で追加</a>}</div>
+      </section>}
+      {recorded && <p role="status" class="word-note">記録しました。次回は {dateLabel(recorded)} です。</p>}
+    </section>
+    {word && <script type="module" src="/word-study.js"></script>}
   </Shell>
 }

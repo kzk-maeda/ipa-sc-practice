@@ -12,6 +12,7 @@ import { NewWord, WordDetail, WordGenres, WordHistory, WordList, WordStudy } fro
 import { pageError } from './study'
 
 export const words = new Hono<AppEnv>()
+words.get('/word-study.js', c => c.env.ASSETS.fetch(c.req.raw))
 words.get('/words.css', c => c.env.ASSETS.fetch(c.req.raw))
 
 const short = (max: number) => z.string().trim().max(max).refine(text => !text.includes('\0'))

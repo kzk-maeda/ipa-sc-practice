@@ -26,7 +26,7 @@ test('mobile flashcards work without scripts and only a rating schedules a revie
   await page.reload()
   await expect(front).toContainText('RPO')
   await front.tap()
-  const rating = page.getByRole('button', { name: /思い出せた/ })
+  const rating = page.getByRole('button', { name: /覚えている/ })
   await expect(rating).toContainText('1日後')
   const bounds = (await rating.boundingBox())!
   expect(bounds.x + bounds.width).toBeLessThanOrEqual(page.viewportSize()!.width)
@@ -39,6 +39,82 @@ test('mobile flashcards work without scripts and only a rating schedules a revie
   await page.getByText('この単語を削除').click()
   await page.getByRole('button', { name: '履歴も含めて削除する' }).click()
   await expect(page.locator('.word-list')).toHaveCount(0)
+})
+
+test.describe('card gestures', () => {
+  test.use({ javaScriptEnabled: true })
+
+  test('tap either face, ignore short and vertical gestures, and save a swipe just once', async ({ page, baseURL }) => {
+    for (const [term, importance] of [['DNS', '3'], ['TLS', '1']]) {
+      const registered = await page.request.post('/words', {
+        headers: { Origin: baseURL! }, maxRedirects: 0,
+        form: { term, importance, category: 'network', sense: '', requestId: crypto.randomUUID(),
+          definition: term + 'の解説', tip: '', full_name: '' },
+      })
+      expect(registered.status()).toBe(303)
+    }
+    await page.goto('/words/study')
+    const card = page.locator('.word-card')
+    const front = card.locator('summary')
+    const answer = card.locator('.word-definition')
+    await expect(card).toHaveAttribute('data-swipe', '')
+    await expect(front).toContainText('DNS')
+    await front.tap()
+    await expect(answer).toHaveText('DNSの解説')
+    await answer.tap()
+    await expect(answer).toBeHidden()
+    const drag = async (dx: number, dy = 0) => {
+      const rect = (await card.boundingBox())!
+      const x = rect.x + rect.width / 2
+      const y = rect.y + rect.height / 2
+      await page.mouse.move(x, y)
+      await page.mouse.down()
+      await page.mouse.move(x + dx, y + dy, { steps: 8 })
+      await page.mouse.up()
+    }
+    const reviews = async () => (await (await page.request.get('/words/export/json')).json()).reviews
+    await drag(30)
+    await drag(-110, 130)
+    await expect(answer).toBeHidden()
+    expect(await reviews()).toHaveLength(0)
+    await page.route('**/words/*/reviews', route => route.abort(), { times: 1 })
+    await drag(120)
+    await expect(page.getByRole('alert')).toBeVisible()
+    await expect(front).toContainText('DNS')
+    await drag(120)
+    await expect(front).toContainText('TLS')
+    await expect(answer).toBeHidden()
+    await front.press('Enter')
+    await expect(answer).toBeVisible()
+    await front.press('Space')
+    await expect(answer).toBeHidden()
+    await page.emulateMedia({ reducedMotion: 'reduce' })
+    await front.press('Enter')
+    await expect(answer).toBeVisible()
+    await front.press('Space')
+    await expect(answer).toBeHidden()
+    await front.tap()
+    await expect(answer).toBeVisible()
+
+    // WebKit exposes native taps but no touch-drag API. Exercise the pointer
+    // cancellation path and a left swipe on the reverse with touch events.
+    const touch = async (type: string, x: number) => card.dispatchEvent(type, {
+      pointerType: 'touch', pointerId: 9, isPrimary: true, clientX: x, clientY: 210, button: 0,
+    })
+    await touch('pointerdown', 240)
+    await touch('pointermove', 100)
+    await touch('pointercancel', 100)
+    await expect(answer).toBeVisible()
+    expect(await reviews()).toHaveLength(1)
+    await touch('pointerdown', 240)
+    await touch('pointermove', 100)
+    await touch('pointerup', 100)
+    await expect(page.getByRole('heading', { name: '今の学習はここまで' })).toBeVisible()
+    const rows = await reviews()
+    expect(rows.map((r: { rating: number }) => r.rating)).toEqual([3, 1])
+    expect(rows[0].next_due - rows[0].reviewed_at).toBe(86_400_000)
+    expect(rows[1].next_due - rows[1].reviewed_at).toBe(43_200_000)
+  })
 })
 
 test.describe('vocabulary after answering', () => {
@@ -67,7 +143,7 @@ test.describe('vocabulary after answering', () => {
     await page.getByRole('link', { name: '単語帳', exact: true }).click()
     await expect(async () => {
       await page.reload()
-      await expect(page.locator('.word-list')).toContainText('未学習', { timeout: 300 })
+      await expect(page.locator('.word-list li').filter({ hasText: 'RA（PKI）' })).toContainText('未学習', { timeout: 300 })
     }).toPass({ timeout: 12000 })
     await page.getByRole('link', { name: '学習を始める' }).click()
     await page.locator('.word-card summary').click()
