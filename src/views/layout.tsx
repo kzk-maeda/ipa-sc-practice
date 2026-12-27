@@ -1,7 +1,7 @@
 import type { Child } from 'hono/jsx'
 import { subjects, type Subject } from '../corpus/catalog'
 
-type Page = 'home' | 'afternoon' | 'study' | 'catalog' | 'progress' | 'contents'
+type Page = 'home' | 'afternoon' | 'study' | 'catalog' | 'progress' | 'contents' | 'words'
 
 type LayoutProps = {
   title: string
@@ -16,6 +16,7 @@ export function Layout({ title, active, subject = 'A-1', stylesheets, children }
     { href: '/', label: 'ホーム', page: 'home' },
     { href: '/study', label: '午前演習', page: 'study' },
     { href: '/afternoon', label: '午後演習', page: 'afternoon' },
+    { href: '/words', label: '単語帳', page: 'words' },
     { href: '/contents', label: 'コンテンツ', page: 'contents' },
     { href: `/catalog?subject=${subjects[subject].slug}`, label: '年度・期', page: 'catalog' },
     { href: `/progress?subject=${subjects[subject].slug}`, label: '学習記録', page: 'progress' },

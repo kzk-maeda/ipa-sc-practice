@@ -3,16 +3,18 @@ import { subjects, type Subject } from '../corpus/catalog'
 import type { dashboardData } from '../study/dashboard'
 import type { LearningStats } from '../study/learning-stats'
 import { ExamDate, MorningStats } from './learning-stats'
+import type { WordSummary } from '../vocabulary/store'
+import { WordBanner } from './words'
 import { Layout } from './layout'
 
-export function Dashboard({ data, stats, dateKey }: {
-  data: Awaited<ReturnType<typeof dashboardData>>; stats: LearningStats; dateKey: string
+export function Dashboard({ data, stats, dateKey, vocabulary }: {
+  data: Awaited<ReturnType<typeof dashboardData>>; stats: LearningStats; dateKey: string; vocabulary: WordSummary
 }) {
   const { totals, drafts, understood, revisit, resume } = data
   const cases = afternoonPapers.reduce((sum, paper) => sum + paper.cases.length, 0)
   const count = totals['A-1'].answered + totals['A-2'].answered
   const correct = totals['A-1'].correct + totals['A-2'].correct
-  return <Layout title="学習ダッシュボード" active="home">
+  return <Layout title="学習ダッシュボード" active="home" stylesheets={['/words.css']}>
     <header class="page-heading dashboard-heading">
       <h1>学習ダッシュボード</h1>
       <ExamDate dateKey={dateKey} />
@@ -25,6 +27,7 @@ export function Dashboard({ data, stats, dateKey }: {
         <a class="button secondary" href="/afternoon">午後問題を選ぶ</a>
       </>}<a class="button secondary" href="/contents">コンテンツで学ぶ</a></div>
     </section>
+    <WordBanner home summary={vocabulary} />
     <section class="dashboard-section" aria-labelledby="statistics"><h2 id="statistics">これまでの学習</h2>
       <div class="stat-grid">
         <div class="panel stat"><span>午前の延べ回答数</span><strong>{count}<small> 問</small></strong></div>
