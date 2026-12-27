@@ -5,12 +5,15 @@ import { aiConfig } from '../ai/config'
 import { previousRequest, reserveRequest } from '../ai/store'
 import type { AppEnv } from '../auth/access'
 import { afternoonUrl, findAfternoon } from '../corpus/afternoon'
+import { sectionsFor } from '../corpus/afternoon-fields'
+import { readAnswers, type Answers } from '../study/afternoon-answers'
 import { afternoonHistory, afternoonWork, assessments, assessWork, saveDraft } from '../study/afternoon'
-import { AfternoonCatalog, AfternoonExercise, DraftConflict, sectionLimit } from '../views/afternoon'
+import { AfternoonCatalog, AfternoonExercise, DraftConflict } from '../views/afternoon'
 import { pageError } from './study'
 
 export const afternoon = new Hono<AppEnv>()
 
+afternoon.get('/afternoon.css', c => c.env.ASSETS.fetch(c.req.raw))
 afternoon.get('/afternoon.js', c => c.env.ASSETS.fetch(c.req.raw))
 
 async function draftKey(user: string, paper: string, number: number) {
@@ -36,7 +39,7 @@ afternoon.get('/afternoon/:paper/:number', async c => {
   const work = await afternoonWork(c.env.DB, user, paper.id, item.number)
   const view = c.req.query('view')
   const material = work && (view === 'answers' || view === 'commentary') ? view : 'questions'
-  const answers = work ? JSON.parse(work.answers) as string[] : Array<string>(item.sections).fill('')
+  const answers = work ? JSON.parse(work.answers) as Answers : Array<string>(item.sections).fill('')
   const config = material !== 'questions' && aiConfig(c.env)
   const feedback = config ? await afternoonFeedback(c.env.DB, config, user, paper, item, answers)
     .catch(() => ({ state: 'unavailable' } as const)) : null
@@ -54,15 +57,9 @@ afternoon.post('/afternoon/:paper/:number', async c => {
   const { paper, item } = entry
   const data = await c.req.parseBody({ all: true })
   const revision = readRevision(data.revision)
-  const answers: string[] = []
-  for (let i = 1; i <= item.sections; i++) {
-    const value = data[`answer${i}`]
-    if (typeof value !== 'string') return pageError(c, 400, '各設問の入力欄を確認してください。')
-    const answer = value.replace(/\r\n/g, '\n').trim()
-    if (answer.length > sectionLimit || answer.includes('\0')) return pageError(c, 400, `設問${i}の入力内容を確認してください（${sectionLimit}字まで）。`)
-    answers.push(answer)
-  }
-  if (!answers.some(Boolean)) return pageError(c, 400, '答案を少なくとも1か所に入力してください。')
+  const result = readAnswers(data, sectionsFor(paper.id, item.number))
+  if ('error' in result) return pageError(c, 400, result.error)
+  const { answers } = result
   if (revision === null || (data.intent !== 'draft' && data.intent !== 'compare')) return pageError(c, 400, '保存方法を確認してください。')
   const user = c.get('userId')
   const json = c.req.header('Accept')?.includes('application/json')

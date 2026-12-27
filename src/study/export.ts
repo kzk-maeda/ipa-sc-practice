@@ -1,4 +1,6 @@
 import { findAfternoon } from '../corpus/afternoon'
+import { sectionsFor } from '../corpus/afternoon-fields'
+import { sectionAnswers, type Answers } from './afternoon-answers'
 import { categories, getExam } from '../corpus/catalog'
 import type { Database } from '../database'
 import { assessments, type WorkSummary } from './afternoon'
@@ -25,7 +27,7 @@ export async function exportRecords(db: Database, user: string) {
     attempts: answers.results as Answer[],
     reviewMarks: marks.results.map(mark => mark.item_group as string),
     afternoon: (work.results as (WorkSummary & { answers: string })[]).map(row => ({
-      ...row, answers: JSON.parse(row.answers) as string[],
+      ...row, answers: sectionAnswers(JSON.parse(row.answers) as Answers, sectionsFor(row.paper_id, row.case_number)),
     })),
   }
 }

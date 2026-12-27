@@ -60,6 +60,13 @@ test('study downloads include all personal attempts, current marks and saved ans
   assert.ok(text.includes(`"'=1+1"`) && text.includes(`"'   ＠記号"`))
   assert.doesNotMatch(text, /別の利用者|local-learner|attempt-key|other/)
   assert.equal((await request('/progress/export/html')).status, 404)
+  const sheet = { legacy: ['前の記録', '', '', ''], fields: { 's1-a': 'できる', 's2-4-e': '項目E', 's2-4-g': '項目G' } }
+  sqlite.prepare('UPDATE afternoon_work SET answers = ? WHERE user_id = ?').run(JSON.stringify(sheet), learner)
+  const updated = await (await request('/progress/export/json')).json() as Awaited<ReturnType<typeof exportRecords>>
+  assert.deepEqual(updated.afternoon[0].answers, ['旧答案　前の記録\na　できる', '（4）e　項目E\n（4）g　項目G', '', ''])
+  const exported = await (await request('/progress/export/csv')).text()
+  assert.match(exported, /（4）e　項目E\n（4）g　項目G/)
+  assert.doesNotMatch(exported, /別の利用者/)
 })
 
 test('CSV protects spreadsheet formula prefixes and leaves original JSON answers untouched', () => {

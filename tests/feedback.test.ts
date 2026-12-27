@@ -117,3 +117,27 @@ test('provider failures allow an explicit retry without reusing a failed submiss
   assert.equal(calls, 2)
   assert.match(await review(), /添削完了/)
 })
+
+test('multipart field submissions preserve old answers beyond 8 KiB and reject forged choices', async t => {
+  const { sqlite, db, env } = fixture(async () => { throw new Error('saving answers must not start AI') })
+  t.after(() => sqlite.close())
+  const form = new FormData()
+  form.set('format', 'fields-v1')
+  form.set('revision', '0')
+  form.set('intent', 'draft')
+  for (let n = 1; n <= item.sections; n++) form.set('answer' + n, '旧'.repeat(350))
+  form.set('s1-a', 'どちらでも')
+  for (const slot of ['s2-1', 's2-2-c', 's2-3-d', 's2-4-e', 's2-4-f', 's2-4-g', 's2-5', 's3-1-h', 's3-2-i', 's3-3', 's4-j']) {
+    form.set(slot, '答'.repeat(350))
+  }
+  const send = (path = url) => app.request(path, { method: 'POST', headers: { Origin: site }, body: form }, env)
+  assert.equal((await send()).status, 400)
+  form.set('s1-a', 'できる')
+  assert.equal((await send()).status, 303)
+  const saved = await db.prepare('SELECT answers FROM afternoon_work').bind().first<{ answers: string }>()
+  assert.ok(saved)
+  const data = JSON.parse(saved.answers)
+  assert.equal(data.legacy[0], '旧'.repeat(350))
+  assert.equal(data.fields['s2-4-g'], '答'.repeat(350))
+  assert.equal((await send(url + '/assessment')).status, 413)
+})

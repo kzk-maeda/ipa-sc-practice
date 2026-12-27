@@ -1,3 +1,4 @@
+import type { Answers } from './afternoon-answers'
 import type { Database } from '../database'
 
 export const assessments = { understood: '理解できた', revisit: '要復習' } as const
@@ -19,7 +20,7 @@ export async function afternoonHistory(db: Database, user: string) {
   return rows.results
 }
 
-export async function saveDraft(db: Database, user: string, paper: string, number: number, revision: number, answers: string[]) {
+export async function saveDraft(db: Database, user: string, paper: string, number: number, revision: number, answers: Answers) {
   const content = JSON.stringify(answers)
   const now = new Date().toISOString()
   const stmt = revision === 0

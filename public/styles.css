@@ -292,10 +292,6 @@ progress::-moz-progress-bar { background: #9abfff; }
   .activity-calendar { gap: 3px; }
   .activity-calendar small { font-size: .6875rem; }
 }
-.written-answers { display: grid; gap: 16px; margin: 16px 0; }
-.written-answers label, .written-answers dt { font-size: .9rem; font-weight: 700; }
-.written-answers textarea { display: block; margin-top: 4px; padding: 8px; width: 100%; resize: vertical; border: 1px solid #a9b8cb; border-radius: 6px; color: var(--ink); font-family: inherit; font-weight: 400; font-size: 1rem; line-height: 1.6; }
-.written-answers dd { margin: 3px 0 0; white-space: pre-wrap; overflow-wrap: anywhere; }
 [data-draft-badge]:empty, [data-draft-status]:empty { display: none; }
 [data-draft-status] { margin-bottom: 10px; }
 [data-draft-status].error { color: var(--red); }
