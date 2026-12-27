@@ -347,7 +347,7 @@ test.describe('AI explanations', () => {
     await page.route('**/items/6/ai', async route => {
       await waiting
       await route.continue()
-    })
+    }, { times: 1 })
     await page.getByLabel('質問', { exact: true }).fill(question)
     await page.getByRole('button', { name: '質問する' }).click()
     try {
@@ -381,7 +381,8 @@ test.describe('AI explanations', () => {
       expect(bounds.x + bounds.width).toBeLessThanOrEqual(page.viewportSize()!.width)
     }
     await checkAnswer()
-    await page.reload()
+    await page.reload({ waitUntil: 'domcontentloaded' })
+    await expect(page.getByRole('dialog')).toBeVisible()
     await checkAnswer()
     await expect(review).toHaveText('要復習を解除')
     await page.getByRole('button', { name: 'AI解説を閉じる' }).click()
