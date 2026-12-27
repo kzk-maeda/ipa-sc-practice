@@ -344,10 +344,11 @@ test.describe('AI explanations', () => {
     const answer = turn.locator('.ai-answer')
     let release!: () => void
     const waiting = new Promise<void>(resolve => { release = resolve })
+    // Keep interception active while the one-shot review mock is removed.
     await page.route('**/items/6/ai', async route => {
       await waiting
       await route.continue()
-    }, { times: 1 })
+    })
     await page.getByLabel('質問', { exact: true }).fill(question)
     await page.getByRole('button', { name: '質問する' }).click()
     try {
@@ -366,6 +367,7 @@ test.describe('AI explanations', () => {
       release()
     }
     await expect(page.locator('.ai-status')).toHaveText('回答が届きました。')
+    await page.unroute('**/items/6/ai')
     const checkAnswer = async () => {
       await expect(turn).toHaveCount(1)
       await expect(turn).toContainText(question)
