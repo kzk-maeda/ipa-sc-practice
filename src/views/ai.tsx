@@ -3,30 +3,11 @@ import type { AiPanel } from '../ai/ask'
 import { historyLimit, maxBookletText, maxQuestionLength, presetQuestions } from '../ai/config'
 import { renderAnswer } from '../ai/markdown'
 import type { WebEvidence } from '../ai/web'
-import { questionMicros, usd, type AiCosts } from '../ai/pricing'
 import { stubReply } from '../ai/stub'
 import type { ExamForm, Item } from '../corpus/catalog'
 
 export function Answer({ text, web, plan }: { text: string; web?: WebEvidence; plan?: ReviewPlan }) {
   return <div class="ai-answer" dangerouslySetInnerHTML={{ __html: renderAnswer(text, web, plan) }} />
-}
-
-function Costs({ costs, draft }: { costs?: AiCosts; draft: string }) {
-  return <div class="ai-costs" data-ai-costs={costs && JSON.stringify(costs)}>
-    <dl aria-label="AIの推論費用（米ドル）">
-      <div><dt>次の質問</dt><dd data-next-cost>{usd(costs && questionMicros(costs.quote, draft))}</dd></div>
-      <div><dt>今月の累計</dt><dd data-month-cost>{usd(costs?.monthly?.total)}</dd></div>
-      <div><dt>月末の予測</dt><dd data-forecast-cost>{usd(costs?.monthly?.forecast)}</dd></div>
-    </dl>
-    {costs?.quote.webSearchMicros && <p>必要に応じてWeb検索を使います。検索料は1回につき {usd(costs.quote.webSearchMicros)} です。</p>}
-    <details>
-      <summary>推論費用の計算方法（USD）</summary>
-      <p>次の質問は、問題文と会話履歴を含め、回答が最大の長さになる場合を想定した高めの見積もりです。未入力時は定型質問のうち最も高い金額を表示します。</p>
-      {costs?.quote.webSearchMicros && <p>次の質問の見積もりには検索料と検索結果の入力分を含みません。今月の累計と予測には、回答で報告された検索回数に応じた料金を含みます。</p>}
-      {costs?.quote.fallback && <p>代替モデルの利用時に備え、次の質問には両モデルで高い方の見積もりを表示します。</p>}
-      <p>今月の累計は、日本時間で今月に送信して回答を受け取った分の概算です。通常の質問で使用量が不明な場合は見積もりを使います。復習提案は途中で失敗した分も含め、使用量が判明した推論だけを計上します。月末の予測は、今日までの1日平均を今月の日数で換算したものです。実際の請求額とは異なる場合があります。</p>
-    </details>
-  </div>
 }
 
 function BookletInput({ exam, item }: { exam: ExamForm; item: Item }) {
@@ -102,7 +83,6 @@ export function AiSection({ ai, exam, item, url }: { ai: AiPanel; exam: ExamForm
             </li>)}
           </ol>
           <p class="ai-status" role="status">{ai.notice}</p>
-          <details class="chat-estimates"><summary>推論費用</summary><Costs costs={ai.costs} draft={draft} /></details>
         </div>
         <form data-ai-form method="post" action={`${url}/ai`} enctype="multipart/form-data">
           <input type="hidden" name="clientRequestId" value={crypto.randomUUID()} />
@@ -120,7 +100,7 @@ export function AiSection({ ai, exam, item, url }: { ai: AiPanel; exam: ExamForm
               <button class="secondary" type="submit" name="prompt" value="reason" data-question={presetQuestions.reason} formnovalidate>なぜこの選択肢？</button>
               <button class="secondary" type="submit" name="prompt" value="approach" data-question={presetQuestions.approach} formnovalidate>解き方の考え方</button>
               <button class="secondary" type="submit" name="prompt" value="alternatives" data-question={presetQuestions.alternatives} formnovalidate>ほかの選択肢との違い</button>
-              {ai.reviewEstimate !== undefined && <button type="submit" class="secondary" name="prompt" value="review" formnovalidate
+              {ai.canReview && <button type="submit" class="secondary" name="prompt" value="review" formnovalidate
                 title="この科目の学習記録と教材を使います。「今日は10分」などの希望も入力できます。"
                 data-review-prompt={reviewPrompt}>履歴から次の復習を選ぶ</button>}
             </div>

@@ -39,7 +39,17 @@ export function Layout({ title, active, subject = 'A-1', stylesheets, children }
         <a class="skip" href="#main">メインコンテンツへ</a>
         <header class="topbar">
           <div class="topbar-inner">
-            <a class="brand" href="/"><span class="brand-icon" aria-hidden="true">SC</span><span>支援士 過去問演習</span></a>
+            <div class="topbar-brand">
+              <a class="brand" href="/"><span class="brand-icon" aria-hidden="true">SC</span><span>支援士 過去問演習</span></a>
+              <a class="usage-link" href={`/progress?subject=${subjects[subject].slug}#ai-costs`}
+                title="AIの利用料金を確認" aria-label="AIの利用料金を確認">
+                <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"
+                  stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <circle cx="12" cy="12" r="9" />
+                  <path d="M15 8.5h-4.2a1.75 1.75 0 0 0 0 3.5h2.4a1.75 1.75 0 0 1 0 3.5H9M12 6.5v2m0 7v2" />
+                </svg>
+              </a>
+            </div>
             <nav class="topnav" aria-label="メインメニュー">
               {links.map(({ href, label, page }) => (
                 <a key={page} href={href} aria-current={page === active ? 'page' : undefined}>{label}</a>

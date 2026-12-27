@@ -28,18 +28,26 @@ function periods(now: number) {
   return { day, month: day.slice(0, 7) }
 }
 
-export async function monthlyCosts(db: Database, userId: string, now: number) {
+type UsageGroup = { purpose: Purpose; model: string; requests: number; micros: number; incomplete: number }
+
+export async function monthlyUsage(db: Database, userId: string, now: number) {
   const { day, month } = periods(now)
-  // For multi-step requests the last recorded charges survive interruption.
-  // Never include an ordinary failed request's reservation.
-  const row = await db.prepare(`
-    SELECT CAST(COALESCE(SUM(charged_micros), 0) AS BIGINT) AS total
-    FROM ai_requests WHERE user_id = ? AND month = ? AND (state = 'complete' OR (purpose = 'review' AND usage_steps IS NOT NULL))`)
-    .bind(userId, month).first<{ total: number }>()
-  const total = row!.total
+  // Include recorded steps from interrupted reviews, never ordinary failed reservations.
+  const { results: groups } = await db.prepare(`
+    SELECT purpose, model, COUNT(*) AS requests, CAST(COALESCE(SUM(charged_micros), 0) AS BIGINT) AS micros,
+      SUM(CASE WHEN purpose = 'review' AND usage_steps LIKE '%null%' THEN 1 ELSE 0 END) AS incomplete
+    FROM ai_requests WHERE user_id = ? AND month = ? AND (state = 'complete' OR (purpose = 'review' AND usage_steps IS NOT NULL))
+    GROUP BY purpose, model ORDER BY micros DESC, purpose, model`)
+    .bind(userId, month).all<UsageGroup>()
+  const total = groups.reduce((sum, row) => sum + row.micros, 0)
   const [year, monthNumber, elapsedDays] = day.split('-').map(Number)
   const days = new Date(Date.UTC(year, monthNumber, 0)).getUTCDate()
-  return { total, forecast: Math.round(total * days / elapsedDays) }
+  return { month, total, forecast: Math.round(total * days / elapsedDays), groups }
+}
+
+export async function monthlyCosts(db: Database, userId: string, now: number) {
+  const { total, forecast } = await monthlyUsage(db, userId, now)
+  return { total, forecast }
 }
 
 export async function hashQuestion(thread: Thread, question: string, bookletText = '', purpose: Purpose = 'explanation') {

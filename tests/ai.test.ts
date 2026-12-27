@@ -3,9 +3,9 @@ import type { DatabaseSync } from 'node:sqlite'
 import { database } from './ai-database'
 import test from 'node:test'
 import { type AppEnv } from '../src/auth/access'
-import { finishRequest, monthlyCosts, pruneAi, reserveRequest } from '../src/ai/store'
+import { finishRequest, monthlyCosts, monthlyUsage, pruneAi, reserveRequest } from '../src/ai/store'
 import { aiConfig } from '../src/ai/config'
-import { questionMicros } from '../src/ai/pricing'
+import { estimatedCost } from '../src/ai/responses'
 import { app } from '../src/index'
 
 const origin = 'http://localhost'
@@ -241,10 +241,11 @@ test('booklet AI accepts reviewed text after grading and uses the stored choice 
     出典: '令和2年度 10月 情報処理安全確保支援士試験 午前Ⅱ 問1',
     冊子の転記: bookletText, 公式正答: 'イ', 利用者の回答: 'ウ',
   })
-  const estimate = JSON.parse(html.match(/data-ai-costs="([^"]+)"/)![1].replaceAll('&quot;', '"'))
+  assert.doesNotMatch(html, /data-ai-costs|data-month-cost|data-next-cost|data-forecast-cost/)
+  assert.match(html, /href="\/progress\?subject=a2#ai-costs"/)
   const saved = sqlite.prepare('SELECT question, reserved_micros FROM ai_requests').get()!
   assert.equal(saved.question, request.question)
-  assert.equal(saved.reserved_micros, questionMicros(estimate.quote, request.question, bookletText))
+  assert.equal(saved.reserved_micros, estimatedCost(aiConfig(env)!, prompts[0]))
 })
 
 test('default reservations allow independent requests beyond 20 per day and $5 per month, once per submission', async t => {
@@ -281,6 +282,11 @@ test('monthly estimates count only this learner’s completed replies, with a JS
   await makeReply('one', 'failed', 1_000)
   await makeReply('other', 'complete', 1_000)
   assert.deepEqual(await monthlyCosts(db, 'one', now), { total: 20_000, forecast: 58_000 })
+  const usage = await monthlyUsage(db, 'one', now)
+  assert.equal(usage.month, '2028-02')
+  assert.deepEqual(usage.groups.map(row => ({ ...row })), [
+    { purpose: 'explanation', model: config.model, requests: 2, micros: 20_000, incomplete: 0 },
+  ])
   const march = Date.parse('2028-02-29T15:00:00Z')
   assert.deepEqual(await monthlyCosts(db, 'one', march - 1), { total: 20_000, forecast: 20_000 })
   assert.deepEqual(await monthlyCosts(db, 'one', march), { total: 0, forecast: 0 })

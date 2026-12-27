@@ -1,4 +1,6 @@
 import { categories, getItemById, subjects, type ExamForm, type Subject } from '../corpus/catalog'
+import { usd } from '../ai/pricing'
+import type { monthlyUsage } from '../ai/store'
 import { progressRules, summarize } from '../study/progress'
 import { unclassified, type Attempt, type Session, type progressData } from '../study/store'
 import { Layout } from './layout'
@@ -83,7 +85,40 @@ function History({ attempts, marks }: { attempts: Attempt[]; marks: Set<string> 
   </ul>
 }
 
-export function ProgressPage({ data, subject, filter }: { data: Awaited<ReturnType<typeof progressData>>; subject: Subject; filter?: string }) {
+type Usage = Awaited<ReturnType<typeof monthlyUsage>> | null
+
+function UsagePanel({ usage }: { usage: Usage }) {
+  const names: Record<string, string> = { explanation: 'AI解説', review: '復習提案', feedback: '午後の添削', word: '単語の解説' }
+  return <section class="panel list-panel spaced" id="ai-costs" aria-labelledby="usage-title">
+    <div class="section-name"><h2 id="usage-title">AIの利用料金</h2>
+      {usage && <span class="muted">{usage.month} ・ 全科目</span>}
+    </div>
+    {usage ? <>
+      <dl class="usage-stats">
+        <div><dt>今月の累計</dt><dd data-month-cost>{usd(usage.total)}</dd></div>
+        <div><dt>月末の予測</dt><dd data-forecast-cost>{usd(usage.forecast)}</dd></div>
+      </dl>
+      {usage.groups.length ? <table class="usage-groups" aria-label="用途・モデル別の内訳">
+        <thead><tr><th>用途・モデル</th><th>件数</th><th>概算額</th></tr></thead>
+        <tbody>{usage.groups.map(row => <tr>
+          <th scope="row">{names[row.purpose] ?? 'その他'}<small>{row.model}</small></th>
+          <td>{row.requests}</td><td>{usd(row.micros)}
+            {row.incomplete > 0 && <small>使用量が判明した分のみ</small>}
+          </td>
+        </tr>)}</tbody>
+      </table> : <p class="list-note">今月の利用はありません。</p>}
+      <details class="list-note">
+        <summary>料金と予測の計算方法（米ドル）</summary>
+        <p>日本時間の今月に依頼した分を集計します。使用量が分からない回答には見積もりを使い、Web検索料も含めます。復習提案は中断した分も含め、使用量が分かる推論のみを計上します。会話を削除しても料金は残ります。</p>
+        <p>月末の予測は、今日までの1日平均に今月の日数を掛けた概算です。実際の請求額と異なる場合があります。</p>
+      </details>
+    </> : <p role="status">料金を取得できませんでした。時間をおいてお試しください。</p>}
+  </section>
+}
+
+export function ProgressPage({ data, subject, filter, usage }: {
+  data: Awaited<ReturnType<typeof progressData>>; subject: Subject; filter?: string; usage: Usage
+}) {
   const { label, slug } = subjects[subject]
   const summaries = summarize(data.evidence, data.marks, subject)
   const selected = summaries.find(category => category.key === filter)
@@ -120,6 +155,7 @@ export function ProgressPage({ data, subject, filter }: { data: Awaited<ReturnTy
       <div class="section-name"><h2>{selected ? `${selected.label}の集計対象` : '最近の回答'}</h2></div>
       <History attempts={selected?.evidence ?? data.history} marks={data.marks} />
     </section>
+    <UsagePanel usage={usage} />
     <section class="panel list-panel spaced">
       <div class="section-name"><h2>学習記録をダウンロード</h2></div>
       <p class="list-note">全期間・全科目の午前の回答履歴、自信度、現在の要復習マーク、午後の保存済み答案と自己評価を含みます。AIとの会話は含みません。</p>

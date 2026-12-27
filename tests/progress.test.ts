@@ -36,8 +36,9 @@ test('service management gives a provisional result only after both distinct que
   assert.equal(service(evidence).status, '要対策')
   const html = ProgressPage({
     data: { evidence, history: evidence, marks: new Set(), stats: { answered: 2, correct: 1 } },
-    subject: 'A-1', filter: 'service',
+    subject: 'A-1', filter: 'service', usage: null,
   }).toString()
+  assert.match(html, /料金を取得できませんでした/)
   assert.match(html, /対象は全2問/)
   assert.match(html, /要対策（参考）/)
   assert.match(html, /平均が0\.4点以上/)

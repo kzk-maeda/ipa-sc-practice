@@ -1,6 +1,5 @@
 import { createChatWindow } from './chat-window.js'
 import { renderAnswer } from '/vendor/markdown.js'
-import { questionMicros, usd } from '/vendor/pricing.js'
 
 export function mountChat(section) {
   if (!section.isConnected) return
@@ -16,21 +15,7 @@ export function mountChat(section) {
   const clear = section.querySelector('[data-ai-clear]')
   const clearButton = clear.querySelector('button')
   const log = section.querySelector('.chat-log')
-  const panel = section.querySelector('.ai-costs')
-  const nextCost = panel.querySelector('[data-next-cost]')
-  let costs = JSON.parse(panel.dataset.aiCosts || 'null')
   let lastSubmission
-
-  function previewCost(text) {
-    nextCost.textContent = usd(costs ? questionMicros(costs.quote, text, booklet?.value) : undefined)
-  }
-
-  textarea.addEventListener('input', () => previewCost(textarea.value))
-  booklet?.addEventListener('input', () => previewCost(textarea.value))
-  for (const preset of form.querySelectorAll('[data-question]')) {
-    preset.addEventListener('focus', () => previewCost(preset.dataset.question))
-    preset.addEventListener('blur', () => previewCost(textarea.value))
-  }
 
   function scrollDown() {
     log.scrollTop = log.scrollHeight
@@ -68,9 +53,6 @@ export function mountChat(section) {
       note.textContent = `回答モデル　${reply.model}`
       answer.after(note)
     }
-    costs = reply.costs
-    panel.querySelector('[data-month-cost]').textContent = usd(costs?.monthly?.total)
-    panel.querySelector('[data-forecast-cost]').textContent = usd(costs?.monthly?.forecast)
   }
 
   // Reconnect by reading the saved request. Never POST a second question automatically.
@@ -99,7 +81,6 @@ export function mountChat(section) {
         }
       }
     })).finally(() => {
-      previewCost(textarea.value)
       fieldset.disabled = clearButton.disabled = false
     })
   }
@@ -205,7 +186,6 @@ export function mountChat(section) {
     const { entry, answer } = startTurn(submission)
     if (review || !payload.has('prompt')) textarea.value = ''
     fieldset.disabled = true
-    previewCost(submission)
     clearButton.disabled = true
     status.textContent = review ? '学習記録と教材を確認しています…' : 'AIが回答しています…'
     scrollDown()
@@ -223,7 +203,6 @@ export function mountChat(section) {
       status.textContent = error.message || 'AIに質問できませんでした。'
       scrollDown()
     } finally {
-      previewCost(textarea.value)
       clearButton.disabled = false
       fieldset.disabled = false
     }

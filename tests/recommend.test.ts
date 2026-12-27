@@ -105,7 +105,7 @@ test('no booklet transcription or inference is needed without candidates and cap
 test('interrupted and invalid selections fall back to trusted cards without hiding incomplete costs', async t => {
   const { db, sqlite } = database()
   t.after(() => sqlite.close())
-  const { post, start, item, answer } = fixture(db, async (input, tools, _signal, record) => {
+  const { post, get, start, item, answer } = fixture(db, async (input, tools, _signal, record) => {
     tools.getProgress()
     tools.findLessons()
     await record({ input: 1000, output: 100 })
@@ -125,7 +125,8 @@ test('interrupted and invalid selections fall back to trusted cards without hidi
     assert.equal(plan.micros, 1430)
     assert.equal(plan.lesson?.href, '/contents/crypto-auth/pki')
     assert.equal(plan.missing, question === '失敗')
-    if (plan.missing) assert.match(renderAnswer(text, undefined, plan), /判明した分のみ/)
+    assert.doesNotMatch(renderAnswer(text, undefined, plan), /概算|\$/)
+    if (plan.missing) assert.match(await (await get('/progress?subject=a2')).text(), /使用量が判明した分のみ/)
     const hostile = { ...plan, overview: '//example.org', lesson: { label: '偽', href: 'https://example.org' } }
     assert.doesNotMatch(renderAnswer('<script>', undefined, hostile), /<script>|example.org/)
   }
