@@ -147,7 +147,17 @@ HTTPSで公開したアプリにログインし、iPhoneではSafariの共有メ
 
 ## 検証
 
-`npm run check` は TypeScript の型検査と Oxlint を実行します。`npm run lint` で
+エージェントと開発者は `npm run agent:verify` で、型・lint・テスト検査、Node テスト、AWS ビルド、WebKit 全件を順に実行できます。最初の失敗で停止します。[AGENTS.md](AGENTS.md) に変更箇所ごとの確認観点をまとめています。
+
+- 事前に `npm ci` と `npx playwright install webkit` を実行します。
+- `PG_TEST_URL` にはテスト用 PostgreSQL の接続先を指定します。ローカルで未設定の場合は PostgreSQL 結合テストがスキップされます。CI では未設定をエラーにします。
+- `npm run test:guard -- origin/main` でテストの差分を確認できます。通常は作業ツリーを HEAD と比較します。コミット済みの変更も含めるときは `TEST_BASE_REF=origin/main npm run agent:verify` のように比較元を指定します。積み重ねた PR では直下のブランチを使います。
+
+PR の必須チェック `test` では、その PR のベース SHA と比較します。Node と WebKit のテスト宣言数の減少、無効化や実行の限定、検証のないテスト、WebKit の固定時間待ちを検出します。ファイルを移動しても同じテスト名なら維持扱いです。削除や改名で消えた名前は件数が変わらなくてもログに出ます。
+
+この検査は TypeScript の構文木で直接のテスト宣言を調べます。共通検証は `checkWords` のような名前のヘルパーにまとめられます。動的に生成されるテスト数や期待値の妥当性までは判定できないため、実行結果と差分も確認してください。
+
+`npm run check` は TypeScript の型検査、Oxlint、`test:guard` を実行します。`npm run lint` で
 手書きのブラウザ JS を含む lint だけを実行できます。`public/vendor/` は生成物のため除外します。
 
 `npm test` では esbuild の依存グラフも検査します。AWS SDK と PostgreSQL は
