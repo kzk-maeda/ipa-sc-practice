@@ -93,7 +93,6 @@ export function AiSection({ ai, exam, item, url }: { ai: AiPanel; exam: ExamForm
       <form data-ai-clear method="post" action={`${url}/ai/clear`} hidden={!ai.turns.length}>
         <button type="submit" class="secondary">この問題の会話を削除</button>
       </form>
-      <script type="module" src="/ai.js"></script>
     </>}
   </section>
 }
