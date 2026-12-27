@@ -1,6 +1,7 @@
 import { categories, choices, subjects, type ExamForm, type Item, type TextItem } from '../corpus/catalog'
 import { lessonsForQuestion } from '../contents/catalog'
 import type { AiPanel } from '../ai/ask'
+import { WordPicker } from './word-picker'
 import { AiSection } from './ai'
 import type { Attempt, Session } from '../study/store'
 import { Layout } from './layout'
@@ -146,6 +147,7 @@ function AnswerResult({ exam, item, attempt, session, attempts, marked, ai }: {
           : <a class="button" href={`/sessions/${session.id}/summary`}>演習結果を見る</a>}
       </div>
     </section>
+    <WordPicker exam={exam} item={item} sessionId={session.id} />
     {ai && <AiSection {...{ ai, exam, item, url }} />}
   </>
 }
@@ -177,7 +179,8 @@ export function StudyPage({ exam, item, session, attempts, marked = false, ai, s
     </div>
     <Source exam={exam} item={item} answered={Boolean(attempt)} url={url} showPdf={showPdf} />
   </article>
-  return <Layout title={`問${item.number} | ${heading} ${label}`} active="study" subject={exam.subject}>
+  return <Layout title={`問${item.number} | ${heading} ${label}`} active="study" subject={exam.subject} stylesheets={session ? ['/words.css'] : undefined}>
+    {session && <script type="module" src="/word-picker.js"></script>}
     <header class="page-heading">
       <div><p class="eyebrow">{exam.subject} <span>/</span> {label}</p><h1>{heading}</h1><p>{examName} ・ 全{exam.questionCount}問</p></div>
       <a class="button secondary" href={`/catalog?subject=${slug}&year=${exam.year}`}>年度・期を選ぶ</a>

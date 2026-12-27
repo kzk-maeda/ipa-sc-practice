@@ -57,9 +57,9 @@ export function costMicros(config: AiConfig, usage: Usage) {
   return Math.ceil(cost)
 }
 
-export function inputQuote(config: AiConfig, input: string): Quote {
+export function inputQuote(config: AiConfig, input: string, system = systemPrompt(config)): Quote {
   // The byte count upper-bounds text tokenization. Allow for the message wrapper as well.
-  const inputBound = new TextEncoder().encode(systemPrompt(config) + input).length + 512
+  const inputBound = new TextEncoder().encode(system + input).length + 512
   // Bedrock may write any part of the input to its implicit cache.
   const quote = (model: Pick<AiConfig, 'inputRate' | 'outputRate' | 'maxOutputTokens'> & { cacheWriteRate?: number; cacheReadRate?: number }) => {
     const inputRate = Math.max(model.inputRate, model.cacheWriteRate ?? 0, model.cacheReadRate ?? 0)
@@ -70,8 +70,8 @@ export function inputQuote(config: AiConfig, input: string): Quote {
   return config.provider === 'ergo' && config.fallback ? { ...primary, fallback: quote(config.fallback) } : primary
 }
 
-export function estimatedCost(config: AiConfig, input: string) {
-  return quoteMicros(inputQuote(config, input), 0)
+export function estimatedCost(config: AiConfig, input: string, system?: string) {
+  return quoteMicros(inputQuote(config, input, system), 0)
 }
 
 type ResponseUsage = { input_tokens?: number; output_tokens?: number; input_tokens_details?: { cached_tokens?: number } }
@@ -95,13 +95,14 @@ type ResponseEvent = {
 
 export async function explain(
   config: AiConfig, input: string, signal: AbortSignal, onDelta?: (delta: string) => Promise<void>,
+  system = systemPrompt(config),
 ): Promise<InferenceResult> {
-  if (config.provider === 'ergo') return config.infer(systemPrompt(config), input, config.maxOutputTokens, signal, onDelta)
+  if (config.provider === 'ergo') return config.infer(system, input, config.maxOutputTokens, signal, onDelta)
   const response = await fetch('https://api.openai.com/v1/responses', {
     method: 'POST',
     redirect: 'manual',
     headers: { Authorization: `Bearer ${config.apiKey}`, 'Content-Type': 'application/json' },
-    body: JSON.stringify({ model: config.model, instructions, input, store: false, stream: true, max_output_tokens: config.maxOutputTokens }),
+    body: JSON.stringify({ model: config.model, instructions: system, input, store: false, stream: true, max_output_tokens: config.maxOutputTokens }),
     signal,
   })
   return readResponseStream(response, onDelta)

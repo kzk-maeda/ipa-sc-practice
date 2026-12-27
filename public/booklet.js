@@ -29,12 +29,32 @@ export async function mountBooklet(preview, signal) {
   const scan = document.querySelector('[data-scan]')
   const material = document.querySelector('[name=bookletText]')
   const notice = document.querySelector('[data-scan-status]')
+  const words = document.querySelector('[data-word-scan]')
+  const buttons = [scan, words].filter(Boolean)
   let page = Number(preview.dataset.page)
   let pdf
 
+  if (words) {
+    const status = document.querySelector('[data-word-scan-status]')
+    words.addEventListener('click', async () => {
+      words.disabled = true
+      status.textContent = '読み取り中… 初回は約6 MBのデータを取得します。'
+      try {
+        const pixels = canvas
+        const { readQuestion } = await import('/booklet-scan.js')
+        const text = await readQuestion(pixels, Number(words.dataset.index), Number(words.dataset.count))
+        words.form.dispatchEvent(new CustomEvent('words-scanned', { detail: text }))
+      } catch {
+        status.textContent = '読み取れませんでした。手入力してください。'
+      } finally {
+        words.disabled = false
+      }
+    })
+  }
+
   async function render() {
     previous.disabled = next.disabled = true
-    if (scan) scan.hidden = true
+    for (const button of buttons) button.hidden = true
     message.textContent = `${title}を読み込み中…`
     try {
       if (rendered?.pdf === pdf && rendered.page === page) {
@@ -60,7 +80,7 @@ export async function mountBooklet(preview, signal) {
       message.textContent = ''
       previous.disabled = page <= 1
       next.disabled = page >= pdf.numPages
-      if (scan) scan.hidden = page !== Number(preview.dataset.page)
+      for (const button of buttons) button.hidden = page !== Number(preview.dataset.page)
     } catch {
       message.textContent = '表示できませんでした。「IPAの原本を開く」から確認できます。'
     }
@@ -84,7 +104,7 @@ export async function mountBooklet(preview, signal) {
       material.readOnly = true
       notice.textContent = '読み取り中…（初回は約6 MB）'
       try {
-        const pixels = canvas.getContext('2d').getImageData(0, 0, canvas.width, canvas.height)
+        const pixels = canvas
         const { readQuestion } = await import('/booklet-scan.js')
         material.value = await readQuestion(pixels, Number(scan.dataset.index), Number(scan.dataset.count))
         material.readOnly = false
