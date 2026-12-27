@@ -8,7 +8,8 @@ import { getItemById } from '../corpus/catalog'
 import { candidate, candidates } from '../vocabulary/candidates'
 import { identify } from '../vocabulary/catalog'
 import {
-  concept, registerWords, registration, registrationWords, wordById, wordSources, type Word, type WordDraft,
+  concept, knownConcepts, leaseGeneration, registerWords, registration, registrationWords,
+  releaseGeneration, wordById, wordSources, type Word, type WordDraft,
 } from '../vocabulary/store'
 import { Layout } from '../views/layout'
 import { WordConfirmation } from '../views/word-picker'
@@ -74,10 +75,7 @@ async function submit(c: Context<AppEnv>, preview: boolean) {
   if (!selected.size || selected.size > 8) return invalid()
   const drafts = [...selected.values()]
   const config = aiConfig(c.env)
-  const existing = await db.prepare(`SELECT concept FROM word_cards
-    WHERE user_id = ? AND concept IN (${drafts.map(() => '?').join(',')})`)
-    .bind(user, ...selected.keys()).all<{ concept: string }>()
-  const known = new Set(existing.results.map(row => row.concept))
+  const known = await knownConcepts(db, user, [...selected.keys()])
   const fresh = drafts.filter(word => !known.has(concept(word)))
   const cost = config && fresh.length ? wordRequest(config, fresh, item).reserve : 0
   if (preview) {
@@ -101,8 +99,7 @@ async function submit(c: Context<AppEnv>, preview: boolean) {
     if (!config || receipt.state !== 'created' || !freshCards.length) return
     // A simultaneous deletion must never cause inference above the confirmed estimate.
     if (wordRequest(config, freshCards, item).reserve > estimate) {
-      await db.prepare('UPDATE word_cards SET generation_id = NULL, generation_until = NULL WHERE user_id = ? AND generation_id = ?')
-        .bind(user, requestId).run()
+      await releaseGeneration(db, user, requestId)
       return
     }
     await generateDefinitions(db, user, requestId, freshCards, config, item)
@@ -147,11 +144,7 @@ wordRegistration.post('/words/:id/generate', async c => {
   const now = Date.now()
   const conflict = () => pageError(c, 409, '単語の状態が変わりました。単語帳から確認してください。')
   if (raw.revision !== String(word.revision) || raw.estimate !== String(wordRequest(config, [word], item).reserve)) return conflict()
-  const leased = await db.prepare(`UPDATE word_cards SET generation_id = ?, generation_until = ?, revision = revision + 1
-    WHERE user_id = ? AND id = ? AND definition = '' AND revision = ?
-    AND (generation_until IS NULL OR generation_until <= ?)`)
-    .bind(generation, now + generationLease(config), user, id, word.revision, now).run()
-  if (!leased.meta.changes) return conflict()
+  if (!await leaseGeneration(db, user, word, generation, now, generationLease(config))) return conflict()
   await generateDefinitions(db, user, generation, [{ ...word, revision: word.revision + 1 }], config, item).catch(() => undefined)
   return c.redirect('/words/' + id, 303)
 })
