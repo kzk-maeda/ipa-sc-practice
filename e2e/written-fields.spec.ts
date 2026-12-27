@@ -72,7 +72,11 @@ test('previous free text survives alongside new answers and limits count Unicode
   await page.getByRole('button', { name: '保存して解答例と照合' }).click()
   await expect(page.locator('.pm-review')).toContainText(existing)
   await expect(page.locator('.pm-review')).toContainText('💡'.repeat(20))
+  // The 204 fixture inserts a message above the edit link on mobile.
+  const booklet = page.getByRole('region', { name: '公式解答例' })
+  await expect(booklet.getByRole('status')).toContainText('IPAの原本を開く')
   await page.getByRole('link', { name: '答案を編集' }).click()
+  await expect(page).toHaveURL(path)
   await expect(page.getByLabel('設問1 a')).toHaveValue('イ')
   await page.locator('[data-tab="2"]').click()
   await expect(field).toHaveValue('💡'.repeat(20))
