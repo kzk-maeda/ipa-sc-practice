@@ -9,7 +9,8 @@
   "scripts": {
     "setup": "wrangler d1 migrations apply DB --env local --local",
     "dev": "node scripts/dev.mjs",
-    "check": "tsc --noEmit",
+    "check": "tsc --noEmit && npm run lint",
+    "lint": "oxlint --deny-warnings src public scripts tests e2e playwright.config.ts",
     "test": "tsx --test tests/*.test.ts tests/*.test.mjs",
     "test:e2e": "playwright test",
     "cloudflare:config": "node scripts/cloudflare-config.mjs",
@@ -39,6 +40,7 @@
     "@types/pg": "^8.23.1",
     "esbuild": "^0.28.2",
     "jsonc-parser": "3.3.1",
+    "oxlint": "1.99.0",
     "pdfjs-dist": "5.4.624",
     "tesseract.js-core": "7.0.0",
     "tsx": "^4.21.0",

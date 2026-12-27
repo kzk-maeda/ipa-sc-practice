@@ -36,7 +36,7 @@ app.use('*', async (c, next) => {
     if (!user) return pageError(c, 403, 'Cloudflare Accessの認証情報を確認できません。')
     c.set('userId', user)
   }
-  await next()
+  return next()
 })
 app.use('*', csrf())
 app.use('*', bodyLimit({
