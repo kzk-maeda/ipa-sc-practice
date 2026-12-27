@@ -154,6 +154,11 @@ npx playwright install webkit
 npm run test:e2e
 ```
 
+CI では `study.spec.ts` とそれ以外を別のランナーで実行し、テスト用 D1 を分離します。
+片方だけを再現するには `npm run test:e2e -- --project=study` または `--project=other` を指定します。
+両方の成功を必須チェック `WebKit study flows` で確認します。
+Playwright の更新時は `.github/workflows/aws-tests.yml` の公式イメージのバージョンとダイジェストも合わせて更新します。
+
 Playwright はテスト専用の D1 を作成します。iPhone 13 相当の WebKit で JavaScript を無効にし、午前Ⅰの2025年春期の全30問、午前Ⅱの2025年秋期の全25問、公式冊子での採点と再開、科目別の学習記録、D1 の再送と競合、午後の下書き・解答例との照合・自己評価、トップ画面への反映を確認します。Linux で WebKit のシステム依存が不足する場合は `npx playwright install --with-deps webkit` で用意できます。
 
 ## 教材の出典と確認
