@@ -17,7 +17,7 @@ function loadPdf(url) {
   return loading
 }
 
-export async function mountBooklet(preview) {
+export async function mountBooklet(preview, signal) {
   if (!preview.isConnected) return
   const title = preview.getAttribute('aria-label')
   let canvas = preview.querySelector('canvas')
@@ -66,36 +66,55 @@ export async function mountBooklet(preview) {
     }
   }
 
-  previous.addEventListener('click', () => { page--; void render() })
-  next.addEventListener('click', () => { page++; void render() })
+  let rendering
+  previous.addEventListener('click', () => { page--; rendering = render() })
+  next.addEventListener('click', () => { page++; rendering = render() })
   if (scan) {
-    material.addEventListener('input', () => {
-      scan.disabled = !!material.value.trim()
-      material.setCustomValidity(material.value.length > material.maxLength ? `${material.maxLength}字以内にしてください。` : '')
-    })
+    function validate() {
+      const tooLong = material.value.length > material.maxLength
+      const missing = !material.value.trim()
+      scan.disabled = !missing
+      notice.textContent = tooLong ? `${material.maxLength}字以内にしてください` : missing ? '入力してください' : '入力済み・内容を確認'
+      material.setCustomValidity(tooLong || missing ? notice.textContent : '')
+    }
+    if (material.value && !material.readOnly) validate()
+    material.addEventListener('input', validate, { signal })
     scan.addEventListener('click', async () => {
       scan.disabled = true
       material.readOnly = true
-      notice.textContent = '読み取り中… 初回は約6 MBのデータを取得します。'
+      notice.textContent = '読み取り中…（初回は約6 MB）'
       try {
         const pixels = canvas.getContext('2d').getImageData(0, 0, canvas.width, canvas.height)
         const { readQuestion } = await import('/booklet-scan.js')
         material.value = await readQuestion(pixels, Number(scan.dataset.index), Number(scan.dataset.count))
+        material.readOnly = false
         material.dispatchEvent(new Event('input'))
-        notice.textContent = `問番号と内容を確認してください（${material.maxLength}字まで）。`
+        if (!material.validity.valid) material.closest('details').open = true
       } catch {
-        notice.textContent = '読み取れませんでした。問題文と選択肢を手入力してください。'
+        notice.textContent = '読めませんでした。手入力してください。'
+        material.closest('details').open = true
       } finally {
         material.readOnly = false
         scan.disabled = !!material.value.trim()
       }
-    })
+    }, { signal })
   }
   try {
     pdf = await loadPdf(preview.dataset.booklet)
     if (!preview.isConnected) return
     controls.hidden = false
     await render()
+    return async () => {
+      await rendering
+      if (signal?.aborted) throw new Error('Question changed')
+      // A reader may have browsed to another page before opening the chat.
+      if (page !== Number(preview.dataset.page)) {
+        page = Number(preview.dataset.page)
+        await render()
+      }
+      if (signal?.aborted || scan.hidden || scan.disabled) throw new Error('Page unavailable')
+      scan.click()
+    }
   } catch {
     message.textContent = '表示できませんでした。「IPAの原本を開く」から確認できます。'
   }

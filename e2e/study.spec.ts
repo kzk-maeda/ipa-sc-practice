@@ -336,6 +336,7 @@ test.describe('AI explanations', () => {
     await page.request.post('/sessions', { headers, data: { formId: source.id, clientSessionId } })
     await page.request.post(`${location}/answer`, { headers, data: { choice: 'ウ', clientAttemptId: crypto.randomUUID() } })
     await page.goto(location)
+    await page.getByRole('button', { name: 'AI解説を開く' }).click()
     const review = page.locator('[data-review-form] button')
     const question = 'LRU方式を表で説明してください。'
     const estimate = page.locator('[data-next-cost]')
@@ -343,9 +344,9 @@ test.describe('AI explanations', () => {
     const forecast = page.locator('[data-forecast-cost]')
     await expect(total).toHaveText('$0.00')
     await expect(forecast).toHaveText('$0.00')
-    const initial = await estimate.innerText()
+    const initial = (await estimate.textContent())!
     await page.getByLabel('質問', { exact: true }).fill('質問'.repeat(250))
-    expect(Number((await estimate.innerText()).slice(1))).toBeGreaterThan(Number(initial.slice(1)))
+    expect(Number(((await estimate.textContent())!).slice(1))).toBeGreaterThan(Number(initial.slice(1)))
     const turn = page.locator('.ai-turn')
     const answer = turn.locator('.ai-answer')
     let release!: () => void
@@ -358,12 +359,14 @@ test.describe('AI explanations', () => {
     await page.getByRole('button', { name: '質問する' }).click()
     try {
       await expect(turn).toContainText(question)
+      await page.getByRole('button', { name: 'AI解説を閉じる' }).click()
       await page.route('**/review', route => route.fulfill({ status: 503, json: {} }), { times: 1 })
       await review.click()
       await expect(page.locator('[data-review-form] [role=status]')).toContainText('保存できませんでした')
       await expect(review).toHaveText('要復習にする')
       await review.click()
       await expect(review).toHaveText('要復習を解除')
+      await page.getByRole('button', { name: 'AI解説を開く' }).click()
       await expect(turn).toContainText(question)
       await expect(page.locator('.ai-status')).toHaveText('AIが回答しています…')
     } finally {
@@ -372,7 +375,7 @@ test.describe('AI explanations', () => {
     await expect(page.locator('.ai-status')).toHaveText('回答が届きました。')
     const checkAnswer = async () => {
       await expect(total).toHaveText('$0.0077')
-      expect(Number((await forecast.innerText()).slice(1))).toBeGreaterThanOrEqual(0.0077)
+      expect(Number(((await forecast.textContent())!).slice(1))).toBeGreaterThanOrEqual(0.0077)
       await expect(turn).toHaveCount(1)
       await expect(turn).toContainText(question)
       await expect(answer.locator('p strong')).toHaveText('ウの 6000 番地')
@@ -390,6 +393,7 @@ test.describe('AI explanations', () => {
     await page.reload()
     await checkAnswer()
     await expect(review).toHaveText('要復習を解除')
+    await page.getByRole('button', { name: 'AI解説を閉じる' }).click()
     await review.click()
     await expect(review).toHaveText('要復習にする')
   })
@@ -402,16 +406,17 @@ test.describe('AI explanations', () => {
     await page.request.post('/sessions', { headers, data: { formId: source.id, clientSessionId } })
     await page.request.post(`${location}/answer`, { headers, data: { choice: 'ウ', clientAttemptId: crypto.randomUUID() } })
     await page.goto(location)
+    await page.getByRole('button', { name: 'AI解説を開く' }).click()
     await expect(page.locator('.ai-costs')).toContainText('$0.012')
     const total = page.locator('[data-month-cost]')
-    const expected = Number((await total.innerText()).slice(1)) + 0.0197
+    const expected = Number(((await total.textContent())!).slice(1)) + 0.0197
     await page.getByLabel('質問', { exact: true }).fill('公式の出典も教えてください。')
     await page.getByRole('button', { name: '質問する' }).click()
     const check = async () => {
       const link = page.getByRole('link', { name: 'IPA 試験情報' })
       await expect(link).toHaveAttribute('href', 'https://www.ipa.go.jp/shiken/')
       await expect(link).toHaveAttribute('rel', 'noopener noreferrer')
-      expect(Number((await total.innerText()).slice(1))).toBeCloseTo(expected, 4)
+      expect(Number(((await total.textContent())!).slice(1))).toBeCloseTo(expected, 4)
     }
     await check()
     await page.reload()
@@ -431,10 +436,13 @@ test.describe('AI explanations', () => {
     let posts = 0
     page.on('request', req => { if (req.method() === 'POST' && req.url().endsWith('/ai')) posts++ })
     await page.goto(path + 4)
+    await page.getByRole('button', { name: 'AI解説を開く' }).click()
     await page.getByLabel('質問', { exact: true }).fill('今日は10分')
     await page.getByRole('button', { name: '履歴から次の復習を選ぶ' }).click()
     await expect(page.locator('.ai-status')).toContainText('学習記録と教材')
+    await page.getByRole('button', { name: 'AI解説を閉じる' }).click()
     await page.locator('[data-review-form] button').click()
+    await page.getByRole('button', { name: 'AI解説を開く' }).click()
     await expect(page.locator('[data-review-form] button')).toHaveText('要復習を解除')
     await page.reload()
     const plan = page.locator('.ai-plan')
@@ -459,6 +467,7 @@ test.describe('AI explanations', () => {
     let posts = 0
     page.on('request', req => { if (req.method() === 'POST' && req.url().endsWith('/ai')) posts++ })
     await page.goto(location)
+    await page.getByRole('button', { name: 'AI解説を開く' }).click()
     await page.getByLabel('質問', { exact: true }).fill('復習したいので説明してください。')
     await page.getByRole('button', { name: '質問する' }).click()
     await expect(page.locator('.ai-answer')).toContainText('回答を準備中です。')

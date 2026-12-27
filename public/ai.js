@@ -1,8 +1,10 @@
+import { createChatWindow } from './chat-window.js'
 import { renderAnswer } from '/vendor/markdown.js'
 import { questionMicros, usd } from '/vendor/pricing.js'
 
 export function mountChat(section) {
   if (!section.isConnected) return
+  createChatWindow(section, () => section.dispatchEvent(new Event('chat-open', { bubbles: true })))
   const form = section.querySelector('[data-ai-form]')
   if (!form) return
   const fieldset = form.querySelector('fieldset')
@@ -13,7 +15,8 @@ export function mountChat(section) {
   const turns = section.querySelector('[data-ai-turns]')
   const clear = section.querySelector('[data-ai-clear]')
   const clearButton = clear.querySelector('button')
-  const panel = form.querySelector('.ai-costs')
+  const log = section.querySelector('.chat-log')
+  const panel = section.querySelector('.ai-costs')
   const nextCost = panel.querySelector('[data-next-cost]')
   let costs = JSON.parse(panel.dataset.aiCosts || 'null')
   let lastSubmission
@@ -29,6 +32,9 @@ export function mountChat(section) {
     preset.addEventListener('blur', () => previewCost(textarea.value))
   }
 
+  function scrollDown() {
+    log.scrollTop = log.scrollHeight
+  }
   function startTurn(text) {
     const entry = document.createElement('li')
     entry.className = 'ai-turn'
@@ -40,16 +46,19 @@ export function mountChat(section) {
     answer.className = 'ai-answer'
     entry.append(question, answer)
     turns.append(entry)
+    scrollDown()
     return { entry, answer }
   }
 
   function updateAnswer(answer, markdown, web, plan) {
     // Keep the column being read visible as more of the answer arrives.
+    const atEnd = log.scrollHeight - log.scrollTop - log.clientHeight < 48
     const offsets = Array.from(answer.querySelectorAll('.ai-table'), table => table.scrollLeft)
     answer.innerHTML = renderAnswer(markdown, web, plan)
     answer.querySelectorAll('.ai-table').forEach((table, index) => {
       if (offsets[index]) table.scrollLeft = offsets[index]
     })
+    if (atEnd) scrollDown()
   }
 
   function showReply(answer, reply) {
@@ -148,10 +157,41 @@ export function mountChat(section) {
     })
   }
 
+  clear.addEventListener('submit', async event => {
+    event.preventDefault()
+    if (fieldset.disabled || !confirm('この問題の会話を削除しますか？')) return
+    fieldset.disabled = clearButton.disabled = true
+    try {
+      const response = await fetch(clear.action, { method: 'POST', headers: { Accept: 'application/json' } })
+      if (!response.ok || !(await response.json()).deleted) throw new Error('Delete failed')
+      turns.replaceChildren()
+      clear.hidden = true
+      requestId.value = crypto.randomUUID()
+      status.textContent = '会話を削除しました。'
+    } catch {
+      status.textContent = '会話を削除できませんでした。'
+    } finally {
+      fieldset.disabled = clearButton.disabled = false
+      scrollDown()
+    }
+  })
+
+  textarea.addEventListener('keydown', event => {
+    if (event.key !== 'Enter' || event.shiftKey || event.isComposing || event.keyCode === 229 ||
+        !matchMedia('(pointer: fine)').matches) return
+    event.preventDefault()
+    form.requestSubmit()
+  })
+  booklet?.addEventListener('invalid', () => { booklet.closest('details').open = true })
   form.addEventListener('submit', async event => {
     event.preventDefault()
     if (fieldset.disabled) return
     const review = event.submitter?.dataset.reviewPrompt
+    if (!review && booklet?.readOnly) {
+      status.textContent = '問題文の読み取りが終わってから送信してください。'
+      scrollDown()
+      return
+    }
     if (!review && booklet && !booklet.reportValidity()) return
     const payload = new FormData(form)
     if (event.submitter?.name) payload.set(event.submitter.name, event.submitter.value)
@@ -168,6 +208,7 @@ export function mountChat(section) {
     previewCost(submission)
     clearButton.disabled = true
     status.textContent = review ? '学習記録と教材を確認しています…' : 'AIが回答しています…'
+    scrollDown()
     try {
       const reply = await sendQuestion(payload, answer)
       showReply(answer, reply)
@@ -180,6 +221,7 @@ export function mountChat(section) {
       textarea.value = draft
       if (['provider', 'gone', 'conflict'].includes(error.code)) requestId.value = crypto.randomUUID()
       status.textContent = error.message || 'AIに質問できませんでした。'
+      scrollDown()
     } finally {
       previewCost(textarea.value)
       clearButton.disabled = false
