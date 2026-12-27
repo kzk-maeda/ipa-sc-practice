@@ -33,7 +33,23 @@ export function questionBounds({ width, height, data }, index, count) {
   }
 }
 
-export async function readQuestion(image, index, count) {
+// The word picker and the chat can request the same question concurrently.
+// The same sheet can contain multiple questions. Retain no detached canvases.
+const scans = new WeakMap()
+
+export function readQuestion(canvas, index, count) {
+  const previous = scans.get(canvas)
+  if (previous?.index === index && previous.count === count) return previous.pending
+  const image = canvas.getContext('2d').getImageData(0, 0, canvas.width, canvas.height)
+  const pending = recognize(image, index, count)
+  scans.set(canvas, { index, count, pending })
+  pending.catch(() => {
+    if (scans.get(canvas)?.pending === pending) scans.delete(canvas)
+  })
+  return pending
+}
+
+async function recognize(image, index, count) {
   const region = questionBounds(image, index, count)
   if (!region) throw new Error('Unrecognized booklet layout')
   const { width, data } = image

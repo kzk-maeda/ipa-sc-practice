@@ -35,7 +35,6 @@ export function WordPicker({ exam, item, sessionId }: { exam: ExamForm; item: It
     <div data-word-preview></div>
     <p aria-live="polite" data-word-progress></p>
     <div class="inline-actions"><a href="/words">単語帳を開く</a><a hidden data-word-study href="/words/study">今すぐ学ぶ</a></div>
-    <script type="module" src="/word-picker.js"></script>
   </details>
 }
 

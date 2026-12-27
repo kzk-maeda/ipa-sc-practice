@@ -31,9 +31,26 @@ export async function mountBooklet(preview, signal) {
   const notice = document.querySelector('[data-scan-status]')
   const words = document.querySelector('[data-word-scan]')
   const buttons = [scan, words].filter(Boolean)
-  let recognized
   let page = Number(preview.dataset.page)
   let pdf
+
+  if (words) {
+    const status = document.querySelector('[data-word-scan-status]')
+    words.addEventListener('click', async () => {
+      words.disabled = true
+      status.textContent = '読み取り中… 初回は約6 MBのデータを取得します。'
+      try {
+        const pixels = canvas
+        const { readQuestion } = await import('/booklet-scan.js')
+        const text = await readQuestion(pixels, Number(words.dataset.index), Number(words.dataset.count))
+        words.form.dispatchEvent(new CustomEvent('words-scanned', { detail: text }))
+      } catch {
+        status.textContent = '読み取れませんでした。手入力してください。'
+      } finally {
+        words.disabled = false
+      }
+    })
+  }
 
   async function render() {
     previous.disabled = next.disabled = true
@@ -82,36 +99,23 @@ export async function mountBooklet(preview, signal) {
     }
     if (material.value && !material.readOnly) validate()
     material.addEventListener('input', validate, { signal })
-  }
-  for (const button of buttons) {
-    button.addEventListener('click', async () => {
-      const status = button === scan ? notice : document.querySelector('[data-word-scan-status]')
-      for (const b of buttons) b.disabled = true
-      if (button === scan) material.readOnly = true
-      status.textContent = '読み取り中… 初回は約6 MBのデータを取得します。'
+    scan.addEventListener('click', async () => {
+      scan.disabled = true
+      material.readOnly = true
+      notice.textContent = '読み取り中…（初回は約6 MB）'
       try {
-        if (!recognized) {
-          const pixels = canvas.getContext('2d').getImageData(0, 0, canvas.width, canvas.height)
-          const { readQuestion } = await import('/booklet-scan.js')
-          recognized = await readQuestion(pixels, Number(button.dataset.index), Number(button.dataset.count))
-        }
-        if (button === scan) {
-          material.value = recognized
-          material.readOnly = false
-          material.dispatchEvent(new Event('input'))
-          if (!material.validity.valid) material.closest('details').open = true
-        } else {
-          words.form.dispatchEvent(new CustomEvent('words-scanned', { detail: recognized }))
-        }
+        const pixels = canvas
+        const { readQuestion } = await import('/booklet-scan.js')
+        material.value = await readQuestion(pixels, Number(scan.dataset.index), Number(scan.dataset.count))
+        material.readOnly = false
+        material.dispatchEvent(new Event('input'))
+        if (!material.validity.valid) material.closest('details').open = true
       } catch {
-        status.textContent = '読み取れませんでした。手入力してください。'
-        if (button === scan) material.closest('details').open = true
+        notice.textContent = '読めませんでした。手入力してください。'
+        material.closest('details').open = true
       } finally {
-        if (scan) {
-          material.readOnly = false
-          scan.disabled = !!material.value.trim()
-        }
-        if (words) words.disabled = false
+        material.readOnly = false
+        scan.disabled = !!material.value.trim()
       }
     }, { signal })
   }

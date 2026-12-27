@@ -179,7 +179,8 @@ export function StudyPage({ exam, item, session, attempts, marked = false, ai, s
     </div>
     <Source exam={exam} item={item} answered={Boolean(attempt)} url={url} showPdf={showPdf} />
   </article>
-  return <Layout title={`問${item.number} | ${heading} ${label}`} active="study" subject={exam.subject} stylesheets={attempt ? ['/words.css'] : undefined}>
+  return <Layout title={`問${item.number} | ${heading} ${label}`} active="study" subject={exam.subject} stylesheets={session ? ['/words.css'] : undefined}>
+    {session && <script type="module" src="/word-picker.js"></script>}
     <header class="page-heading">
       <div><p class="eyebrow">{exam.subject} <span>/</span> {label}</p><h1>{heading}</h1><p>{examName} ・ 全{exam.questionCount}問</p></div>
       <a class="button secondary" href={`/catalog?subject=${slug}&year=${exam.year}`}>年度・期を選ぶ</a>
