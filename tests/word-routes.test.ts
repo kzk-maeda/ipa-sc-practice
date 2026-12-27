@@ -1,6 +1,8 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { app } from '../src/index'
+import { registerWords } from '../src/vocabulary/store'
+import { lru } from './word-storage'
 import { database } from './ai-database'
 
 test('manual card, study, edit, filters, exports and deletion work over HTTP', async t => {
@@ -34,4 +36,28 @@ test('manual card, study, edit, filters, exports and deletion work over HTTP', a
   assert.equal((await post(path + '/delete', { revision: '3' })).status, 303)
   assert.equal((await get(path)).status, 404)
   assert.equal(sqlite.prepare('SELECT count(*) AS n FROM word_reviews').get()!.n, 0)
+})
+
+test('genre sections include unclassified cards and link large groups to the filtered list', async t => {
+  const { db, sqlite } = database()
+  t.after(() => sqlite.close())
+  const env = { APP_ENV: 'local', DB: db, ASSETS: { fetch: async () => new Response() } }
+  const get = async (path: string) => (await app.request('http://localhost' + path, {}, env)).text()
+  assert.match(await get('/words/genres'), /単語を登録すると/)
+  await registerWords(db, 'other', 'private', [{ ...lru, term: 'Private' }], Date.now())
+  await registerWords(db, 'local-learner', 'groups', [
+    ...Array.from({ length: 9 }, (_, i) => ({ ...lru, term: 'Term' + i })),
+    { ...lru, term: 'Undecided', category: 'unclassified', definition: '' },
+    { ...lru, term: 'RA', category: 'auth_crypto', sense: 'PKI' },
+  ], Date.now())
+  const html = await get('/words/genres')
+  assert.match(html, /3ジャンル　11語/)
+  assert.match(html, /コンピュータシステムの全9語を見る/)
+  assert.match(html, /href="\/words\?category=systems"/)
+  assert.match(html, /認証・暗号.*RA.*PKI/s)
+  assert.match(html, /未分類.*Undecided.*要確認/s)
+  assert.doesNotMatch(html, /Private|Term8/)
+  const all = await get('/words?category=systems')
+  assert.match(all, /Term8/)
+  assert.doesNotMatch(all, /Undecided|Private/)
 })

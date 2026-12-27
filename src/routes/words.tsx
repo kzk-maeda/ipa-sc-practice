@@ -4,11 +4,11 @@ import type { AppEnv } from '../auth/access'
 import { aiConfig } from '../ai/config'
 import { wordRequest } from '../ai/words'
 import { categories, getItemById } from '../corpus/catalog'
-import { editWord, exportWords, history, listWords, wordCsv } from '../vocabulary/library'
+import { editWord, exportWords, history, listWords, wordCsv, wordGenres } from '../vocabulary/library'
 import { gradeWord, nextWord, registerWords, wordById, wordSources, wordSummary } from '../vocabulary/store'
 import { identify } from '../vocabulary/catalog'
 import type { Grade } from '../vocabulary/schedule'
-import { NewWord, WordDetail, WordHistory, WordList, WordStudy } from '../views/words'
+import { NewWord, WordDetail, WordGenres, WordHistory, WordList, WordStudy } from '../views/words'
 import { pageError } from './study'
 
 export const words = new Hono<AppEnv>()
@@ -40,6 +40,11 @@ words.get('/words', async c => {
   const notice = c.req.query('saved') === 'added' ? '単語を登録しました。' :
     c.req.query('saved') === 'known' ? '登録済みの単語です。以前の解説と履歴を維持しました。' : undefined
   return c.html(<WordList {...{ cards, summary, filter, now, notice }} page={page(c)} />)
+})
+
+words.get('/words/genres', async c => {
+  const groups = await wordGenres(c.env.DB, c.get('userId'))
+  return c.html(<WordGenres groups={groups} now={Date.now()} />)
 })
 
 words.get('/words/new', c => c.html(<NewWord />))
