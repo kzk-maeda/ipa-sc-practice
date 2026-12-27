@@ -77,3 +77,15 @@ test('CSV protects spreadsheet formula prefixes and leaves original JSON answers
   })
   for (const answer of answers) assert.ok(csv.includes(`"'${answer}"`))
 })
+
+test('CSV identifies each legacy booklet even when the date and question number match', () => {
+  const csv = exportCsv({
+    schemaVersion: 1, exportedAt: '', attempts: [], reviewMarks: [],
+    afternoon: ['2020-october-pm1', '2020-october-pm2', '2025-spring'].map((paper_id, index) => ({
+      paper_id, case_number: 1, answers: ['解答' + index], assessment: null, updated_at: new Date().toISOString(),
+    })),
+  })
+  assert.match(csv, /"B","2020年 10月 午後Ⅰ","1","1","","解答0"/)
+  assert.match(csv, /"B","2020年 10月 午後Ⅱ","1","1","","解答1"/)
+  assert.match(csv, /"B","2025年 春期","1","1","","解答2"/)
+})

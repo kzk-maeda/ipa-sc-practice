@@ -34,7 +34,7 @@ export async function dashboardData(db: Database, user: string) {
       drafts++
       if (!resume || work.updated_at > resume.touched) {
         const { paper, item } = entry
-        resume = { url: afternoonUrl(paper, item), label: `${paper.label} 午後 ・ 問${item.number} ${item.title}`, touched: work.updated_at }
+        resume = { url: afternoonUrl(paper, item), label: `${paper.label} ${paper.part} ・ 問${item.number} ${item.title}`, touched: work.updated_at }
       }
     }
   }

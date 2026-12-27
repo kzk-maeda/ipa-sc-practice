@@ -60,8 +60,9 @@ export function exportCsv(records: Awaited<ReturnType<typeof exportRecords>>) {
   for (const record of records.afternoon) {
     const entry = findAfternoon(record.paper_id, String(record.case_number))
     const assessment = record.assessment ? assessments[record.assessment] : ''
+    const label = entry && entry.paper.part !== '午後' ? entry.paper.label + ' ' + entry.paper.part : entry?.paper.label
     record.answers.forEach((answer, index) => {
-      rows.push(csvRow('B', entry?.paper.label ?? record.paper_id, record.case_number, index + 1, '', answer,
+      rows.push(csvRow('B', label ?? record.paper_id, record.case_number, index + 1, '', answer,
         '', '', '', assessment, '', jst(record.updated_at)))
     })
   }

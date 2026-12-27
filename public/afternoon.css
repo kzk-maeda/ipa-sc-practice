@@ -1,5 +1,5 @@
 /* The same year links work without client-side JavaScript. */
-.pm-years { display: grid; grid-template-columns: repeat(auto-fit, minmax(104px, 1fr)); gap: 8px; }
+.pm-years { display: grid; grid-template-columns: repeat(auto-fit, minmax(88px, 1fr)); gap: 8px; }
 .pm-years a {
   display: grid; justify-items: center; padding: 8px 4px; text-decoration: none; font-weight: 700;
   color: var(--navy); background: var(--paper); border: 1px solid var(--border); border-radius: 10px;
@@ -11,7 +11,7 @@
 .pm-paper .catalog-row { flex-wrap: nowrap; }
 .pm-paper .button { flex-shrink: 0; }
 .pm-notice { margin-bottom: 12px; padding: 10px 12px; border-radius: 8px; background: var(--blue-soft); font-size: .875rem; }
-@media (max-width: 700px) {
+@media (max-width: 930px) {
   .pm-years { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
   .pm-years a { font-size: .9rem; padding-block: 5px; }
   .pm-paper .catalog-row h3 { font-size: 1rem; }
@@ -44,6 +44,7 @@
 .pm-link:hover { color: var(--navy); background: transparent; text-decoration: underline; }
 .pm-link:disabled { color: var(--green); cursor: default; }
 .pm-tabs { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 5px; }
+.pm-tabs:has(a:nth-child(7)) { grid-auto-flow: row; grid-template-columns: repeat(5, minmax(0, 1fr)); }
 .pm-tabs a {
   text-align: center; font-weight: 700; font-size: .85rem;
   color: var(--ink); padding: 7px 0; line-height: 1.45; text-decoration: none;
@@ -81,7 +82,9 @@
 }
 .pm-part textarea:invalid, .pm-field input:invalid { border-color: var(--red); }
 .pm-field:has(select) { display: grid; grid-template-columns: 1fr minmax(105px, 42%); gap: 12px; align-items: center; }
-.pm-field select { margin-top: 0; }
+.pm-field[data-wide]:has(select) { grid-template-columns: minmax(0, 1fr); gap: 5px; }
+.pm-field[data-wide] .pm-options { grid-template-columns: 1fr; }
+.pm-field select { margin-top: 0; min-width: 0; }
 .pm-part details, .pm-old { background: var(--background); border-radius: 8px; padding: 10px 12px; }
 .pm-actions { justify-content: space-between; margin-top: 20px; }
 .pm-actions [aria-pressed=true] { text-decoration: underline; }

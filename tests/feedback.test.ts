@@ -45,7 +45,7 @@ test('every afternoon case has exactly one reference note per section', () => {
   for (const paper of afternoonPapers) for (const item of paper.cases) {
     const data = JSON.parse(feedbackInput(paper, item, Array(item.sections).fill(''))!)
     assert.equal(data.設問別の答案.length, item.sections)
-    assert.equal(data.出典, `${paper.label} 午後 問${item.number} ${item.title}`)
+    assert.equal(data.出典, `${paper.label} ${paper.part} 問${item.number} ${item.title}`)
     assert.doesNotMatch(JSON.stringify(data), /https?:|<script/i)
   }
 })
