@@ -96,12 +96,24 @@ Cloudflare TunnelはECS Fargateから外向きに接続します。タスクの�
 
 - 自動配信中はリリースと同時に手動のTerraform変更を適用するのを避けます。インフラ変更時のTerraformはECSサービスが参照するイメージを引き継ぎます。手動配信に戻すときは、現在のイメージのダイジェストを `image_digest` に設定し、`migration_image_digest` も整合させてから `enable_main_deploy = false` を適用してください。
 
+## ステージングのWeb検索と復習提案
+
+[staging-ai.tfvars](staging-ai.tfvars) には、`ipa-sc-staging` で有効にした Web 検索と復習提案の設定を保存しています。アプリの配信と DB マイグレーションが完了したら、既存のステージング用の backend と `terraform.tfvars` を使います。以降のインフラ変更でも、リポジトリ直下で次のように設定ファイルを指定してください。
+
+```sh
+terraform -chdir=infra/aws plan -var-file=staging-ai.tfvars -out=staging.tfplan
+```
+
+対象の環境と差分を確認し、意図しない変更がなければ `terraform -chdir=infra/aws apply staging.tfplan` で適用します。すでに両機能が有効な場合、このファイルを使うためだけの再適用は不要です。
+
+`staging-ai.tfvars` は自動では読み込まれません。`-var-file` で指定すると、同じ項目が `terraform.tfvars` にあってもこちらが優先されます。ステージングで片方を停止する場合は、該当する値を `false` に変更します。アカウント情報や許可メールは引き続き Git 管理外の `terraform.tfvars` に保存してください。
+
 ## 解答後のチャットでWeb検索を使う（任意）
 
 午前Ⅰ・Ⅱの「AIに聞く」で、Ergo が質問に応じて [Bedrock Web Search](https://docs.aws.amazon.com/bedrock/latest/userguide/web-search.html#web-search-cris) を使えます。計算や読解は教材で説明し、法改正や規格の確認、出典を求められた場合は IPA、e-Gov、RFC Editor、NIST などの一次資料を調べるよう指示します。検索の要否はモデルが判断します。出題時点の公式正答は教材のものを使います。
 
 1. アプリを配信し、追加マイグレーション `005_ai_web_evidence.sql` の適用を確認します。既存の `ai_requests` に出典用の NULL 許容列が加わります。検索は既定で無効です。
-2. `terraform.tfvars` の `enable_bedrock_web_search` を `true` にします。配信が完了してから、既存の手順で Terraform の計画を確認し適用します。アプリのタスクロールに [検索・キャッシュ参照権限](https://docs.aws.amazon.com/bedrock/latest/userguide/security-web-search.html) とデフォルトプロジェクトの推論権限が加わり、ECS に `BEDROCK_WEB_SEARCH=true` が設定されます。main の自動配信だけではこの設定は変わりません。
+2. 個別に有効化する場合は、`terraform.tfvars` に `enable_bedrock_web_search = true` を設定します。配信が完了してから、既存の手順で Terraform の計画を確認し適用します。アプリのタスクロールに [検索・キャッシュ参照権限](https://docs.aws.amazon.com/bedrock/latest/userguide/security-web-search.html) とデフォルトプロジェクトの推論権限が加わり、ECS に `BEDROCK_WEB_SEARCH=true` が設定されます。main の自動配信だけではこの設定は変わりません。
 3. 採点後の質問欄で検索単価が表示されることを確認します。法令問題で「根拠となる条文を e-Gov で確認して、出題当時との違いも説明して」と質問し、出典と本文を照合します。再読み込み後も同じ出典が残ることを確認します。無効に戻すには `false` で再適用します。
 
 有効時はオハイオの `bedrock-runtime` の Responses API をタスクロールで署名して呼び出します。追加の API キーは不要です。`store: false` と `external_web_access: false` を指定し、AWS の検索インデックスとキャッシュを使います。最新の改正や未収録の資料を取得できないことがあります。対象ドメインは [sourceDomains](../../src/ai/web.ts) にまとめています。引用情報のある HTTPS リンクを本文と分けて保存・表示し、会話と一緒に削除します。検索語とページ全文はアプリの DB には保存しません。
@@ -111,7 +123,7 @@ Cloudflare TunnelはECS Fargateから外向きに接続します。タスクの�
 <a id="strands-review"></a>
 ## 解答後の復習提案を有効にする（任意）
 
-既定では無効です。アプリと DB のマイグレーションを配信した後、`terraform.tfvars` に `enable_strands_review = true` を設定し、既存の手順で計画を確認して適用します。ECS タスクに `STRANDS_REVIEW=true` が加わります。既存の Ergo のストリーミング推論権限を使います。Web 検索の有効化や追加の IAM 権限は不要です。無効に戻すには設定を削除して再適用します。保存済み提案の再表示と削除は引き続き可能です。
+既定では無効です。個別に有効化する場合は、アプリと DB のマイグレーションを配信した後、`terraform.tfvars` に `enable_strands_review = true` を設定し、既存の手順で計画を確認して適用します。ECS タスクに `STRANDS_REVIEW=true` が加わります。既存の Ergo のストリーミング推論権限を使います。Web 検索の有効化や追加の IAM 権限は不要です。無効に戻すには `false` で再適用します。保存済み提案の再表示と削除は引き続き可能です。
 
 - 午前Ⅰ・Ⅱの採点後に「履歴から次の復習を選ぶ」を押したときだけ、[Strands Agents SDK](https://strandsagents.com/) で Ergo を呼び出します。既存の解説や午後添削とは独立しています。
 - 今回の設問、正答、本人の解答、入力した希望と、同じ科目の分野別集計、今日の復習候補（最大8問）、対応教材の要約を使います。別の会話や冊子の転記は渡しません。検索は行わず、後続の通常解説にも提案のやりとりを渡しません。
