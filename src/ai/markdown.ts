@@ -1,4 +1,3 @@
-import { usd } from './pricing'
 import type { ReviewPlan } from './recommend'
 import MarkdownIt from 'markdown-it'
 import { sourceUrl, type WebEvidence } from './web'
@@ -41,9 +40,7 @@ function renderPlan(text: string, plan: ReviewPlan) {
   if (/^\/review\?subject=a[12]&filter=due$/.test(overview)) {
     parts.push('<a href="' + escape(overview) + '">今日の復習一覧を見る</a>')
   }
-  const cost = plan.missing && !plan.micros ? '費用不明' :
-    usd(plan.micros) + (plan.missing ? '（使用量が判明した分のみ）' : '')
-  parts.push('<small>' + escape(plan.calls ? '推論' + plan.calls + '回・概算 ' + cost : 'モデルの呼び出しなし') + '</small>')
+  parts.push('<small>' + escape(plan.calls ? '推論' + plan.calls + '回' : 'モデルの呼び出しなし') + '</small>')
   return '<div class="ai-plan">' + parts.join('') + '</div>'
 }
 

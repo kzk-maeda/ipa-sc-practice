@@ -339,18 +339,12 @@ test.describe('AI explanations', () => {
     await page.getByRole('button', { name: 'AI解説を開く' }).click()
     const review = page.locator('[data-review-form] button')
     const question = 'LRU方式を表で説明してください。'
-    const estimate = page.locator('[data-next-cost]')
-    const total = page.locator('[data-month-cost]')
-    const forecast = page.locator('[data-forecast-cost]')
-    await expect(total).toHaveText('$0.00')
-    await expect(forecast).toHaveText('$0.00')
-    const initial = (await estimate.textContent())!
-    await page.getByLabel('質問', { exact: true }).fill('質問'.repeat(250))
-    expect(Number(((await estimate.textContent())!).slice(1))).toBeGreaterThan(Number(initial.slice(1)))
+    await expect(page.locator('#ai .ai-costs, [data-month-cost], [data-next-cost]')).toHaveCount(0)
     const turn = page.locator('.ai-turn')
     const answer = turn.locator('.ai-answer')
     let release!: () => void
     const waiting = new Promise<void>(resolve => { release = resolve })
+    // Keep interception active while the one-shot review mock is removed.
     await page.route('**/items/6/ai', async route => {
       await waiting
       await route.continue()
@@ -373,9 +367,8 @@ test.describe('AI explanations', () => {
       release()
     }
     await expect(page.locator('.ai-status')).toHaveText('回答が届きました。')
+    await page.unroute('**/items/6/ai')
     const checkAnswer = async () => {
-      await expect(total).toHaveText('$0.0077')
-      expect(Number(((await forecast.textContent())!).slice(1))).toBeGreaterThanOrEqual(0.0077)
       await expect(turn).toHaveCount(1)
       await expect(turn).toContainText(question)
       await expect(answer.locator('p strong')).toHaveText('ウの 6000 番地')
@@ -390,12 +383,20 @@ test.describe('AI explanations', () => {
       expect(bounds.x + bounds.width).toBeLessThanOrEqual(page.viewportSize()!.width)
     }
     await checkAnswer()
-    await page.reload()
+    await page.reload({ waitUntil: 'domcontentloaded' })
+    await expect(page.getByRole('dialog')).toBeVisible()
     await checkAnswer()
     await expect(review).toHaveText('要復習を解除')
     await page.getByRole('button', { name: 'AI解説を閉じる' }).click()
     await review.click()
     await expect(review).toHaveText('要復習にする')
+    await page.getByRole('link', { name: 'AIの利用料金を確認' }).click()
+    await expect(page).toHaveURL(/progress\?subject=a1#ai-costs/)
+    await expect(page.locator('[data-month-cost]')).toHaveText('$0.0077')
+    expect(Number((await page.locator('[data-forecast-cost]').innerText()).slice(1))).toBeGreaterThanOrEqual(0.0077)
+    const groups = page.getByRole('table', { name: '用途・モデル別の内訳' })
+    await expect(groups).toContainText('AI解説')
+    await expect(groups).toContainText('us.amazon.ergo-1.0')
   })
 
   test('web citations and search cost survive a reload', async ({ page, baseURL }) => {
@@ -407,16 +408,19 @@ test.describe('AI explanations', () => {
     await page.request.post(`${location}/answer`, { headers, data: { choice: 'ウ', clientAttemptId: crypto.randomUUID() } })
     await page.goto(location)
     await page.getByRole('button', { name: 'AI解説を開く' }).click()
-    await expect(page.locator('.ai-costs')).toContainText('$0.012')
-    const total = page.locator('[data-month-cost]')
-    const expected = Number(((await total.textContent())!).slice(1)) + 0.0197
+    await expect(page.locator('#ai')).not.toContainText('$0.012')
+    const usage = await page.context().newPage()
+    await usage.goto('/progress?subject=a2#ai-costs')
+    const total = usage.locator('[data-month-cost]')
+    const expected = Number((await total.innerText()).slice(1)) + 0.0197
     await page.getByLabel('質問', { exact: true }).fill('公式の出典も教えてください。')
     await page.getByRole('button', { name: '質問する' }).click()
     const check = async () => {
       const link = page.getByRole('link', { name: 'IPA 試験情報' })
       await expect(link).toHaveAttribute('href', 'https://www.ipa.go.jp/shiken/')
       await expect(link).toHaveAttribute('rel', 'noopener noreferrer')
-      expect(Number(((await total.textContent())!).slice(1))).toBeCloseTo(expected, 4)
+      await usage.reload()
+      expect(Number((await total.innerText()).slice(1))).toBeCloseTo(expected, 4)
     }
     await check()
     await page.reload()

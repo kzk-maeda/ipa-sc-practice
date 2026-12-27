@@ -28,6 +28,9 @@ button, select, summary { cursor: pointer; }
 .skip:focus { transform: none; }
 .topbar { background: var(--paper); border-bottom: 1px solid var(--border); }
 .topbar-inner { display: flex; align-items: stretch; justify-content: space-between; max-width: 1168px; margin: auto; padding-inline: 24px; }
+.topbar-brand { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.usage-link { display: grid; place-items: center; width: 42px; height: 42px; border-radius: 50%; color: var(--muted); }
+.usage-link:hover { color: var(--blue); background: var(--blue-soft); }
 .brand { display: inline-flex; align-items: center; gap: 11px; color: var(--ink); font-weight: 750; text-decoration: none; white-space: nowrap; }
 .brand-icon { display: grid; place-items: center; width: 34px; height: 34px; border-radius: 8px; background: var(--navy); color: white; letter-spacing: .08em; font: 700 .78rem ui-monospace, monospace; }
 .topnav { display: flex; gap: 25px; align-items: stretch; }
@@ -116,6 +119,17 @@ progress::-moz-progress-bar { background: #9abfff; }
 .ai-heading h3 { font-size: 1rem; }
 .ai-heading span { color: var(--muted); font-size: .8125rem; }
 .list-panel { padding: 19px 22px; }
+#ai-costs { scroll-margin-top: 18px; font-variant-numeric: tabular-nums; }
+.usage-stats { display: grid; grid-template-columns: repeat(2, 1fr); margin: 14px 0; padding: 14px 0; background: var(--background); border-radius: 10px; text-align: center; }
+.usage-stats dt { font-size: .85rem; color: var(--muted); }
+.usage-stats dd { margin: 0; color: var(--navy); font-weight: 700; font-size: clamp(1.05rem, 4vw, 1.45rem); overflow-wrap: anywhere; }
+.usage-stats div + div { border-left: 1px solid var(--border); }
+.usage-groups { width: 100%; border-collapse: collapse; text-align: right; font-size: .9rem; }
+.usage-groups :is(th, td) { padding: 8px 6px; }
+.usage-groups th:first-child { text-align: left; }
+.usage-groups small { display: block; font-weight: 400; overflow-wrap: anywhere; }
+.usage-groups thead, .usage-groups small { color: var(--muted); font-size: .8rem; }
+.usage-groups tr { border-bottom: 1px solid var(--border); }
 .section-name { display: flex; align-items: baseline; justify-content: space-between; flex-wrap: wrap; gap: 8px; }
 .section-name h2 { font-size: 1.2rem; }
 .section-name h2 span { font-size: .94rem; }
@@ -218,11 +232,6 @@ progress::-moz-progress-bar { background: #9abfff; }
 .ai-booklet button { margin: 8px 0 4px; }
 .ai-booklet button[hidden] { display: none; }
 .ai-costs { margin-bottom: 14px; font-size: .8125rem; color: var(--muted); }
-.ai-costs dl { display: grid; grid-template-columns: repeat(3, 1fr); margin: 0 0 4px; padding: 9px 0; background: var(--background); border-radius: 8px; text-align: center; }
-.ai-costs dl > div + div { border-left: 1px solid var(--border); }
-.ai-costs dd { margin: 0; color: var(--navy); font-size: .9375rem; font-weight: 700; font-variant-numeric: tabular-nums; }
-.ai-costs summary { width: fit-content; cursor: pointer; }
-.ai-costs p { margin-top: 6px; }
 [data-ai-clear] { margin-top: 12px; }
 
 .booklet-layout { grid-template-columns: minmax(0, 1fr) minmax(0, 380px); }

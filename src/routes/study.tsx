@@ -6,7 +6,7 @@ import { aiMessages, completeQuestion, type AiPanel, type AiProblem, type AiRepl
 import { explanationConfig, maxBookletText, questionText, type AiConfig } from '../ai/config'
 import { completeReview, reviewEstimate, reviewInference, reviewPrompt } from '../ai/recommend'
 import { buildInput, estimatedCost, inputQuote, promptVersion } from '../ai/responses'
-import { clearThread, explanationHistory, hashQuestion, monthlyCosts, previousRequest, recentTurns, reserveRequest, type Thread } from '../ai/store'
+import { clearThread, explanationHistory, hashQuestion, monthlyCosts, monthlyUsage, previousRequest, recentTurns, reserveRequest, type Thread } from '../ai/store'
 import type { AppEnv } from '../auth/access'
 import { choices, defaultExam, exams, getExam, getItem, parseSubject, type Choice, type ExamForm, type Item } from '../corpus/catalog'
 import { stubReply, type StubPrompt } from '../ai/stub'
@@ -62,15 +62,14 @@ function parsePrompt(value: unknown): StubPrompt | undefined {
   if (value === 'reason' || value === 'approach') return value
 }
 
-async function chatContext(db: Database, thread: Thread, config: AiConfig, exam: ExamForm, item: Item, choice: Choice) {
+async function chatCosts(db: Database, thread: Thread, config: AiConfig, exam: ExamForm, item: Item, choice: Choice) {
   const now = Date.now()
-  const [turns, history, monthly] = await Promise.all([
-    recentTurns(db, thread, now),
+  const [history, monthly] = await Promise.all([
     explanationHistory(db, thread, now),
     monthlyCosts(db, thread.userId, now).catch(() => null),
   ])
   const quote = inputQuote(config, buildInput(exam, item, choice, history, ''))
-  return { turns, costs: { quote, monthly } }
+  return { quote, monthly }
 }
 
 study.get('/study', async c => {
@@ -130,9 +129,8 @@ study.get('/sessions/:id/items/:position', async c => {
       const thread = { userId: c.get('userId'), sessionId: id, position: item.number }
       const problem = c.req.query('ai_error')
       const notice = problem && Object.hasOwn(aiMessages, problem) ? aiMessages[problem as AiProblem] : undefined
-      const context = await chatContext(c.env.DB, thread, config, exam, item, attempt.choice).catch(() => ({ turns: [] }))
-      ai = { mode: config.provider, ...context, notice,
-        reviewEstimate: reviewInference(c.env, config) ? reviewEstimate(config) : undefined }
+      const turns = await recentTurns(c.env.DB, thread, Date.now()).catch(() => [])
+      ai = { mode: config.provider, turns, notice, canReview: !!reviewInference(c.env, config) }
     }
   }
   return c.html(<StudyPage {...{ exam, item, session, attempts, marked, ai }} showPdf={c.req.query('booklet') === '1'} />)
@@ -205,8 +203,8 @@ study.get('/sessions/:id/items/:position/ai/:requestId', async c => {
   const target = await aiTarget(c, id, Number(position))
   if (!target?.attempt) return c.notFound()
   const { thread, exam, item, attempt } = target
-  const context = await chatContext(c.env.DB, thread, config, exam, item, attempt.choice).catch(() => null)
-  return c.json({ state: 'complete', answer: row.answer, web: row.web, plan: row.plan, model: row.model, costs: context?.costs })
+  const costs = await chatCosts(c.env.DB, thread, config, exam, item, attempt.choice).catch(() => undefined)
+  return c.json({ state: 'complete', answer: row.answer, web: row.web, plan: row.plan, model: row.model, costs })
 })
 
 study.post('/sessions/:id/items/:position/ai', async c => {
@@ -243,8 +241,8 @@ study.post('/sessions/:id/items/:position/ai', async c => {
   // Read persisted totals, including on replay. A failed estimate must never turn
   // a saved answer into a failed submission.
   const withCosts = async (reply: AiReply) => {
-    const context = await chatContext(db, thread, config, exam, item, attempt.choice).catch(() => null)
-    return { ...reply, costs: context?.costs }
+    const costs = await chatCosts(db, thread, config, exam, item, attempt.choice).catch(() => undefined)
+    return { ...reply, costs }
   }
   const replay = async (previous: NonNullable<Awaited<ReturnType<typeof previousRequest>>>) => {
     if (previous.purpose !== purpose || previous.payload_hash !== hash) return aiError(c, url, 'conflict', 409)
@@ -325,8 +323,12 @@ study.get('/sessions/:id/summary', async c => {
 
 study.get('/progress', async c => {
   const subject = parseSubject(c.req.query('subject'))
-  const data = await progressData(c.env.DB, c.get('userId'), subject)
-  return c.html(<ProgressPage data={data} subject={subject} filter={c.req.query('category')} />)
+  const user = c.get('userId')
+  const [data, usage] = await Promise.all([
+    progressData(c.env.DB, user, subject),
+    monthlyUsage(c.env.DB, user, Date.now()).catch(() => null),
+  ])
+  return c.html(<ProgressPage data={data} usage={usage} subject={subject} filter={c.req.query('category')} />)
 })
 
 study.get('/progress/export/:format', async c => {
