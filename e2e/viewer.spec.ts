@@ -144,6 +144,31 @@ test('text questions keep a floating chat when optional rendering fails', async 
   await expect(dialog).toBeHidden()
 })
 
+test('LaTeX renders in a streamed chat and in the saved answer on reload', async ({ page, baseURL }) => {
+  const clientSessionId = crypto.randomUUID()
+  const headers = { Origin: baseURL!, Accept: 'application/json' }
+  const path = '/sessions/' + clientSessionId + '/items/1'
+  await page.setExtraHTTPHeaders({ 'X-Test-AI': 'math' })
+  await page.request.post('/sessions', { headers, data: { formId: 'a1:2025:autumn', clientSessionId } })
+  await page.request.post(path + '/answer', { headers, data: { choice: 'エ', clientAttemptId: crypto.randomUUID() } })
+  await page.goto(path)
+  await page.getByRole('button', { name: 'AI解説を開く' }).click()
+  await page.getByRole('button', { name: '解き方の考え方' }).click()
+  const answer = page.getByRole('dialog').locator('.ai-answer')
+  const verify = async () => {
+    await expect(answer.locator('.math-inline mi')).toHaveText('ρ')
+    await expect(answer.locator('math[display=block] msub')).toBeVisible()
+    const fraction = answer.locator('mfrac')
+    await expect(fraction).toBeVisible()
+    const bounds = (await fraction.boundingBox())!
+    expect(bounds.x + bounds.width).toBeLessThanOrEqual(page.viewportSize()!.width)
+    await expect(answer).toContainText('となります。')
+  }
+  await verify()
+  await page.reload()
+  await verify()
+})
+
 test.describe('desktop chat window', () => {
   test.use({ viewport: { width: 1260, height: 920 }, isMobile: false, hasTouch: false })
 

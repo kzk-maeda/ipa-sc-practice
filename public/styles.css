@@ -216,6 +216,11 @@ progress::-moz-progress-bar { background: #9abfff; }
 .ai-answer code { padding: .1em .25em; background: var(--paper); border-radius: 4px; }
 .ai-answer pre { padding: 10px; overflow-x: auto; background: var(--paper); border-radius: 6px; }
 .ai-answer pre code { padding: 0; }
+.ai-answer .math-inline, .ai-answer .math-display { max-width: 100%; overflow-x: auto; }
+.ai-answer .math-inline { display: inline-block; vertical-align: middle; }
+.ai-answer .math-display { display: block; padding-block: .5em; font-size: 1.13em; }
+.ai-answer .math-display math { width: max-content; margin-inline: auto; }
+.ai-answer br:has(+ .math-display), .ai-answer .math-display + br { display: none; }
 .ai-table { overflow-x: auto; border: 1px solid #cbd8e8; border-radius: 6px; background: var(--paper); }
 .ai-table table { width: max-content; min-width: 100%; border-collapse: collapse; font-size: .9rem; font-variant-numeric: tabular-nums; }
 .ai-table :is(th, td) { max-width: 22em; padding: 7px 10px; text-align: left; vertical-align: top; }
