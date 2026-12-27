@@ -70,7 +70,7 @@ export async function studyTools(db: Database, userId: string, exam: ExamForm, i
   const tools = {
     getProgress() {
       seen.add('progress')
-      return { days: progressRules.days, fields: progress.map(({ key, ...fields }) => fields) }
+      return { days: progressRules.days, fields: progress.map(({ key: _key, ...fields }) => fields) }
     },
     listReviewItems() {
       seen.add('questions')

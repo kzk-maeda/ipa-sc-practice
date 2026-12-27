@@ -59,7 +59,7 @@ async function findSession(db: Database, user: string, id: string) {
 }
 
 function parsePrompt(value: unknown): StubPrompt | undefined {
-  if (value === 'reason' || value === 'approach') return value
+  return value === 'reason' || value === 'approach' ? value : undefined
 }
 
 async function chatCosts(db: Database, thread: Thread, config: AiConfig, exam: ExamForm, item: Item, choice: Choice) {

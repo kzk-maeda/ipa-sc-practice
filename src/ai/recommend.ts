@@ -16,6 +16,7 @@ export const reviewLimits = { turns: 3, tools: 4, maxTokens: 1600 }
 
 export function reviewInference(env: AiBindings, config: AiConfig) {
   if (config.provider === 'ergo' && !config.monthlyBudgetMicros) return env.REVIEW_INFERENCE
+  return undefined
 }
 
 // Illustrative cost, not a spending cap. Tool results change the size of subsequent inputs.

@@ -16,7 +16,7 @@ const system = [
   '分野キーは unclassified または ' + Object.entries(categories).map(([key, c]) => key + '=' + c.label).join('、'),
 ].join('\n')
 
-const plain = (length: number) => z.string().trim().max(length).refine(v => !/[<>\u0000]|https?:|www\./i.test(v))
+const plain = (length: number) => z.string().trim().max(length).refine(v => !v.includes('\0') && !/[<>]|https?:|www\./i.test(v))
 const definition = z.strictObject({
   id: z.number().int().positive(), definition: plain(600).refine(Boolean), tip: plain(300), fullName: plain(160),
   category: z.string().refine(key => key === 'unclassified' || Object.hasOwn(categories, key)),

@@ -18,6 +18,8 @@ export const wordRegistration = new Hono<AppEnv>()
 wordRegistration.get('/word-picker.js', c => c.env.ASSETS.fetch(c.req.raw))
 wordRegistration.get('/vendor/catalog.js', c => c.env.ASSETS.fetch(c.req.raw))
 
+// Reject C0 controls in pasted terms, including NUL and embedded newlines.
+// oxlint-disable-next-line no-control-regex
 const short = (size: number) => z.string().trim().max(size).refine(v => !/[\u0000-\u001f]/.test(v))
 const many = z.union([z.string(), z.array(z.string()).max(8)]).optional().transform(v => v ? [v].flat() : [])
 const selection = z.object({

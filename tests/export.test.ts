@@ -51,7 +51,7 @@ test('study downloads include all personal attempts, current marks and saved ans
   const csv = await request('/progress/export/csv')
   assert.match(csv.headers.get('Content-Type')!, /text\/csv; charset=utf-8/)
   const bytes = new Uint8Array(await csv.arrayBuffer())
-  assert.deepEqual([...bytes.slice(0, 3)], [0xef, 0xbb, 0xbf])
+  assert.deepEqual(bytes.subarray(0, 3), new Uint8Array([0xef, 0xbb, 0xbf]))
   const text = new TextDecoder().decode(bytes)
   assert.equal(text.split('\r\n').length, 1 + 32 + answers.length + 1)
   assert.match(text, /"A-1".*"正解","自信なし","要復習"/)

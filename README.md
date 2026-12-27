@@ -147,6 +147,9 @@ HTTPSで公開したアプリにログインし、iPhoneではSafariの共有メ
 
 ## 検証
 
+`npm run check` は TypeScript の型検査と Oxlint を実行します。`npm run lint` で
+手書きのブラウザ JS を含む lint だけを実行できます。`public/vendor/` は生成物のため除外します。
+
 ```sh
 npm run check
 npm test
