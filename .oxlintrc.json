@@ -1,10 +1,21 @@
 {
   "$schema": "./node_modules/oxlint/configuration_schema.json",
+  "jsPlugins": ["./scripts/study-lint.mjs"],
   "ignorePatterns": ["public/vendor/**"],
   "rules": {
     "no-debugger": "error"
   },
   "overrides": [
+    {
+      "files": ["src/**/*.ts", "src/**/*.tsx", "public/**/*.js"],
+      "rules": {
+        "study/html": "error",
+        "study/identity": "error",
+        "study/storage": "error",
+        "study/inference": "error",
+        "study/network": "error"
+      }
+    },
     {
       "files": ["public/**/*.js"],
       "env": { "browser": true },

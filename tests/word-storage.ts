@@ -1,7 +1,10 @@
 import assert from 'node:assert/strict'
 import type { Database } from '../src/database'
 import { wordGenres } from '../src/vocabulary/library'
-import { gradeWord, nextWord, registerWords, wordById, wordSources, wordSummary } from '../src/vocabulary/store'
+import {
+  changeWordState, concept, gradeWord, knownConcepts, leaseGeneration, nextWord, recordedDue,
+  registerWords, releaseGeneration, wordById, wordSources, wordSummary,
+} from '../src/vocabulary/store'
 
 const now = Date.parse('2026-12-26T09:00:00+09:00')
 export const lru = {
@@ -17,6 +20,9 @@ export async function checkWords(db: Database) {
   assert.deepEqual(results.map(r => r.state).sort(), ['created', 'replay'])
   const { id } = results[0].created[0]
   assert.equal(await wordById(db, 'another', id), null)
+  assert.deepEqual(await knownConcepts(db, user, [concept(lru)]), new Set([concept(lru)]))
+  assert.equal((await knownConcepts(db, 'another', [concept(lru)])).size, 0)
+  assert.equal(await changeWordState(db, 'another', id, 1, 'delete'), false)
   assert.equal((await registerWords(db, user, 'registration', [{ ...lru, term: 'FIFO' }], now)).state, 'conflict')
   const [group] = await wordGenres(db, user)
   assert.equal(group.category, 'systems')
@@ -26,6 +32,9 @@ export async function checkWords(db: Database) {
   const grade = { id, event: 'one', revision: 1, rating: 3 as const }
   const attempt = await gradeWord(db, user, grade, now)
   assert.equal(attempt?.next_due, now + 86_400_000)
+  assert.equal((await recordedDue(db, user, grade.event))?.next_due, attempt.next_due)
+  assert.equal(await recordedDue(db, 'another', grade.event), null)
+  assert.equal(await changeWordState(db, user, id, 1, 'pause'), false)
   assert.equal((await gradeWord(db, user, grade, now + 1))?.next_due, attempt.next_due)
   assert.equal(await gradeWord(db, user, { ...grade, rating: 4 }, now), null)
   assert.equal(await gradeWord(db, 'other', grade, now), null)
@@ -45,6 +54,16 @@ export async function checkWords(db: Database) {
   assert.equal((await wordById(db, user, id))?.due_at, second.next_due + 12 * 3_600_000)
   assert.equal((await db.prepare('SELECT COUNT(*) AS n FROM word_reviews WHERE user_id = ?')
     .bind(user).first<{ n: number }>())?.n, 3)
+  assert.equal(await recordedDue(db, user, grade.event), null)
+
+  const { created: [draft] } = await registerWords(db, user, 'draft', [{ ...lru, term: 'LFU', definition: '' }], now)
+  assert.equal(await leaseGeneration(db, 'another', draft, 'job', now, 1000), false)
+  assert.equal(await leaseGeneration(db, user, draft, 'job', now, 1000), true)
+  assert.equal(await leaseGeneration(db, user, draft, 'retry', now, 1000), false)
+  await releaseGeneration(db, 'another', 'job')
+  assert.equal((await wordById(db, user, draft.id))?.generation_id, 'job')
+  await releaseGeneration(db, user, 'job')
+  assert.equal((await wordById(db, user, draft.id))?.generation_id, null)
 }
 
 export async function checkIntervalMigration(db: Database, migrate: () => Promise<void> | void) {

@@ -168,6 +168,22 @@ Playwright の更新時は `.github/workflows/aws-tests.yml` の公式イメー�
 
 Playwright はテスト専用の D1 を作成します。iPhone 13 相当の WebKit で JavaScript を無効にし、午前Ⅰの2025年春期の全30問、午前Ⅱの2025年秋期の全25問、公式冊子での採点と再開、科目別の学習記録、D1 の再送と競合、午後の下書き・解答例との照合・自己評価、トップ画面への反映を確認します。Linux で WebKit のシステム依存が不足する場合は `npx playwright install --with-deps webkit` で用意できます。
 
+### プロジェクト固有の lint
+
+`scripts/study-lint.mjs` で直接の呼び出しや代入を検査します。変更時は
+`tests/study-lint.test.mjs` に許可例と違反例を追加してください。
+
+| ルール | 検査する内容 |
+|---|---|
+| `study/html` | AI の HTML は `renderAnswer` を経由。問題遷移で同一オリジンの HTML を template に読み込む処理を除く |
+| `study/identity` | ユーザー ID の設定は認証ミドルウェアに集約。ルートでは `c.get('userId')` から取得 |
+| `study/storage` | SQL の prepare・batch は学習、単語、AI の保存処理に限定 |
+| `study/inference` | 通常の推論は費用計算を行う処理、復習提案は 費用記録用のコールバックを通す |
+| `study/network` | サーバーの fetch を既存の外部接続処理に集約し、ブラウザでは外部 URL の直接指定を禁止 |
+
+別名経由の呼び出しや動的に組み立てた値をすべて追跡することはできません。
+実行時の認証、所有者確認、CSP、費用記録は引き続き振る舞いのテストでも確認します。
+
 ## 教材の出典と確認
 
 - 年度・期はIPAの掲載見出しに基づきます。各回の問題冊子と解答のURL、SHA-256、問ごとのPDFページを `src/corpus/a1-sources.json` と `src/corpus/a2-sources.json` に記録しています。午前Ⅰの2022年春期の正答は画像の解答表から照合し、元PDFのSHA-256に固定しています。[IPAの過去問題一覧](https://www.ipa.go.jp/shiken/mondai-kaiotu/)

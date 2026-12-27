@@ -5,7 +5,9 @@ import { aiConfig } from '../ai/config'
 import { wordRequest } from '../ai/words'
 import { categories, getItemById } from '../corpus/catalog'
 import { editWord, exportWords, history, listWords, wordCsv, wordGenres } from '../vocabulary/library'
-import { gradeWord, nextWord, registerWords, wordById, wordSources, wordSummary } from '../vocabulary/store'
+import {
+  changeWordState, gradeWord, nextWord, recordedDue, registerWords, wordById, wordSources, wordSummary,
+} from '../vocabulary/store'
 import { identify } from '../vocabulary/catalog'
 import type { Grade } from '../vocabulary/schedule'
 import { NewWord, WordDetail, WordGenres, WordHistory, WordList, WordStudy } from '../views/words'
@@ -82,11 +84,7 @@ words.get('/words/study', async c => {
   const event = c.req.query('recorded')
   const [word, summary, log] = await Promise.all([
     nextWord(db, user, now), wordSummary(db, user, now),
-    event && z.uuid().safeParse(event).success ? db.prepare(
-      `SELECT c.due_at AS next_due FROM word_cards c JOIN word_reviews r
-        ON c.user_id = r.user_id AND c.id = r.card_id AND c.last_event = r.event_id
-        WHERE r.user_id = ? AND r.event_id = ?`)
-      .bind(user, event).first<{ next_due: number }>() : null,
+    event && z.uuid().safeParse(event).success ? recordedDue(db, user, event) : null,
   ])
   const sources = word ? await wordSources(db, user, word.id) : []
   return c.html(<WordStudy {...{ word, summary, now, sources }} recorded={log?.next_due} />)
@@ -134,10 +132,7 @@ words.post('/words/:id/:action', async c => {
     if (!await editWord(db, user, id, version.data, { ...word, ...form.data, reason })) return conflict(c)
   } else {
     if (action !== 'pause' && action !== 'delete') return c.notFound()
-    const command = action === 'pause' ? 'UPDATE word_cards SET paused = 1 - paused, revision = revision + 1' : 'DELETE FROM word_cards'
-    const result = await db.prepare(command + ' WHERE user_id = ? AND id = ? AND revision = ?')
-      .bind(user, id, version.data).run()
-    if (!result.meta.changes) return conflict(c)
+    if (!await changeWordState(db, user, id, version.data, action)) return conflict(c)
   }
   return c.redirect(action === 'delete' ? '/words' : '/words/' + id, 303)
 })

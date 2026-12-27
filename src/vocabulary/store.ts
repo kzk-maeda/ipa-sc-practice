@@ -131,3 +131,40 @@ export async function gradeWord(db: Database, user: string, input: GradeInput, n
   ])
   return prior()
 }
+
+export async function knownConcepts(db: Database, user: string, keys: string[]) {
+  if (!keys.length) return new Set<string>()
+  const { results } = await db.prepare(`SELECT concept FROM word_cards
+    WHERE user_id = ? AND concept IN (${keys.map(() => '?').join(',')})`)
+    .bind(user, ...keys).all<{ concept: string }>()
+  return new Set(results.map(row => row.concept))
+}
+
+export async function leaseGeneration(
+  db: Database, user: string, word: Word, generation: string, now: number, leaseMs: number,
+) {
+  const { meta } = await db.prepare(`UPDATE word_cards SET generation_id = ?, generation_until = ?, revision = revision + 1
+    WHERE user_id = ? AND id = ? AND definition = '' AND revision = ?
+    AND (generation_until IS NULL OR generation_until <= ?)`)
+    .bind(generation, now + leaseMs, user, word.id, word.revision, now).run()
+  return Boolean(meta.changes)
+}
+
+export async function releaseGeneration(db: Database, user: string, generation: string) {
+  await db.prepare('UPDATE word_cards SET generation_id = NULL, generation_until = NULL WHERE user_id = ? AND generation_id = ?')
+    .bind(user, generation).run()
+}
+
+export function recordedDue(db: Database, user: string, event: string) {
+  return db.prepare(`SELECT c.due_at AS next_due FROM word_cards c JOIN word_reviews r
+    ON c.user_id = r.user_id AND c.id = r.card_id AND c.last_event = r.event_id
+    WHERE r.user_id = ? AND r.event_id = ?`)
+    .bind(user, event).first<{ next_due: number }>()
+}
+
+export async function changeWordState(db: Database, user: string, id: string, revision: number, action: 'pause' | 'delete') {
+  const command = action === 'pause' ? 'UPDATE word_cards SET paused = 1 - paused, revision = revision + 1' : 'DELETE FROM word_cards'
+  const { meta } = await db.prepare(command + ' WHERE user_id = ? AND id = ? AND revision = ?')
+    .bind(user, id, revision).run()
+  return Boolean(meta.changes)
+}
