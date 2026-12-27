@@ -19,7 +19,7 @@ export async function checkWords(db: Database) {
   assert.equal((await registerWords(db, user, 'registration', [{ ...lru, term: 'FIFO' }], now)).state, 'conflict')
   const grade = { id, event: 'one', revision: 1, rating: 3 as const }
   const attempt = await gradeWord(db, user, grade, now)
-  assert.equal(attempt?.next_due, now + 600_000)
+  assert.equal(attempt?.next_due, now + 86_400_000)
   assert.equal((await gradeWord(db, user, grade, now + 1))?.next_due, attempt.next_due)
   assert.equal(await gradeWord(db, user, { ...grade, rating: 4 }, now), null)
   assert.equal(await gradeWord(db, 'other', grade, now), null)
@@ -32,11 +32,40 @@ export async function checkWords(db: Database) {
   assert.deepEqual({ ...await wordSummary(db, user, now + 1) }, { total: 1, fresh: 0, due: 0, upcoming: attempt.next_due, drafts: 0 })
   assert.equal(await nextWord(db, user, now + 1), null)
   const second = await gradeWord(db, user, { ...grade, revision: 2, event: 'two' }, attempt.next_due)
-  assert.equal(second?.next_due, attempt.next_due + 2 * 86400_000)
+  assert.equal(second?.next_due, attempt.next_due + 7 * 86_400_000)
   const race = await Promise.all(['a', 'b'].map(event =>
     gradeWord(db, user, { ...grade, revision: 3, event, rating: 1 }, second.next_due)))
   assert.equal(race.filter(Boolean).length, 1)
-  assert.equal((await wordById(db, user, id))?.due_at, second.next_due + 600_000)
+  assert.equal((await wordById(db, user, id))?.due_at, second.next_due + 12 * 3_600_000)
   assert.equal((await db.prepare('SELECT COUNT(*) AS n FROM word_reviews WHERE user_id = ?')
     .bind(user).first<{ n: number }>())?.n, 3)
+}
+
+export async function checkIntervalMigration(db: Database, migrate: () => Promise<void> | void) {
+  const user = 'old-interval'
+  const time = now + 123
+  const { created: [card, longer] } = await registerWords(db, user, 'initial',
+    [lru, { ...lru, term: 'LFU' }], time)
+  const input = { id: card.id, revision: 1, event: 'old', rating: 1 as const }
+  const before = (await gradeWord(db, user, input, time))!
+  const unchanged = await gradeWord(db, user, { ...input, id: longer.id, rating: 4, event: 'long' }, time)
+  const minute = time + 60_000
+  const memory = JSON.stringify({ ...JSON.parse(before.memory), due: new Date(minute) })
+  await db.prepare('UPDATE word_cards SET memory = ?, due_at = ? WHERE user_id = ? AND id = ?')
+    .bind(memory, minute, user, card.id).run()
+  await db.prepare('UPDATE word_reviews SET memory = ?, next_due = ? WHERE user_id = ? AND event_id = ?')
+    .bind(memory, minute, user, input.event).run()
+  await migrate()
+  const updated = (await wordById(db, user, card.id))!
+  const due = time + 12 * 3_600_000
+  assert.equal(updated.due_at, due)
+  assert.equal(JSON.parse(updated.memory!).due, new Date(due).toISOString())
+  assert.equal((await wordById(db, user, longer.id))?.due_at, unchanged?.next_due)
+  assert.equal((await wordSummary(db, user, minute)).upcoming, due)
+  assert.equal(await nextWord(db, user, due - 1), null)
+  const next = { ...input, event: 'again', revision: updated.revision }
+  assert.equal(await gradeWord(db, user, next, due - 1), null)
+  assert.equal((await nextWord(db, user, due))?.id, card.id)
+  assert.ok(await gradeWord(db, user, next, due))
+  assert.equal((await gradeWord(db, user, input, due))?.next_due, minute)
 }

@@ -95,7 +95,7 @@ export function WordList({ cards, summary, filter, page, now, notice }: {
         <div class="inline-actions"><a href="/words/export/json">JSON形式</a><a href="/words/export/csv">CSV形式</a></div>
       </details>
     </>}
-    <p class="word-muted">復習間隔はFSRSで計算します。単語の評価は過去問の成績や復習日に影響しません。</p>
+    <p class="word-muted">復習間隔は最短12時間で、FSRSで計算します。単語の評価は過去問の成績や復習日に影響しません。</p>
   </Shell>
 }
 
@@ -149,7 +149,7 @@ function Logs({ rows }: { rows: History[] }) {
   return <ul class="word-list panel">{rows.slice(0, pageSize).map(r => <li>
     <a href={'/words/' + r.card_id}><div><strong>{r.term}</strong>{r.sense && '（' + r.sense + '）'}
       <small>{dateLabel(r.reviewed_at)}</small></div>
-      <div><b>{ratingNames[r.rating]}</b><small>次回 {dateLabel(r.next_due)}</small></div></a>
+      <div><b>{ratingNames[r.rating]}</b><small>次回 {dateLabel(r.scheduled)}</small></div></a>
   </li>)}</ul>
 }
 

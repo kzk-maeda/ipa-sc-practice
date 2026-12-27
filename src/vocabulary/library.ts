@@ -37,9 +37,10 @@ export async function listWords(db: Database, user: string, filter: Filter, now:
     ORDER BY created_at DESC, id LIMIT ? OFFSET ?`).bind(...bindings, pageSize + 1, pageSize * page).all<Word>()).results
 }
 
-export type History = Review & { term: string; sense: string }
+export type History = Review & { term: string; sense: string; scheduled: number }
 export async function history(db: Database, user: string, page: number, cardId?: string) {
-  const query = db.prepare(`SELECT r.*, w.term, w.sense FROM word_reviews r
+  const query = db.prepare(`SELECT r.*, w.term, w.sense,
+      CASE WHEN r.event_id = w.last_event THEN w.due_at ELSE r.next_due END AS scheduled FROM word_reviews r
     JOIN word_cards w ON w.id = r.card_id AND w.user_id = r.user_id
     WHERE r.user_id = ? ${cardId ? 'AND r.card_id = ?' : ''}
     ORDER BY reviewed_at DESC, event_id LIMIT ? OFFSET ?`)

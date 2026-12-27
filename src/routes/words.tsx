@@ -77,7 +77,9 @@ words.get('/words/study', async c => {
   const [word, summary, log] = await Promise.all([
     nextWord(db, user, now), wordSummary(db, user, now),
     event && z.uuid().safeParse(event).success ? db.prepare(
-      'SELECT next_due FROM word_reviews WHERE user_id = ? AND event_id = ?')
+      `SELECT c.due_at AS next_due FROM word_cards c JOIN word_reviews r
+        ON c.user_id = r.user_id AND c.id = r.card_id AND c.last_event = r.event_id
+        WHERE r.user_id = ? AND r.event_id = ?`)
       .bind(user, event).first<{ next_due: number }>() : null,
   ])
   const sources = word ? await wordSources(db, user, word.id) : []
