@@ -1,4 +1,4 @@
-import { afternoonPapers } from '../corpus/afternoon'
+import { afternoonCount } from '../corpus/afternoon'
 import { subjects, type Subject } from '../corpus/catalog'
 import type { dashboardData } from '../study/dashboard'
 import type { LearningStats } from '../study/learning-stats'
@@ -11,7 +11,6 @@ export function Dashboard({ data, stats, dateKey, vocabulary }: {
   data: Awaited<ReturnType<typeof dashboardData>>; stats: LearningStats; dateKey: string; vocabulary: WordSummary
 }) {
   const { totals, drafts, understood, revisit, resume } = data
-  const cases = afternoonPapers.reduce((sum, paper) => sum + paper.cases.length, 0)
   const count = totals['A-1'].answered + totals['A-2'].answered
   const correct = totals['A-1'].correct + totals['A-2'].correct
   return <Layout title="学習ダッシュボード" active="home" stylesheets={['/words.css']}>
@@ -32,7 +31,7 @@ export function Dashboard({ data, stats, dateKey, vocabulary }: {
       <div class="stat-grid">
         <div class="panel stat"><span>午前の延べ回答数</span><strong>{count}<small> 問</small></strong></div>
         <div class="panel stat"><span>午前の正答率</span><strong>{count ? `${Math.round(correct * 100 / count)}%` : '—'}</strong></div>
-        <div class="panel stat"><span>午後の自己評価済み</span><strong>{understood + revisit}<small> / {cases} 問</small></strong></div>
+        <div class="panel stat"><span>午後の自己評価済み</span><strong>{understood + revisit}<small> / {afternoonCount} 問</small></strong></div>
       </div>
     </section>
     <MorningStats stats={stats} />

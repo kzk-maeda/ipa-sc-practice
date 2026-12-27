@@ -5,50 +5,19 @@
     "indexUrl": "https://www.ipa.go.jp/shiken/mondai-kaiotu/2025r07.html#aki_sc",
     "questions": {
       "url": "https://www.ipa.go.jp/shiken/mondai-kaiotu/nl10bi0000009lh8-att/2025r07a_sc_pm_qs.pdf",
-      "sha256": "44dfea4548fad2f80fe4864e91ba50ea01742858b10c45a390106a81f126578d"
+      "sha256": "44dfea4548fad2f80fe4864e91ba50ea01742858b10c45a390106a81f126578d",
+      "pages": 36
     },
     "answers": {
       "url": "https://www.ipa.go.jp/shiken/mondai-kaiotu/nl10bi0000009lh8-att/2025r07a_sc_pm_ans.pdf",
-      "sha256": "b66c84932ecbb6c8fbe4833beedaf6240b71c777a37204c7b6f778eea8ed223e"
+      "sha256": "b66c84932ecbb6c8fbe4833beedaf6240b71c777a37204c7b6f778eea8ed223e",
+      "pages": 4
     },
     "commentary": {
       "url": "https://www.ipa.go.jp/shiken/mondai-kaiotu/nl10bi0000009lh8-att/2025r07a_sc_pm_cmnt.pdf",
-      "sha256": "4fd81f6b3c441a332642ced11e05347c544b3f033f188bddadb98b97855cfa43"
-    },
-    "cases": [
-      {
-        "number": 1,
-        "title": "コンサルティング業務で利用するSaaS",
-        "page": 2,
-        "sections": 4,
-        "answerPage": 1,
-        "commentaryPage": 1
-      },
-      {
-        "number": 2,
-        "title": "暗号資産交換業におけるセキュリティ",
-        "page": 8,
-        "sections": 4,
-        "answerPage": 2,
-        "commentaryPage": 1
-      },
-      {
-        "number": 3,
-        "title": "情報システムのセキュリティ強化",
-        "page": 15,
-        "sections": 5,
-        "answerPage": 3,
-        "commentaryPage": 1
-      },
-      {
-        "number": 4,
-        "title": "製造業におけるセキュリティ管理",
-        "page": 26,
-        "sections": 4,
-        "answerPage": 4,
-        "commentaryPage": 2
-      }
-    ]
+      "sha256": "4fd81f6b3c441a332642ced11e05347c544b3f033f188bddadb98b97855cfa43",
+      "pages": 2
+    }
   },
   {
     "id": "2025-spring",
@@ -56,49 +25,78 @@
     "indexUrl": "https://www.ipa.go.jp/shiken/mondai-kaiotu/2025r07.html#haru_sc",
     "questions": {
       "url": "https://www.ipa.go.jp/shiken/mondai-kaiotu/nl10bi0000009lh8-att/2025r07h_sc_pm_qs.pdf",
-      "sha256": "63cf7d1bffa5c1d11ce891720a424b8fee82a9f6ac3332f741b87677d17cf1bf"
+      "sha256": "63cf7d1bffa5c1d11ce891720a424b8fee82a9f6ac3332f741b87677d17cf1bf",
+      "pages": 40
     },
     "answers": {
       "url": "https://www.ipa.go.jp/shiken/mondai-kaiotu/nl10bi0000009lh8-att/2025r07h_sc_pm_ans.pdf",
-      "sha256": "06ba3ad4ac11a8e1b16626e9c3dcfbb5e0bcc0a6d7bee994e7c3913ece028d7e"
+      "sha256": "06ba3ad4ac11a8e1b16626e9c3dcfbb5e0bcc0a6d7bee994e7c3913ece028d7e",
+      "pages": 4
     },
     "commentary": {
       "url": "https://www.ipa.go.jp/shiken/mondai-kaiotu/nl10bi0000009lh8-att/2025r07h_sc_pm_cmnt.pdf",
-      "sha256": "ce73e66ee31b0a7ae7e476e75ee09de6e6512f9232f2ca78a4bea8e21f993117"
+      "sha256": "ce73e66ee31b0a7ae7e476e75ee09de6e6512f9232f2ca78a4bea8e21f993117",
+      "pages": 2
+    }
+  },
+  {
+    "id": "2024-autumn",
+    "label": "2024年 秋期",
+    "indexUrl": "https://www.ipa.go.jp/shiken/mondai-kaiotu/2024r06.html#aki_sc",
+    "questions": {
+      "url": "https://www.ipa.go.jp/shiken/mondai-kaiotu/m42obm000000afqx-att/2024r06a_sc_pm_qs.pdf",
+      "sha256": "f850e88fbd713b3c36d99d42ce2955850386c5e78fe62def62a64534cb4bf472",
+      "pages": 40
     },
-    "cases": [
-      {
-        "number": 1,
-        "title": "サプライチェーンのリスク対策",
-        "page": 2,
-        "sections": 5,
-        "answerPage": 1,
-        "commentaryPage": 1
-      },
-      {
-        "number": 2,
-        "title": "脆弱性管理",
-        "page": 10,
-        "sections": 6,
-        "answerPage": 2,
-        "commentaryPage": 1
-      },
-      {
-        "number": 3,
-        "title": "スマートフォン用アプリケーションプログラムの開発",
-        "page": 20,
-        "sections": 4,
-        "answerPage": 3,
-        "commentaryPage": 1
-      },
-      {
-        "number": 4,
-        "title": "IT資産管理及び脆弱性管理",
-        "page": 29,
-        "sections": 4,
-        "answerPage": 4,
-        "commentaryPage": 2
-      }
-    ]
+    "answers": {
+      "url": "https://www.ipa.go.jp/shiken/mondai-kaiotu/m42obm000000afqx-att/2024r06a_sc_pm_ans.pdf",
+      "sha256": "6071e14cf74ef5be4c9ad1fb913d4447da92a7a2584daa9a8b462ddc5165abc2",
+      "pages": 4
+    },
+    "commentary": {
+      "url": "https://www.ipa.go.jp/shiken/mondai-kaiotu/m42obm000000afqx-att/2024r06a_sc_pm_cmnt.pdf",
+      "sha256": "1846a6848f33f22bad6ae47551b318286efcf7102a04e0ccf7fb42f198c327cf",
+      "pages": 2
+    }
+  },
+  {
+    "id": "2024-spring",
+    "label": "2024年 春期",
+    "indexUrl": "https://www.ipa.go.jp/shiken/mondai-kaiotu/2024r06.html#haru_sc",
+    "questions": {
+      "url": "https://www.ipa.go.jp/shiken/mondai-kaiotu/m42obm000000afqx-att/2024r06h_sc_pm_qs.pdf",
+      "sha256": "96f9f59dc9f679c58f1e0a59aaf4594ed6479fece8b4b593a9569849203d0eb0",
+      "pages": 41
+    },
+    "answers": {
+      "url": "https://www.ipa.go.jp/shiken/mondai-kaiotu/m42obm000000afqx-att/2024r06h_sc_pm_ans.pdf",
+      "sha256": "6b306dbaab42bd9480f5fbc0a5dc14aebe0566f2bec1cbe153cc35ac6096c6bd",
+      "pages": 4
+    },
+    "commentary": {
+      "url": "https://www.ipa.go.jp/shiken/mondai-kaiotu/m42obm000000afqx-att/2024r06h_sc_pm_cmnt.pdf",
+      "sha256": "3e44913a721650f6f267ffc628fd7e5ac023fe7abcd45c0f252a2fc235c1268b",
+      "pages": 1
+    }
+  },
+  {
+    "id": "2023-autumn",
+    "label": "2023年 秋期",
+    "indexUrl": "https://www.ipa.go.jp/shiken/mondai-kaiotu/2023r05.html#aki_sc",
+    "questions": {
+      "url": "https://www.ipa.go.jp/shiken/mondai-kaiotu/ps6vr70000010d6y-att/2023r05a_sc_pm_qs.pdf",
+      "sha256": "f93ab7e4adecd524b22e59aaaddb7b5b720d981fecadd854d05f6c35b4c69592",
+      "pages": 32
+    },
+    "answers": {
+      "url": "https://www.ipa.go.jp/shiken/mondai-kaiotu/ps6vr70000010d6y-att/2023r05a_sc_pm_ans.pdf",
+      "sha256": "e5cd7fe051f7a05f6461569bd5cb2c7177398f1a601e4d147b3ba90364a0f8af",
+      "pages": 3
+    },
+    "commentary": {
+      "url": "https://www.ipa.go.jp/shiken/mondai-kaiotu/ps6vr70000010d6y-att/2023r05a_sc_pm_cmnt.pdf",
+      "sha256": "730f670b50830276f325cf9db5029771806a084a14b85bc9bf963b400914cd3c",
+      "pages": 2
+    }
   }
 ]

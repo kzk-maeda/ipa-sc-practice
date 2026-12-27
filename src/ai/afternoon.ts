@@ -1,7 +1,6 @@
 import type { AfternoonCase, AfternoonPaper } from '../corpus/afternoon'
-import { sectionsFor } from '../corpus/afternoon-fields'
+import { archive, sectionsFor } from '../corpus/afternoon-fields'
 import { asSheet, type Answers } from '../study/afternoon-answers'
-import { feedbackNotes } from '../corpus/afternoon-feedback'
 import type { Database } from '../database'
 import type { AiConfig } from './config'
 import { estimatedCost } from './responses'
@@ -16,7 +15,7 @@ const question = [
 ].join('\n')
 
 export function feedbackInput(paper: AfternoonPaper, item: AfternoonCase, answers: Answers) {
-  const notes = feedbackNotes[paper.id]?.[item.number]
+  const notes = archive[paper.id]?.[item.number - 1]?.notes
   const { legacy, fields } = asSheet(answers)
   if (!notes || notes.length !== item.sections || legacy.length !== notes.length) return null
   const sections = sectionsFor(paper.id, item.number)
