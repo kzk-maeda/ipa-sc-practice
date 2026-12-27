@@ -16,6 +16,14 @@ const infer: ErgoInference = async (_instructions, _input, _limit, _signal, onDe
 export default {
   fetch(request: Request, env: AppEnv['Bindings'], ctx: ExecutionContext) {
     const mode = request.headers.get('X-Test-AI')
+    if (mode === 'math') {
+      const explain: ErgoInference = async (_instructions, _input, _limit, _signal, onDelta) => {
+        const chunks = ['利用率を \\(\\rho\\) とすると\n\\[\nW_q=\\fra', 'c{\\rho}{\\mu(1-\\rho)}\n\\]', '\nとなります。']
+        for (const chunk of chunks) await onDelta?.(chunk)
+        return { answer: chunks.join(''), usage: { input: 80, output: 60 }, incomplete: false }
+      }
+      return app.fetch(request, { ...env, AI_MODE: 'ergo', ERGO_INFERENCE: explain }, ctx)
+    }
     if (mode === 'words') {
       const generate: ErgoInference = async (_instructions, input) => {
         const { words } = JSON.parse(input)

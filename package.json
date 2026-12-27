@@ -25,6 +25,7 @@
     "@strands-agents/sdk": "1.29.0",
     "hono": "4.13.19",
     "jose": "6.2.18",
+    "katex": "0.19.3",
     "markdown-it": "15.0.3",
     "pg": "^8.23.1",
     "ts-fsrs": "5.4.2",

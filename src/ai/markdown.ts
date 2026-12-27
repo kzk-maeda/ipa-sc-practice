@@ -1,10 +1,12 @@
 import type { ReviewPlan } from './recommend'
 import MarkdownIt from 'markdown-it'
+import { math } from './math'
 import { sourceUrl, type WebEvidence } from './web'
 
 // Answers are untrusted. Keep HTML escaped and never load media or navigate from model output.
 const markdown = new MarkdownIt({ html: false, breaks: true })
 markdown.disable(['image', 'link', 'autolink', 'reference'])
+markdown.use(math)
 
 const rules = markdown.renderer.rules
 rules.table_open = () => '<div class="ai-table" tabindex="0" role="region" aria-label="解説の表"><table>\n'
