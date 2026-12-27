@@ -1,3 +1,4 @@
+import { samplePDF } from './pdf'
 import { expect, test } from '@playwright/test'
 import source from '../src/corpus/2025-spring-source.json' with { type: 'json' }
 import a2Sources from '../src/corpus/a2-sources.json' with { type: 'json' }
@@ -254,22 +255,7 @@ test.describe('inline problem PDF', () => {
   test.use({ javaScriptEnabled: true, viewport: { width: 1200, height: 900 }, isMobile: false, hasTouch: false })
 
   test('shows the selected page beside the choices and stacks them on a narrow screen', async ({ page, context }) => {
-    const drawing = '0.3 g 40 40 120 150 re f\n'
-    const sheet = '<< /Type /Page /Parent 2 0 R /MediaBox [0 0 400 500] /Contents 6 0 R >>'
-    const objects = [
-      '<< /Type /Catalog /Pages 2 0 R >>',
-      '<< /Type /Pages /Kids [3 0 R 4 0 R 5 0 R] /Count 3 >>',
-      sheet, sheet, sheet,
-      `<< /Length ${drawing.length} >>\nstream\n${drawing}endstream`,
-    ]
-    let pdf = '%PDF-1.4\n'
-    const offsets = objects.map((object, index) => {
-      const offset = pdf.length
-      pdf += `${index + 1} 0 obj\n${object}\nendobj\n`
-      return String(offset).padStart(10, '0')
-    })
-    const xref = pdf.length
-    pdf += `xref\n0 7\n0000000000 65535 f \n${offsets.map(offset => `${offset} 00000 n \n`).join('')}trailer\n<< /Size 7 /Root 1 0 R >>\nstartxref\n${xref}\n%%EOF\n`
+    const pdf = samplePDF(3)
     await page.route('**/booklets/**', route => route.fulfill({ contentType: 'application/pdf', body: pdf }))
 
     await page.goto('/catalog?subject=a2&year=2017')

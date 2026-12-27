@@ -1,15 +1,17 @@
 import { renderAnswer } from '/vendor/markdown.js'
 import { questionMicros, usd } from '/vendor/pricing.js'
 
-const form = document.querySelector('[data-ai-form]')
-if (form) {
+export function mountChat(section) {
+  if (!section.isConnected) return
+  const form = section.querySelector('[data-ai-form]')
+  if (!form) return
   const fieldset = form.querySelector('fieldset')
   const requestId = form.querySelector('[name=clientRequestId]')
   const textarea = form.querySelector('[name=question]')
   const booklet = form.querySelector('[name=bookletText]')
-  const status = document.querySelector('.ai-status')
-  const turns = document.querySelector('[data-ai-turns]')
-  const clear = document.querySelector('[data-ai-clear]')
+  const status = section.querySelector('.ai-status')
+  const turns = section.querySelector('[data-ai-turns]')
+  const clear = section.querySelector('[data-ai-clear]')
   const clearButton = clear.querySelector('button')
   const panel = form.querySelector('.ai-costs')
   const nextCost = panel.querySelector('[data-next-cost]')

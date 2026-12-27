@@ -1,5 +1,5 @@
-const reviewForm = document.querySelector('[data-review-form]')
-if (reviewForm) {
+export function mountReview(reviewForm) {
+  if (!reviewForm) return
   const button = reviewForm.querySelector('button')
   const nextMark = reviewForm.querySelector('[name=marked]')
   const status = reviewForm.querySelector('[role=status]')

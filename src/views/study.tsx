@@ -88,7 +88,7 @@ export function ChoiceFields({ item }: { item: Item }) {
 
 function AnswerForm({ exam, item, session }: { exam: ExamForm; item: Item; session?: Session }) {
   const clientId = crypto.randomUUID()
-  return <form method="post" action={session ? `${itemUrl(session.id, item.number)}/answer` : '/sessions'}>
+  return <form data-answer-form method="post" action={session ? `${itemUrl(session.id, item.number)}/answer` : '/sessions'}>
     <input type="hidden" name="clientAttemptId" value={clientId} />
     {!session && <>
       <input type="hidden" name="clientSessionId" value={clientId} />
@@ -145,7 +145,6 @@ function AnswerResult({ exam, item, attempt, session, attempts, marked, ai }: {
           ? <a class="button" href={itemUrl(session.id, next.number)}>{next.number > item.number ? '次の問題' : '未回答の問題へ'}</a>
           : <a class="button" href={`/sessions/${session.id}/summary`}>演習結果を見る</a>}
       </div>
-      <script src="/review.js" defer></script>
     </section>
     {ai && <AiSection {...{ ai, exam, item, url }} />}
   </>
@@ -183,10 +182,11 @@ export function StudyPage({ exam, item, session, attempts, marked = false, ai, s
       <div><p class="eyebrow">{exam.subject} <span>/</span> {label}</p><h1>{heading}</h1><p>{examName} ・ 全{exam.questionCount}問</p></div>
       <a class="button secondary" href={`/catalog?subject=${slug}&year=${exam.year}`}>年度・期を選ぶ</a>
     </header>
-    <div class={withPreview ? 'study-layout booklet-layout' : 'study-layout'}>
+    <div data-study={session?.id ?? ''} data-position={item.number} class={withPreview ? 'study-layout booklet-layout' : 'study-layout'}>
       {withPreview && <BookletPreview localPdf={`/booklets/${exam.id}/${exam.version}`} source={exam.questions.url} page={item.page} />}
       {question}
       <SessionProgress {...{ exam, item, session, attempts }} />
     </div>
+    <script type="module" src="/study.js"></script>
   </Layout>
 }
