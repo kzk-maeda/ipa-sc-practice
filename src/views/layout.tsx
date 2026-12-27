@@ -32,6 +32,7 @@ export function Layout({ title, active, subject = 'A-1', stylesheets, children }
         <link rel="apple-touch-icon" sizes="180x180" href="/icons/sc-180.png" />
         <link rel="icon" type="image/png" sizes="192x192" href="/icons/sc-192.png" />
         <link rel="stylesheet" href="/styles.css" />
+        {active === 'study' && <link rel="stylesheet" href="/chat.css" />}
         {stylesheets?.map(href => <link rel="stylesheet" href={href} />)}
       </head>
       <body>

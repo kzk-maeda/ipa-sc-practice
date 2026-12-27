@@ -4,14 +4,21 @@ const study = document.querySelector('[data-study]')
 const session = study.dataset.study
 const prefix = '/sessions/' + session + '/items/'
 const choices = new Map()
+const chats = new Map()
+let bindings
+let reader
 let navigation
 let grading
 
 function mount() {
-  const preview = study.querySelector('[data-booklet]')
-  if (preview) void import('./booklet.js').then(module => module.mountBooklet(preview))
   const section = study.querySelector('#ai')
-  if (section) void import('./ai.js').then(module => module.mountChat(section))
+  const saved = chats.get(study.dataset.position)
+  if (section && saved) section.replaceWith(saved)
+  else if (section) void import('./ai.js').then(module => module.mountChat(section))
+  const preview = study.querySelector('[data-booklet]')
+  bindings = new AbortController()
+  const { signal } = bindings
+  reader = preview && import('./booklet.js').then(module => module.mountBooklet(preview, signal))
   mountReview(study.querySelector('[data-review-form]'))
 
   const form = study.querySelector('[data-answer-form]')
@@ -21,6 +28,26 @@ function mount() {
     form.elements.confidence.value = draft.confidence
   }
 }
+
+study.addEventListener('chat-open', async event => {
+  // Preserve the live stream, draft and local OCR edits separately per question.
+  const section = event.target
+  chats.set(study.dataset.position, section)
+  const material = section.querySelector('[name=bookletText]')
+  if (!material || material.value.trim() || material.readOnly) return
+  const notice = section.querySelector('[data-scan-status]')
+  notice.textContent = '冊子を準備中…'
+  material.readOnly = true
+  try {
+    const scan = await reader
+    if (!scan || !section.isConnected) throw new Error('No booklet')
+    await scan()
+  } catch {
+    material.readOnly = false
+    notice.textContent = '読めませんでした。手入力してください。'
+    material.closest('details').open = true
+  }
+})
 
 function isQuestion(url) {
   return session && url.origin === location.origin && url.pathname.startsWith(prefix) &&
@@ -64,6 +91,8 @@ async function navigate(url, action, form) {
     if (action === 'push') history.pushState(null, '', url)
     if (action === 'replace') history.replaceState(null, '', url)
     document.title = template.content.querySelector('title').textContent
+    bindings.abort()
+    study.querySelector('#ai')?.dispatchEvent(new Event('study-leave'))
     study.className = next.className
     study.dataset.position = next.dataset.position
     study.replaceChildren(...next.childNodes)

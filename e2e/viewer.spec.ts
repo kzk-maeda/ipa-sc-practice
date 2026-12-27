@@ -53,3 +53,101 @@ test('question links, back and grading reuse one booklet and preserve choices by
   expect(downloads).toBe(1)
   expect(loads).toBe(1)
 })
+
+test('booklet chat reads on open, keeps edits per question and allows manual recovery', async ({ page, baseURL }) => {
+  const path = await start(page, baseURL!)
+  for (const number of [1, 2]) {
+    await page.request.post(path + number + '/answer', {
+      headers: { Origin: baseURL!, Accept: 'application/json' },
+      data: { choice: 'ア', clientAttemptId: crypto.randomUUID() },
+    })
+  }
+  let scans = 0
+  let posts = 0
+  await page.route('**/booklets/**', route => route.fulfill({ contentType: 'application/pdf', body: samplePDF(5) }))
+  await page.route('**/booklet-scan.js', route => {
+    scans++
+    return route.fulfill({ contentType: 'text/javascript', body: `
+      export async function readQuestion(image, index, count) {
+        if (index !== 0 || count !== 2) throw new Error('No text')
+        return '問1の文章'
+      }` })
+  })
+  page.on('request', request => { if (request.url().endsWith('/ai') && request.method() === 'POST') posts++ })
+  await page.goto(path + 1)
+  const open = page.getByRole('button', { name: 'AI解説を開く' })
+  const close = page.getByRole('button', { name: 'AI解説を閉じる' })
+  const material = page.locator('[name=bookletText]')
+  const input = page.getByLabel('質問', { exact: true })
+  await page.getByRole('button', { name: '次のページ' }).click()
+  await expect(page.locator('[data-page-label]')).toHaveText('4 / 5ページ')
+  expect(scans).toBe(0)
+  await open.click()
+  await expect(page.getByRole('dialog')).toHaveAccessibleName(/問1/)
+  await expect(material).toHaveValue('問1の文章')
+  await expect(page.locator('[data-page-label]')).toHaveText('3 / 5ページ')
+  expect(posts).toBe(0)
+  await page.locator('.ai-booklet summary').click()
+  await material.fill('問1の修正済みの文章')
+  await page.locator('.ai-booklet summary').click()
+  await input.fill('問1の下書き')
+  await close.click()
+  await page.locator('.question-grid a').nth(1).click()
+  await expect(page.locator('#question-title')).toContainText('02')
+  await open.click()
+  await expect(material).toBeVisible()
+  await expect(input).toHaveValue('')
+  await expect(material).toHaveValue('')
+  await material.fill('問2の文章と選択肢')
+  await page.getByRole('button', { name: '解き方の考え方' }).click()
+  await expect(page.locator('.ai-answer strong').first()).toHaveText('ウの 6000 番地')
+  await close.click()
+  await page.goBack()
+  await expect(page.locator('#question-title')).toContainText('01')
+  await open.click()
+  await expect(input).toHaveValue('問1の下書き')
+  await expect(material).toHaveValue('問1の修正済みの文章')
+  await expect(page.locator('.ai-turn')).toHaveCount(0)
+  expect(posts).toBe(1)
+})
+
+test.describe('desktop chat window', () => {
+  test.use({ viewport: { width: 1260, height: 920 }, isMobile: false, hasTouch: false })
+
+  test('moves, resizes, maximizes and closes without losing a draft', async ({ page, baseURL }) => {
+    const path = await start(page, baseURL!)
+    await page.request.post(path + '1/answer', {
+      headers: { Origin: baseURL!, Accept: 'application/json' },
+      data: { choice: 'ア', clientAttemptId: crypto.randomUUID() },
+    })
+    await page.route('**/booklets/**', route => route.abort())
+    await page.goto(path + 1)
+    const open = page.getByRole('button', { name: 'AI解説を開く' })
+    await open.click()
+    const dialog = page.getByRole('dialog')
+    await expect(dialog).toBeVisible()
+    const initial = (await dialog.boundingBox())!
+    async function drag(selector: string, dx: number, dy: number) {
+      const { x, y } = (await dialog.locator(selector).boundingBox())!
+      await page.mouse.move(x + 8, y + 8)
+      await page.mouse.down()
+      await page.mouse.move(x + 8 + dx, y + 8 + dy, { steps: 6 })
+      await page.mouse.up()
+    }
+    await drag('.ai-heading', -200, -80)
+    expect((await dialog.boundingBox())!.x).toBeLessThan(initial.x - 150)
+    await drag('.chat-resize', 120, 60)
+    const resized = (await dialog.boundingBox())!
+    expect(resized.width).toBeGreaterThan(initial.width + 80)
+    await dialog.getByRole('button', { name: '最大化' }).click()
+    expect((await dialog.boundingBox())!.width).toBeGreaterThan(1200)
+    await dialog.getByRole('button', { name: '元のサイズに戻す' }).click()
+    expect((await dialog.boundingBox())!.width).toBe(resized.width)
+    const input = page.getByLabel('質問', { exact: true })
+    await input.fill('この問題の下書き')
+    await page.keyboard.press('Escape')
+    await expect(dialog).not.toBeVisible()
+    await open.click()
+    await expect(input).toHaveValue('この問題の下書き')
+  })
+})

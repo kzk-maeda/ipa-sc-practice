@@ -1,0 +1,79 @@
+[data-chat-open] { gap: 9px; width: 100%; background: var(--navy); border-color: var(--navy); }
+[data-chat-open][hidden], .chat-tools { display: none; }
+.chat-window {
+  position: fixed; inset: auto; padding: 0; margin: 0; z-index: 10;
+  max-width: none; max-height: none; overflow: hidden; color: var(--ink);
+  border: 1px solid #cbd8e8; border-radius: 18px; background: var(--paper);
+  box-shadow: 0 18px 64px #132d523b, 0 3px 14px #132d5214;
+}
+.chat-window .chat-panel { height: 100%; display: flex; flex-direction: column; }
+.chat-window .ai-heading {
+  background: var(--navy); color: white; padding: 8px 9px 8px 18px; gap: 8px;
+  margin: 0; cursor: move; touch-action: none; user-select: none; -webkit-user-select: none;
+}
+.chat-window.expanded .ai-heading { cursor: auto; }
+.chat-window .ai-heading span { color: #daecff; }
+.ai-heading h3 { margin-right: auto; outline: none; }
+.ai-heading [data-ai-clear] { margin: 0; }
+.chat-window .chat-tools { display: flex; }
+.ai-heading button {
+  background: transparent; border: 0; color: inherit;
+  min-height: 36px; width: 36px; padding: 0; font-size: 1.35rem; font-weight: 400;
+}
+.ai-heading button:hover { background: #ffffff24; }
+.ai-heading button:focus-visible { outline-color: #80c2ff; outline-offset: 0; }
+.chat-resize {
+  position: absolute; right: 0; bottom: 0; cursor: nwse-resize;
+  touch-action: none; width: 24px; height: 24px;
+}
+.chat-resize::before {
+  content: ''; position: absolute; inset: 5px 6px 6px 5px;
+  background: repeating-linear-gradient(135deg, transparent 0 2px, var(--muted) 2px 4px);
+  clip-path: polygon(100% 0, 100% 100%, 0 100%);
+}
+.expanded .chat-resize { display: none; }
+.chat-log {
+  min-height: 0; flex: 1; padding: 16px; background: #f4f7fb;
+  font-size: .9375rem; overflow: auto; overscroll-behavior: contain;
+}
+.chat-welcome, .chat-log .ai-answer {
+  width: fit-content; max-width: 100%; padding: 12px 14px;
+  background: white; border: 1px solid var(--border); border-radius: 4px 16px 16px;
+}
+.chat-welcome { margin-top: 6px; color: var(--navy); }
+.chat-welcome p { font-size: .84rem; color: var(--muted); }
+.chat-log:has(.ai-turn) .chat-welcome, .ai-turns:empty { display: none; }
+.chat-log .ai-turns { margin: 0; gap: 18px; grid-template-columns: minmax(0, 1fr); }
+.chat-log .ai-turn > p {
+  margin: 0 0 12px auto; width: fit-content; max-width: 88%;
+  background: var(--blue); color: white; padding: 9px 14px; border-radius: 16px 4px 16px 16px;
+}
+.chat-log .ai-turn > p b { position: absolute; clip-path: inset(50%); }
+.chat-log .ai-turn > small, .chat-estimates { color: var(--muted); font-size: .75rem; overflow-wrap: anywhere; }
+.chat-log .ai-status { margin: .5em 0 0; color: var(--blue-dark); font-size: .8125rem; }
+.chat-window [data-ai-form] {
+  flex: none; max-height: 60%; padding: 10px 16px 17px;
+  overflow: auto; border-top: 1px solid var(--border); overscroll-behavior: contain;
+}
+.chat-panel .ai-booklet { margin: 0 0 8px; color: var(--muted); font-size: .8125rem; }
+.chat-panel .ai-booklet summary { color: var(--navy); font-weight: 650; padding: 4px 0; }
+.chat-panel .ai-booklet summary span { margin-left: 6px; color: var(--muted); font-weight: 400; }
+.chat-panel .ai-booklet textarea { font-size: 1rem; }
+.chat-panel fieldset { display: flex; flex-direction: column; gap: 10px; }
+.chat-panel .ai-prompts { gap: 6px; }
+.chat-panel .ai-prompts button { font-size: .765rem; min-height: 33px; border-radius: 18px; padding: 5px 10px; }
+.chat-panel .ai-prompts [data-review-prompt] { background: var(--blue-soft); border-color: transparent; }
+.chat-input {
+  order: 1; display: flex; align-items: flex-end; padding: 6px; gap: 6px;
+  border-radius: 16px; border: 1px solid #b8cbe1;
+}
+.chat-input:focus-within { outline: 2px solid var(--blue); }
+.chat-input textarea { flex: 1; min-width: 0; border: 0; margin: 0; padding: 4px 6px; line-height: 1.45; resize: none; outline: none; }
+.chat-input button { border-radius: 50%; width: 39px; min-height: 39px; padding: 0; }
+.chat-window .chat-panel > .ai-prompts, .chat-window .chat-panel > .ai-answer { margin: 14px; }
+@media (max-height: 540px), (max-width: 370px) {
+  .chat-window .ai-prompts { flex-wrap: nowrap; overflow: auto; }
+  .chat-window .ai-prompts button { white-space: nowrap; }
+  .chat-window [data-ai-form] { padding: 6px 13px 12px; }
+  .chat-window .ai-heading { padding-block: 3px; }
+}
