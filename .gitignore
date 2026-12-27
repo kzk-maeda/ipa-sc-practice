@@ -169,6 +169,7 @@ terraform.tfstate.d/
 *.tfstate.*
 *.tfvars
 *.tfvars.json
+!/infra/aws/staging-ai.tfvars
 *.tfplan
 .terraformrc
 terraform.rc
