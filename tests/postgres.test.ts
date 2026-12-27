@@ -3,7 +3,7 @@ import { readFileSync, readdirSync } from 'node:fs'
 import test from 'node:test'
 import pg from 'pg'
 import { checkGeneration } from './word-generation'
-import { checkWords } from './word-storage'
+import { checkIntervalMigration, checkWords } from './word-storage'
 import { PgDatabase } from '../src/aws/postgres'
 import { defaultExam } from '../src/corpus/catalog'
 import { reviewAnswer, reviewItems } from '../src/study/review'
@@ -27,6 +27,9 @@ test('PostgreSQL grades and resumes sessions and serializes competing AI budget 
   for (const name of readdirSync('migrations/postgres').filter(name => name.endsWith('.sql')).sort()) {
     await pool.query(readFileSync('migrations/postgres/' + name, 'utf8'))
   }
+  await checkIntervalMigration(db, async () => {
+    await pool.query(readFileSync('migrations/postgres/009_word_interval.sql', 'utf8'))
+  })
   await checkWords(db)
   await checkGeneration(db)
   const user = 'test-user'

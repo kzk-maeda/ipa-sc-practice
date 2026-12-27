@@ -19,7 +19,7 @@ test('mobile flashcards work without scripts and only a rating schedules a revie
   await expect(front).toContainText('RPO')
   await front.tap()
   const rating = page.getByRole('button', { name: /思い出せた/ })
-  await expect(rating).toContainText('10分後')
+  await expect(rating).toContainText('1日後')
   const bounds = (await rating.boundingBox())!
   expect(bounds.x + bounds.width).toBeLessThanOrEqual(page.viewportSize()!.width)
   await rating.tap()
