@@ -33,10 +33,7 @@ function ChatIcon() {
 export function AiSection({ ai, exam, item, url }: { ai: AiPanel; exam: ExamForm; item: Item; url: string }) {
   const last = ai.mode === 'stub' ? undefined : ai.turns.at(-1)
   const draft = last?.state === 'failed' && last.purpose === 'explanation' ? last.question : ''
-  return <section id="ai" class="ai-section" aria-label="AI解説">
-    <button type="button" data-chat-open hidden aria-haspopup="dialog" aria-expanded="false">
-      <ChatIcon />AI解説を開く
-    </button>
+  const panel =
     <div class="chat-panel">
       <div class="ai-heading">
         <ChatIcon />
@@ -55,7 +52,7 @@ export function AiSection({ ai, exam, item, url }: { ai: AiPanel; exam: ExamForm
               <path d="M4 10V4h6m4 0h6v6m0 4v6h-6m-4 0H4v-6" />
             </svg>
           </button>
-          <button type="button" data-close aria-label="AI解説を閉じる" title="閉じる">×</button>
+          <button type="button" data-close popovertarget="ai-window" popovertargetaction="hide" aria-label="AI解説を閉じる" title="閉じる">×</button>
         </div>
       </div>
       {ai.mode === 'stub' ? <>
@@ -107,6 +104,13 @@ export function AiSection({ ai, exam, item, url }: { ai: AiPanel; exam: ExamForm
           </fieldset>
         </form>
       </>}
+    </div>
+  return <section id="ai" class="ai-section" aria-label="AI解説">
+    <button type="button" data-chat-open popovertarget="ai-window" popovertargetaction="show" aria-haspopup="dialog">
+      <ChatIcon />AI解説を開く
+    </button>
+    <div id="ai-window" class="chat-window" role="dialog" aria-labelledby="ai-title" popover="manual">
+      {panel}
     </div>
   </section>
 }

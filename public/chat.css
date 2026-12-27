@@ -1,5 +1,13 @@
 [data-chat-open] { gap: 9px; width: 100%; background: var(--navy); border-color: var(--navy); }
-[data-chat-open][hidden], .chat-tools { display: none; }
+.chat-window:not(.enhanced) [data-expand] { display: none; }
+.chat-window:not(.enhanced) {
+  right: 8px; bottom: 8px; width: min(460px, 100% - 16px);
+  height: min(640px, 100% - 16px); resize: both;
+}
+@supports not selector(:popover-open) {
+  [data-chat-open][popovertarget], .chat-window:not(.enhanced) .chat-tools { display: none; }
+  .chat-window:not(.enhanced) { position: static; width: auto; height: auto; }
+}
 .chat-window {
   position: fixed; inset: auto; padding: 0; margin: 0; z-index: 10;
   max-width: none; max-height: none; overflow: hidden; color: var(--ink);

@@ -190,6 +190,6 @@ export function StudyPage({ exam, item, session, attempts, marked = false, ai, s
       {question}
       <SessionProgress {...{ exam, item, session, attempts }} />
     </div>
-    <script type="module" src="/study.js"></script>
+    <script type="module" src="/vendor/study.js"></script>
   </Layout>
 }

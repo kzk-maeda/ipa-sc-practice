@@ -1,4 +1,5 @@
 import { mountReview } from './review.js'
+import { mountChat } from './ai.js'
 
 const study = document.querySelector('[data-study]')
 const session = study.dataset.study
@@ -14,11 +15,12 @@ function mount() {
   const section = study.querySelector('#ai')
   const saved = chats.get(study.dataset.position)
   if (section && saved) section.replaceWith(saved)
-  else if (section) void import('./ai.js').then(module => module.mountChat(section))
   const preview = study.querySelector('[data-booklet]')
   bindings = new AbortController()
   const { signal } = bindings
-  reader = preview && import('./booklet.js').then(module => module.mountBooklet(preview, signal))
+  reader = preview && import('/booklet.js').then(module => module.mountBooklet(preview, signal))
+  // Restoring an open chat can start OCR synchronously, after this question's reader is set.
+  if (section && !saved) mountChat(section)
   mountReview(study.querySelector('[data-review-form]'))
 
   const form = study.querySelector('[data-answer-form]')
