@@ -52,7 +52,7 @@
 }
 @media (max-width: 540px) {
   .word-shell nav { width: 100%; justify-content: space-between; }
-  .word-shell nav a { padding-inline: 6px; }
+  .word-shell nav a { padding-inline: 4px; font-size: clamp(.75rem, 3.4vw, .875rem); }
   .word-banner { padding: 16px; }
   .word-banner .button, .word-editor button { width: 100%; }
   .word-ratings { grid-template-columns: repeat(2, minmax(0, 1fr)); }
@@ -73,3 +73,12 @@
 .word-options small { display: block; color: var(--muted); }
 .word-picker button:disabled { opacity: .65; }
 .word-picker [data-word-progress] { padding: 10px; color: var(--navy); background: var(--blue-soft); border-radius: 8px; }
+
+.word-genre > summary { display: flex; gap: 10px; align-items: center; padding: 14px 18px; list-style: none; color: var(--navy); }
+.word-genre > summary::-webkit-details-marker { display: none; }
+.word-genre > summary b { margin-left: auto; flex: none; font-size: .875rem; border-radius: 20px; padding: 2px 12px; color: var(--blue-dark); background: var(--blue-soft); }
+.word-genre > summary::after { content: ""; width: 8px; height: 8px; border: solid var(--muted); border-width: 0 2px 2px 0; flex: none; transform: rotate(45deg); }
+.word-genre[open] > summary::after { transform: rotate(225deg); }
+.word-genre .word-list { border-top: 1px solid var(--border); }
+.word-genre .word-list a { padding-block: 10px; }
+.genre-all { display: block; text-align: center; border-top: 1px solid var(--border); padding: 14px; font-size: .9rem; font-weight: 700; }

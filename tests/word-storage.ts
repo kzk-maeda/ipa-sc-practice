@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict'
 import type { Database } from '../src/database'
+import { wordGenres } from '../src/vocabulary/library'
 import { gradeWord, nextWord, registerWords, wordById, wordSources, wordSummary } from '../src/vocabulary/store'
 
 const now = Date.parse('2026-12-26T09:00:00+09:00')
@@ -17,6 +18,11 @@ export async function checkWords(db: Database) {
   const { id } = results[0].created[0]
   assert.equal(await wordById(db, 'another', id), null)
   assert.equal((await registerWords(db, user, 'registration', [{ ...lru, term: 'FIFO' }], now)).state, 'conflict')
+  const [group] = await wordGenres(db, user)
+  assert.equal(group.category, 'systems')
+  assert.equal(group.total, 1)
+  assert.equal(group.words[0].term, 'LRU')
+  assert.equal((await wordGenres(db, 'another')).length, 0)
   const grade = { id, event: 'one', revision: 1, rating: 3 as const }
   const attempt = await gradeWord(db, user, grade, now)
   assert.equal(attempt?.next_due, now + 86_400_000)

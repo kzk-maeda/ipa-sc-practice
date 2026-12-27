@@ -7,6 +7,30 @@ export const pageSize = 25
 export const statuses = { new: '未学習', due: '復習の時間', waiting: '復習待ち', paused: '一時停止', draft: '解説待ち' }
 export type Filter = { category?: string; importance?: string; state?: string; q?: string }
 
+type GenreWord = Pick<Word, 'id' | 'term' | 'sense' | 'importance' | 'paused' | 'due_at' | 'generation_until'> & {
+  ready: number
+}
+export type WordGenre = { category: string; total: number; words: GenreWord[] }
+
+export async function wordGenres(db: Database, user: string) {
+  // Bound each section independently. A large category must not hide smaller ones.
+  const rows = await db.prepare(`SELECT * FROM (
+    SELECT category, id, term, sense, importance, paused, due_at, generation_until,
+      CASE WHEN definition <> '' THEN 1 ELSE 0 END AS ready,
+      COUNT(*) OVER (PARTITION BY category) AS total,
+      ROW_NUMBER() OVER (PARTITION BY category ORDER BY LOWER(term), sense, id) AS position
+    FROM word_cards WHERE user_id = ?
+  ) AS ranked WHERE position <= 8 ORDER BY total DESC, category, position`)
+    .bind(user).all<GenreWord & { category: string; total: number }>()
+  const groups = new Map<string, WordGenre>()
+  for (const row of rows.results) {
+    const { category, total } = row
+    if (!groups.has(category)) groups.set(category, { category, total, words: [] })
+    groups.get(category)!.words.push(row)
+  }
+  return [...groups.values()]
+}
+
 export async function listWords(db: Database, user: string, filter: Filter, now: number, page: number) {
   const criteria = ['user_id = ?']
   const bindings: (string | number)[] = [user]

@@ -1,7 +1,7 @@
 import type { Child } from 'hono/jsx'
 import { usd } from '../ai/pricing'
 import { categories, getItemById, subjects, type Category } from '../corpus/catalog'
-import { type Filter, type History, pageSize, statuses } from '../vocabulary/library'
+import { type Filter, type History, type WordGenre, pageSize, statuses } from '../vocabulary/library'
 import { grades, intervalLabel, ratingNames } from '../vocabulary/schedule'
 import { importanceNames, type Source, type Word, type WordSummary } from '../vocabulary/store'
 import { Layout } from './layout'
@@ -11,7 +11,7 @@ const dateFormat = new Intl.DateTimeFormat('ja-JP', {
 })
 export const dateLabel = (time: number) => dateFormat.format(time)
 const field = (key: string) => categories[key as Category]?.label ?? '未分類'
-const url = (card: Word) => '/words/' + card.id
+const url = (card: Pick<Word, 'id'>) => '/words/' + card.id
 
 export function WordBanner({ summary, home }: { summary: WordSummary; home?: boolean }) {
   const { total, fresh, due, upcoming, drafts } = summary
@@ -30,7 +30,7 @@ export function WordBanner({ summary, home }: { summary: WordSummary; home?: boo
 }
 
 function Shell({ active, children }: { active: string; children: Child }) {
-  const pages = [['/words', '単語一覧'], ['/words/study', '単語学習'], ['/words/history', '学習履歴'], ['/words/new', '手入力']]
+  const pages = [['/words', '単語一覧'], ['/words/genres', 'ジャンル別'], ['/words/study', '単語学習'], ['/words/history', '学習履歴'], ['/words/new', '手入力']]
   return <Layout title="単語帳" active="words" stylesheets={['/words.css']}>
     <div class="word-shell">
       <header><h1>単語帳</h1><nav aria-label="単語帳">{pages.map(([href, title]) =>
@@ -62,8 +62,9 @@ function Importance({ selected, all }: { selected?: string; all?: boolean }) {
   </select>
 }
 
-function Status({ word, now }: { word: Word; now: number }) {
-  const status = !word.definition ? (word.generation_until ?? 0) > now ? '生成中' : '要確認' :
+function Status({ word, now }: { word: Word | WordGenre['words'][number]; now: number }) {
+  const ready = 'ready' in word ? word.ready : word.definition
+  const status = !ready ? (word.generation_until ?? 0) > now ? '生成中' : '要確認' :
     word.paused ? '一時停止' : !word.due_at ? '未学習' : word.due_at <= now ? '復習の時間' : '次回 ' + dateLabel(word.due_at)
   return <span class="word-status">{status}</span>
 }
@@ -96,6 +97,31 @@ export function WordList({ cards, summary, filter, page, now, notice }: {
       </details>
     </>}
     <p class="word-muted">復習間隔は最短12時間で、FSRSで計算します。単語の評価は過去問の成績や復習日に影響しません。</p>
+  </Shell>
+}
+
+export function WordGenres({ groups, now }: { groups: WordGenre[]; now: number }) {
+  const count = groups.reduce((n, group) => n + group.total, 0)
+  return <Shell active="/words/genres">
+    <div class="word-between">
+      <h2>ジャンル別の単語</h2>
+      <span class="word-muted">{groups.length}ジャンル　{count}語</span>
+    </div>
+    {!groups.length && <section class="word-panel panel">
+      <p>単語を登録すると、分野ごとにここに並びます。</p>
+      <div class="inline-actions"><a class="button" href="/words/new">単語を登録する</a>
+        <a href="/study">午前演習から追加する</a></div>
+    </section>}
+    {groups.map(({ category, total, words }) => <details class="panel word-genre" open>
+      <summary><span>{field(category)}</span><b>{total}語</b></summary>
+      <ul class="word-list">{words.map(word => <li><a href={url(word)}>
+        <div><strong>{word.term}</strong>{word.sense && '（' + word.sense + '）'}
+          <small>重要度 {importanceNames[word.importance]}</small></div>
+        <Status word={word} now={now} />
+      </a></li>)}</ul>
+      {total > words.length && <a class="genre-all" href={'/words?category=' + encodeURIComponent(category)}>
+        {field(category)}の全{total}語を見る</a>}
+    </details>)}
   </Shell>
 }
 
