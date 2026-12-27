@@ -150,6 +150,10 @@ HTTPSで公開したアプリにログインし、iPhoneではSafariの共有メ
 `npm run check` は TypeScript の型検査と Oxlint を実行します。`npm run lint` で
 手書きのブラウザ JS を含む lint だけを実行できます。`public/vendor/` は生成物のため除外します。
 
+`npm test` では esbuild の依存グラフも検査します。AWS SDK と PostgreSQL は
+`src/aws/` に閉じ、学習ロジックから画面への逆向きの参照や実行時の循環参照を検出します。
+問題画面ではチャット単体で起動できるよう、Markdown と PDF を動的に読み込みます。
+
 ```sh
 npm run check
 npm test
