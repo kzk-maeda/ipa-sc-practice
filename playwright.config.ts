@@ -5,6 +5,8 @@ const study = '**/study.spec.ts'
 
 export default defineConfig({
   testDir: './e2e',
+  forbidOnly: !!process.env.CI,
+  failOnFlakyTests: true,
   // The full 30- and 25-question flows take about as long as all other tests.
   projects: [
     { name: 'study', testMatch: study },

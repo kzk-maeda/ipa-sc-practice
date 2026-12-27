@@ -14,8 +14,10 @@ import { dashboardData } from '../src/study/dashboard'
 import { completeReview } from '../src/ai/recommend'
 import { aiConfig } from '../src/ai/config'
 
+if (process.env.CI && !process.env.PG_TEST_URL) throw new Error('CI requires PG_TEST_URL for the PostgreSQL integration test')
+
 test('PostgreSQL grades and resumes sessions and serializes competing AI budget reservations', {
-  skip: !process.env.PG_TEST_URL && 'Set PG_TEST_URL for the PostgreSQL integration test',
+  skip: !process.env.PG_TEST_URL,
 }, async t => {
   const schema = 'test_' + crypto.randomUUID().replaceAll('-', '')
   const pool = new pg.Pool({ connectionString: process.env.PG_TEST_URL, options: '-c search_path=' + schema })

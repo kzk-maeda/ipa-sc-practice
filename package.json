@@ -9,7 +9,9 @@
   "scripts": {
     "setup": "wrangler d1 migrations apply DB --env local --local",
     "dev": "node scripts/dev.mjs",
-    "check": "tsc --noEmit && npm run lint",
+    "check": "tsc --noEmit && npm run lint && npm run test:guard",
+    "test:guard": "node scripts/check-tests.mjs",
+    "agent:verify": "npm run check && npm test && npm run build:aws && npm run test:e2e",
     "lint": "oxlint --deny-warnings src public scripts tests e2e playwright.config.ts",
     "test": "tsx --test tests/*.test.ts tests/*.test.mjs",
     "test:e2e": "playwright test",
