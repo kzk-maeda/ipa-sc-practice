@@ -1,5 +1,5 @@
 const deck = document.querySelector('[data-word-deck]')
-const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)')
+const reducedMotion = () => matchMedia('(prefers-reduced-motion: reduce)').matches
 let saving = false
 
 function enableCard() {
@@ -12,6 +12,7 @@ function enableCard() {
   let gesture
   let suppressClick = false
   let turning = false
+  let showBack = card.open
 
   const button = rating => form.querySelector('button[value="' + rating + '"]')
   function indicate(rating) {
@@ -35,19 +36,28 @@ function enableCard() {
   card.addEventListener('click', async event => {
     if (event.target.closest('a, button')) return
     event.preventDefault()
-    if (saving || turning || (suppressClick && event.detail !== 0)) return
-    if (reducedMotion.matches || !card.animate) {
-      card.open = !card.open
-      return
-    }
-    turning = true
+    if (saving || (suppressClick && event.detail !== 0)) return
+    // A second tap can arrive before the first animation has finished.
+    // Keep the requested face independently from the face currently visible.
+    showBack = !showBack
+    if (turning) return
     const edge = 'perspective(900px) rotateY(88deg)'
     const otherEdge = 'perspective(900px) rotateY(-88deg)'
-    const [out, into] = card.open ? [otherEdge, edge] : [edge, otherEdge]
-    await card.animate([{ transform: 'none' }, { transform: out }], { duration: 110, easing: 'ease-in' }).finished
-    card.open = !card.open
-    await card.animate([{ transform: into }, { transform: 'none' }], { duration: 130, easing: 'ease-out' }).finished
-    turning = false
+    turning = true
+    try {
+      while (card.isConnected && card.open !== showBack) {
+        if (reducedMotion() || !card.animate) {
+          card.open = showBack
+          break
+        }
+        const [out, into] = card.open ? [otherEdge, edge] : [edge, otherEdge]
+        await card.animate([{ transform: 'none' }, { transform: out }], { duration: 110, easing: 'ease-in' }).finished
+        card.open = showBack
+        await card.animate([{ transform: into }, { transform: 'none' }], { duration: 130, easing: 'ease-out' }).finished
+      }
+    } finally {
+      turning = false
+    }
   })
 
   function cancel() {
@@ -57,7 +67,7 @@ function enableCard() {
   }
   card.addEventListener('pointerdown', event => {
     if (!event.isPrimary || gesture) return cancel()
-    if (saving || turning || event.button !== 0 || event.target.closest('a, button')) return
+    if (saving || event.button !== 0 || event.target.closest('a, button')) return
     suppressClick = false
     gesture = { id: event.pointerId, x: event.clientX, y: event.clientY,
       threshold: Math.max(60, Math.min(108, card.clientWidth * .22)) }
@@ -73,7 +83,7 @@ function enableCard() {
     if (Math.abs(dy) >= Math.abs(dx) && !stage.hasAttribute('data-dragging')) return cancel()
     stage.dataset.dragging = ''
     const distance = Math.min(1, Math.abs(dx) / gesture.threshold)
-    if (!reducedMotion.matches) card.style.transform = 'translateX(' + dx + 'px) rotate(' + Math.sign(dx) * distance * 5 + 'deg)'
+    if (!reducedMotion()) card.style.transform = 'translateX(' + dx + 'px) rotate(' + Math.sign(dx) * distance * 5 + 'deg)'
     indicate(distance === 1 && Math.abs(dx) > Math.abs(dy) * 1.5 ? (dx > 0 ? 3 : 1) : null)
   })
   card.addEventListener('pointercancel', cancel)
@@ -103,7 +113,7 @@ function enableCard() {
     delete stage.dataset.dragging
     if (rating === '1' || rating === '3') {
       indicate(rating)
-      if (!reducedMotion.matches) {
+      if (!reducedMotion()) {
         card.style.transform = 'translateX(' + (rating === '1' ? '-105%' : '105%') + ')'
         card.style.opacity = '0'
       }
