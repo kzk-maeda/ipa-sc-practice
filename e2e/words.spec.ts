@@ -171,3 +171,84 @@ test('a booklet supports confirmation, manual completion and study without scrip
   await page.getByRole('button', { name: '変更を保存' }).click()
   await expect(page.locator('.word-status').first()).toHaveText('未学習')
 })
+
+test.describe('text selections from the explanation', () => {
+  test.use({ javaScriptEnabled: true, extraHTTPHeaders: { 'X-Test-AI': 'words' } })
+
+  test.beforeEach(async ({ page, baseURL }) => {
+    const id = crypto.randomUUID()
+    const url = '/sessions/' + id + '/items/4'
+    const headers = { Origin: baseURL!, Accept: 'application/json' }
+    await page.request.post('/sessions', { headers, data: { formId: 'a2:2025:autumn', clientSessionId: id } })
+    await page.request.post(url + '/answer', { headers, data: { choice: 'ア', clientAttemptId: crypto.randomUUID() } })
+    await page.goto(url)
+  })
+
+  test('collect two terms without overwriting a typed word or the checked candidate', async ({ page }) => {
+    const picker = page.locator('#add-words')
+    await picker.locator('summary').click()
+    const candidate = picker.getByRole('checkbox', { name: /RA（PKI）/ })
+    await candidate.check()
+    await picker.getByLabel('手入力で追加').fill('失効確認')
+    await picker.getByLabel('文脈（任意）').fill('PKI')
+    const chat = page.locator('#ai-window')
+    await page.getByRole('button', { name: 'AI解説を開く' }).click()
+    await chat.getByRole('button', { name: '解き方の考え方' }).click()
+    for (const term of ['本人確認', '電子署名']) {
+      if (term === '電子署名') await page.getByRole('button', { name: 'AI解説を開く' }).click()
+      await chat.locator('.ai-answer').getByText(term, { exact: true }).selectText()
+      await chat.getByRole('button', { name: 'AI解説を閉じる' }).click()
+      await picker.locator('[data-word-selection]').click()
+    }
+    await expect(picker.getByLabel('手入力で追加')).toHaveValue('失効確認')
+    await expect(picker.getByLabel('文脈（任意）')).toHaveValue('PKI')
+    await expect(candidate).toBeChecked()
+    await expect(picker.getByRole('checkbox', { name: '本人確認' })).toBeChecked()
+    await expect(picker.getByRole('checkbox', { name: '電子署名' })).toBeChecked()
+  })
+
+  test('choose terms in chat, deselect, reselect and confirm exactly once', async ({ page }) => {
+    const registrations: string[] = []
+    page.on('request', request => {
+      if (request.url().endsWith('/words/registrations')) registrations.push(request.url())
+    })
+    const picker = page.locator('#add-words')
+    const chat = page.locator('#ai-window')
+    const open = page.getByRole('button', { name: 'AI解説を開く' })
+    await open.click()
+    await chat.getByRole('button', { name: '解き方の考え方' }).click()
+    const collect = async (term: string) => {
+      await chat.locator('.ai-answer').getByText(term, { exact: true }).selectText()
+      await chat.getByRole('button', { name: new RegExp(term + '.*候補に追加') }).click()
+    }
+    await collect('本人確認')
+    await collect('電子署名')
+    await collect('本人確認')
+    const view = chat.getByRole('button', { name: '単語候補を見る（2）' })
+    await view.click()
+    await expect(chat).toBeHidden()
+    const first = picker.getByRole('checkbox', { name: '本人確認' })
+    await first.uncheck()
+    const preview = picker.getByRole('button', { name: '単語と費用を確認' })
+    await preview.click()
+    await expect(picker.locator('[data-word-confirm] li')).toHaveText([/電子署名/])
+    await picker.getByRole('link', { name: '選び直す' }).click()
+    await expect(first).not.toBeChecked()
+    await open.click()
+    await collect('本人確認')
+    await view.click()
+    await expect(first).toBeChecked()
+    await preview.click()
+    await expect(picker.locator('[data-word-confirm] li')).toHaveText([/本人確認/, /電子署名/])
+    expect(registrations).toHaveLength(0)
+    await picker.getByRole('button', { name: '2語を単語帳に追加' }).click()
+    await expect(picker.locator('[data-word-progress]')).toContainText('新規 2語を登録しました')
+    await expect(preview).toBeVisible()
+    await expect(picker.locator('[name=excerpt]')).toHaveCount(0)
+    expect(registrations).toHaveLength(1)
+    await page.goto('/words')
+    await page.reload()
+    await expect(page.locator('.word-list')).toContainText('本人確認')
+    await expect(page.locator('.word-list')).toContainText('電子署名')
+  })
+})

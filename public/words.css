@@ -106,3 +106,15 @@
 .word-genre .word-list { border-top: 1px solid var(--border); }
 .word-genre .word-list a { padding-block: 10px; }
 .genre-all { display: block; text-align: center; border-top: 1px solid var(--border); padding: 14px; font-size: .9rem; font-weight: 700; }
+
+.word-picker [data-word-excerpts] p { margin: 0 0 6px; color: var(--navy); font-weight: 700; }
+.chat-words:not([hidden]) {
+  display: flex; gap: 8px; align-items: center; padding: 8px 12px; background: var(--blue-soft);
+}
+.chat-words button:not([hidden]) {
+  min-height: 38px; padding: 6px 10px; font-size: .8125rem; white-space: nowrap;
+}
+.chat-words [data-word-selection] { min-width: 0; overflow: hidden; }
+.chat-words [data-word-selection] span { overflow: hidden; text-overflow: ellipsis; }
+.chat-words [data-view-words] { flex: none; margin-left: auto; }
+.chat-words [hidden] { display: none; }

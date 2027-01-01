@@ -81,6 +81,10 @@ export function AiSection({ ai, exam, item, url }: { ai: AiPanel; exam: ExamForm
           </ol>
           <p class="ai-status" role="status">{ai.notice}</p>
         </div>
+        <div class="chat-words" hidden>
+          <button type="button" hidden data-word-selection>選択した語を候補に追加</button>
+          <button type="button" class="secondary" data-view-words>単語候補を見る</button>
+        </div>
         <form data-ai-form method="post" action={`${url}/ai`} enctype="multipart/form-data">
           <input type="hidden" name="clientRequestId" value={crypto.randomUUID()} />
           {item.format === 'booklet' && <BookletInput exam={exam} item={item} />}
