@@ -174,3 +174,30 @@ test('booklet OCR posts only selected terms and reconnects to one pending infere
   await registerWords(db, 'someone-else', sessionId, [lru], Date.now())
   assert.equal((await app.request(url + '/' + sessionId, {}, env)).status, 404)
 })
+
+test('selected text shares the word limit and alias check with OCR and manual entries', async t => {
+  const { db, sqlite } = database()
+  t.after(() => sqlite.close())
+  const sessionId = crypto.randomUUID()
+  const exam = getExam('a2:2025:spring')!
+  await createSession(db, 'local-learner', sessionId, exam, {
+    choice: 'ア', confidence: null, clientAttemptId: crypto.randomUUID(),
+  })
+  const env = { APP_ENV: 'local', DB: db, ASSETS: { fetch: async () => new Response() } }
+  const preview = (...terms: string[]) => {
+    const body = new URLSearchParams({
+      sessionId, version: exam.version, position: '1', term: 'CA', ocr: JSON.stringify(['PKI', '']),
+    })
+    for (const term of terms) body.append('excerpt', term)
+    return app.request('http://localhost/words/registrations/preview', {
+      method: 'POST', headers: { Origin: 'http://localhost' }, body,
+    }, env)
+  }
+  assert.match(await (await preview('認証局', 'ＰＫＩ', 'TLS', 'tls')).text(), /新規 3語/)
+  const six = ['DNS', 'IP', 'SMTP', 'HTTP', 'TCP', 'UDP']
+  assert.match(await (await preview(...six)).text(), /新規 8語/)
+  assert.equal((await preview(...six, 'SSH')).status, 400)
+  for (const invalid of ['a'.repeat(81), 'a\nb', '   ']) {
+    assert.equal((await preview('DNS', invalid)).status, 400)
+  }
+})

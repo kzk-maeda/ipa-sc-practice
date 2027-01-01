@@ -25,11 +25,15 @@ export function WordPicker({ exam, item, sessionId }: { exam: ExamForm; item: It
           </span>
         </label>)}
       </div>
+      <div data-word-excerpts hidden>
+        <p>本文・解説から選んだ語</p>
+        <div class="word-options"></div>
+      </div>
+      <button type="button" hidden data-word-selection class="secondary">選択した語を候補に追加</button>
       <div class="word-pair">
         <label>手入力で追加<input type="text" name="term" maxlength={80} placeholder="用語を入力" /></label>
         <label>文脈（任意）<input type="text" name="sense" maxlength={60} placeholder="例　IPv6" /></label>
       </div>
-      <button type="button" hidden data-word-selection class="secondary">選択した本文を使う</button>
       <button type="submit">単語と費用を確認</button>
     </form>
     <div data-word-preview></div>

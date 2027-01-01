@@ -25,7 +25,8 @@ const short = (size: number) => z.string().trim().max(size).refine(v => !/[\u000
 const many = z.union([z.string(), z.array(z.string()).max(8)]).optional().transform(v => v ? [v].flat() : [])
 const selection = z.object({
   sessionId: z.uuid(), position: z.string().regex(/^[1-9]\d?$/), version: short(80),
-  candidate: many, ocr: many, term: short(80).default(''), sense: short(60).default(''),
+  candidate: many, ocr: many, excerpt: many.pipe(z.array(short(80).refine(Boolean))),
+  term: short(80).default(''), sense: short(60).default(''),
 })
 const confirmation = z.object({ requestId: z.uuid(), estimate: z.string().regex(/^\d{1,12}$/).transform(Number) })
 
@@ -67,11 +68,13 @@ async function submit(c: Context<AppEnv>, preview: boolean) {
     if (!result.success) return invalid()
     add(candidate(item, identify(...result.data), '冊子（本人確認）'))
   }
-  if (data.term) {
-    const word = identify(data.term, data.sense, item.format === 'text' ? item.title + item.prompt : '')
+  function addTerm(term: string, sense = '') {
+    const word = identify(term, sense, item.format === 'text' ? item.title + item.prompt : '')
     const match = list.find(w => concept(w) === concept(word))
     add({ ...(match ?? candidate(item, word, '手入力')), location: '本人が追加' })
   }
+  for (const term of data.excerpt) addTerm(term)
+  if (data.term) addTerm(data.term, data.sense)
   if (!selected.size || selected.size > 8) return invalid()
   const drafts = [...selected.values()]
   const config = aiConfig(c.env)

@@ -36,6 +36,10 @@ export default {
     if (mode === 'words') {
       const generate: ErgoInference = async (_instructions, input) => {
         const { words } = JSON.parse(input)
+        if (!words) return {
+          answer: 'RAは申請者の **本人確認** を行います。CAは証明書に **電子署名** を付けて発行します。',
+          usage: { input: 100, output: 60 }, incomplete: false,
+        }
         await new Promise(resolve => setTimeout(resolve, 1800))
         const cards = words.map(({ id }: { id: number }) => ({
           id, fullName: 'Registration Authority', definition: '証明書の申請者を確認し、承認する機関。',

@@ -13,30 +13,97 @@ if (layout) {
   mount()
 }
 
+function option(name, value, title, checked = false) {
+  const label = document.createElement('label')
+  const box = document.createElement('input')
+  box.type = 'checkbox'
+  box.name = name
+  box.value = value
+  box.checked = checked
+  label.append(box, title)
+  return label
+}
+
+function countWords(form) {
+  return form.getAll('candidate').length + form.getAll('ocr').length +
+    form.getAll('excerpt').length + Number(!!form.get('term').trim())
+}
+
+// Collect accepted selections in the form, separate from OCR results and the editable term.
+function bindSelections(picker, signal) {
+  const question = picker.closest('.question-inner')
+  const excerpts = picker.querySelector('[data-word-excerpts]')
+  const buttons = question.querySelectorAll('[data-word-selection]')
+  const chat = question.querySelector('.chat-words')
+  const view = chat?.querySelector('[data-view-words]')
+  const normalize = text => text.normalize('NFKC').trim().replace(/\s+/g, ' ').toLowerCase()
+  let selection = ''
+
+  function refresh() {
+    for (const button of buttons) {
+      button.hidden = !selection
+      const term = document.createElement('span')
+      term.textContent = '「' + selection + '」'
+      button.replaceChildren(term, 'を候補に追加')
+    }
+    if (chat) {
+      const count = countWords(new FormData(picker))
+      view.hidden = !count
+      view.textContent = '単語候補を見る（' + count + '）'
+      chat.hidden = picker.hidden || picker.inert || (!selection && !count)
+    }
+  }
+
+  document.addEventListener('selectionchange', () => {
+    const range = window.getSelection()
+    if (!range || range.isCollapsed) return
+    if (!question.contains(range.anchorNode) || !question.contains(range.focusNode) ||
+        picker.contains(range.anchorNode) || picker.contains(range.focusNode) ||
+        chat?.contains(range.anchorNode) || chat?.contains(range.focusNode)) return
+    const text = range.toString().replace(/\s+/g, ' ').trim()
+    selection = text.length <= 80 ? text : ''
+    refresh()
+  }, { signal })
+
+  function collect() {
+    if (!selection || picker.hidden || picker.inert) return
+    const key = normalize(selection)
+    const matches = Array.from(picker.querySelectorAll('[type=checkbox]')).filter(box =>
+      normalize(box.name === 'excerpt' ? box.value : JSON.parse(box.value)[0]) === key)
+    // Do not choose between two senses of the same abbreviation on the learner's behalf.
+    const existing = matches.find(box => box.name === 'excerpt') ?? (matches.length === 1 && matches[0])
+    if (existing) existing.checked = true
+    else if (normalize(picker.elements.term.value) !== key && !matches.some(box => box.checked)) {
+      excerpts.querySelector('.word-options').append(option('excerpt', selection, selection, true))
+      excerpts.hidden = false
+    }
+    selection = ''
+    refresh()
+  }
+  for (const button of buttons) button.addEventListener('click', collect, { signal })
+  view?.addEventListener('click', () => {
+    question.querySelector('[data-close]').click()
+    const details = picker.closest('details')
+    details.open = true
+    details.querySelector('summary').focus()
+    details.scrollIntoView({ block: 'center' })
+  }, { signal })
+  picker.addEventListener('input', refresh)
+  picker.addEventListener('reset', () => {
+    excerpts.querySelector('.word-options').replaceChildren()
+    excerpts.hidden = true
+    selection = ''
+  })
+  refresh()
+  return refresh
+}
+
 function bindPicker(picker, signal) {
   const preview = layout.querySelector('[data-word-preview]')
   const progress = layout.querySelector('[data-word-progress]')
   const study = layout.querySelector('[data-word-study]')
-  const select = picker.querySelector('[data-word-selection]')
   const storageKey = 'word-registration:' + location.pathname
-  let selection = ''
-
-  document.addEventListener('selectionchange', () => {
-    const range = window.getSelection()
-    if (!range?.toString().trim()) return
-    const question = picker.closest('.question-inner')
-    if (!question || !question.contains(range.anchorNode) || !question.contains(range.focusNode) ||
-        picker.contains(range.anchorNode) || picker.contains(range.focusNode)) return
-    const text = range.toString().replace(/\s+/g, ' ').trim()
-    if (text.length > 80) return
-    selection = text
-    select.hidden = false
-    select.textContent = '「' + text + '」を追加欄へ'
-  }, { signal })
-  select.addEventListener('click', () => {
-    picker.elements.term.value = selection
-    select.hidden = true
-  })
+  const refreshSelections = bindSelections(picker, signal)
 
   picker.addEventListener('words-scanned', async event => {
     const status = picker.querySelector('[data-word-scan-status]')
@@ -46,14 +113,9 @@ function bindPicker(picker, signal) {
       const options = picker.querySelector('[data-word-options]')
       options.replaceChildren()
       for (const { term, sense } of words) {
-        const label = document.createElement('label')
-        const box = document.createElement('input')
-        box.type = 'checkbox'
-        box.name = 'ocr'
-        box.value = JSON.stringify([term, sense])
-        label.append(box, term + (sense ? '（' + sense + '）' : ''))
-        options.append(label)
+        options.append(option('ocr', JSON.stringify([term, sense]), term + (sense ? '（' + sense + '）' : '')))
       }
+      refreshSelections()
       status.textContent = words.length ? '原本と照合し、正しい候補だけを選んでください。同じ略語は文脈を確認してください。' :
         '候補が見つかりませんでした。手入力で追加できます。'
     } catch {
@@ -74,6 +136,7 @@ function bindPicker(picker, signal) {
 
   function choose() {
     picker.hidden = false
+    refreshSelections()
     preview.replaceChildren()
   }
 
@@ -100,14 +163,14 @@ function bindPicker(picker, signal) {
   picker.addEventListener('submit', async event => {
     event.preventDefault()
     const form = new FormData(picker)
-    const count = form.getAll('candidate').length + form.getAll('ocr').length + Number(!!form.get('term').trim())
+    const count = countWords(form)
     watching = null
     if (!count || count > 8) {
       progress.textContent = '1〜8語を選んでください。'
       return
     }
-    const button = picker.querySelector('[type=submit]')
-    button.disabled = true
+    picker.inert = true
+    refreshSelections()
     progress.textContent = '登録内容を確認中…'
     try {
       const response = await fetch(picker.action, { method: 'POST', body: form, headers: { 'X-Word-Preview': 'inline' } })
@@ -123,7 +186,8 @@ function bindPicker(picker, signal) {
     } catch {
       progress.textContent = '確認できませんでした。単語や文字数を確認してください。'
     } finally {
-      button.disabled = false
+      picker.inert = false
+      refreshSelections()
     }
   })
 
