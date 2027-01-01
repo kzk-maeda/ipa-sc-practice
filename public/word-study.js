@@ -128,7 +128,8 @@ function enableCard() {
       enableCard()
       const target = deck.querySelector('summary, h2')
       target.focus({ preventScroll: true })
-      if (deck.getBoundingClientRect().top < 0) deck.scrollIntoView({ block: 'start' })
+      const headerBottom = document.querySelector('.topbar')?.getBoundingClientRect().bottom ?? 0
+      if (deck.getBoundingClientRect().top < headerBottom) deck.scrollIntoView({ block: 'start' })
     } catch {
       reset()
       error.textContent = '評価を確認できませんでした。もう一度同じ評価を選ぶか、画面を再読み込みしてください。'

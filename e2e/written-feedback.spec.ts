@@ -14,6 +14,12 @@ test('written feedback needs an explicit request, renders Markdown, and survives
   await panel.getByRole('button', { name: 'AIに添削を依頼する' }).click()
   await expect(panel.locator('table strong')).toHaveText('4')
   await expect(panel.locator('script')).toHaveCount(0)
+  const viewport = page.viewportSize()!
+  await page.setViewportSize({ width: 390, height: 480 })
+  await page.getByRole('link', { name: 'AI添削へ' }).click()
+  const jump = (await page.getByRole('navigation', { name: '冊子と答案の移動' }).boundingBox())!
+  expect((await panel.boundingBox())!.y).toBeGreaterThanOrEqual(jump.y + jump.height)
+  await page.setViewportSize(viewport)
   await page.getByRole('button', { name: '要復習' }).click()
   await expect(page.locator('.question-header .pill')).toHaveText('要復習')
   await page.getByRole('link', { name: '採点講評', exact: true }).click()
