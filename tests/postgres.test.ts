@@ -67,6 +67,12 @@ test('PostgreSQL grades and resumes sessions and serializes competing AI budget 
   assert.equal((await dashboardData(db, user)).understood, 1)
   assert.ok(await saveDraft(db, user, paper, 1, 2, ['訂正', '', '', '']))
   assert.equal((await afternoonWork(db, user, paper, 1))?.assessment, null)
+  const sheet = { legacy: ['訂正', '', '', ''], fields: { 's1-a': 'できる', 's2-4-e': '項目' } }
+  assert.deepEqual(await saveDraft(db, user, paper, 1, 3, sheet), { revision: 4, assessment: null })
+  assert.ok(await assessWork(db, user, paper, 1, 4, 'revisit'))
+  assert.deepEqual(await saveDraft(db, user, paper, 1, 4, sheet), { revision: 5, assessment: 'revisit' })
+  assert.equal(await saveDraft(db, user, paper, 1, 3, ['古い答案', '', '', '']), false)
+  assert.deepEqual(JSON.parse((await afternoonWork(db, user, paper, 1))!.answers), sheet)
   const now = Date.now()
   const config = aiConfig({ AI_MODE: 'openai', OPENAI_API_KEY: 'fixture', AI_MONTHLY_BUDGET_USD: '0.01' })!
   const reserve = (userId: string) => ({ userId, id: crypto.randomUUID(), sessionId: id,

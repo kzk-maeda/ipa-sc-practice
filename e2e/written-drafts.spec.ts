@@ -9,7 +9,7 @@ test.beforeEach(async ({ context }) => {
 test('comparison waits for a pending autosave and unchanged saves keep the assessment', async ({ page }) => {
   const path = '/afternoon/2025-spring/4'
   await page.goto(path)
-  const first = page.getByLabel('設問1')
+  const first = page.getByLabel('設問1 サーバ名')
   const status = page.locator('[data-draft-status]')
   let release!: () => void
   const held = new Promise<void>(resolve => { release = resolve })
@@ -20,7 +20,8 @@ test('comparison waits for a pending autosave and unchanged saves keep the asses
   try {
     await first.fill('保存中の答案')
     await expect(status).toHaveText('保存中…')
-    await page.getByLabel('設問2').fill('保存中に追加した答案')
+    await page.locator('[data-tab="2"]').click()
+    await page.getByLabel('設問2 （1）a').fill('保存中に追加した答案')
     await page.getByRole('button', { name: '保存して解答例と照合' }).click()
   } finally {
     release()
@@ -44,7 +45,7 @@ test('comparison waits for a pending autosave and unchanged saves keep the asses
 
 test('recover unsent text in the same tab and stop on a competing revision', async ({ page, context, baseURL }) => {
   const path = '/afternoon/2025-spring/3'
-  const first = page.getByLabel('設問1')
+  const first = page.getByLabel('設問1 （1）下線①')
   const status = page.locator('[data-draft-status]')
   const stale = await context.newPage()
   await stale.goto(path)
@@ -63,7 +64,7 @@ test('recover unsent text in the same tab and stop on a competing revision', asy
   await page.unroute(path)
   await expect(status).toHaveText('自動保存しました。')
 
-  const otherText = stale.getByLabel('設問1')
+  const otherText = stale.getByLabel('設問1 （1）下線①')
   await otherText.fill('別タブの入力')
   await expect(stale.locator('[data-draft-status]')).toContainText('自動保存を停止')
   await expect(otherText).toHaveValue('別タブの入力')

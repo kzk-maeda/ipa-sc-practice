@@ -16,6 +16,15 @@ const infer: ErgoInference = async (_instructions, _input, _limit, _signal, onDe
 export default {
   fetch(request: Request, env: AppEnv['Bindings'], ctx: ExecutionContext) {
     const mode = request.headers.get('X-Test-AI')
+    if (mode === 'written') {
+      const tutor: ErgoInference = async (_instructions, input) => {
+        const section = JSON.parse(input).設問別の答案[0]
+        const field = section.小問別の答案[0]
+        const answer = '**設問' + section.設問 + ' ' + field.欄名 + '**\n\n入力した記号は「' + field.答案 + '」です。'
+        return { answer, usage: { input: 120, output: 60 }, incomplete: false }
+      }
+      return app.fetch(request, { ...env, AI_MODE: 'ergo', ERGO_INFERENCE: tutor }, ctx)
+    }
     if (mode === 'math') {
       const explain: ErgoInference = async (_instructions, _input, _limit, _signal, onDelta) => {
         const chunks = ['利用率を \\(\\rho\\) とすると\n\\[\nW_q=\\fra', 'c{\\rho}{\\mu(1-\\rho)}\n\\]', '\nとなります。']

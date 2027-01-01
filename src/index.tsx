@@ -39,10 +39,15 @@ app.use('*', async (c, next) => {
   return next()
 })
 app.use('*', csrf())
-app.use('*', bodyLimit({
-  maxSize: 8192,
+const requestLimit = (maxSize: number) => bodyLimit({
+  maxSize,
   onError: c => pageError(c, 413, '送信データのサイズが上限を超えています。'),
-}))
+})
+// Multipart drafts can include both the old section text and individual answers.
+const standardBody = requestLimit(8192)
+const draftBody = requestLimit(64 * 1024)
+app.use('*', (c, next) => (c.req.method === 'POST' && /^\/afternoon\/[^/]+\/\d+$/.test(c.req.path)
+  ? draftBody : standardBody)(c, next))
 
 app.get('/chat.css', c => c.env.ASSETS.fetch(c.req.raw))
 app.get('/vendor/study.js', c => c.env.ASSETS.fetch(c.req.raw))

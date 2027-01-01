@@ -119,11 +119,31 @@ export async function mountBooklet(preview, signal) {
       }
     }, { signal })
   }
+  // A section link can be used before the first page finishes rendering.
+  // Queue changes on this reader so rapid clicks never race canvas replacement.
+  let failed = false
+  for (const link of document.querySelectorAll('[data-open-page]')) {
+    link.addEventListener('click', event => {
+      if (failed || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return
+      event.preventDefault()
+      const destination = Number(link.dataset.openPage)
+      preview.scrollIntoView({ block: 'start' })
+      preview.querySelector('.booklet-sheet').scrollTop = 0
+      if (!pdf) page = destination
+      else {
+        rendering = rendering.then(() => {
+          page = destination
+          return render()
+        })
+      }
+    }, { signal })
+  }
   try {
     pdf = await loadPdf(preview.dataset.booklet)
     if (!preview.isConnected) return
     controls.hidden = false
-    await render()
+    rendering = render()
+    await rendering
     return async () => {
       await rendering
       if (signal?.aborted) throw new Error('Question changed')
@@ -136,6 +156,7 @@ export async function mountBooklet(preview, signal) {
       scan.click()
     }
   } catch {
+    failed = true
     message.textContent = '表示できませんでした。「IPAの原本を開く」から確認できます。'
   }
 }
