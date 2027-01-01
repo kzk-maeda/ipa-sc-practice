@@ -4,7 +4,7 @@ import { aiMessages, completeQuestion } from '../ai/ask'
 import { aiConfig } from '../ai/config'
 import { previousRequest, reserveRequest } from '../ai/store'
 import type { AppEnv } from '../auth/access'
-import { afternoonUrl, findAfternoon } from '../corpus/afternoon'
+import { afternoonUrl, afternoonYears, findAfternoon } from '../corpus/afternoon'
 import { sectionsFor } from '../corpus/afternoon-fields'
 import { readAnswers, type Answers } from '../study/afternoon-answers'
 import { afternoonHistory, afternoonWork, assessments, assessWork, saveDraft } from '../study/afternoon'
@@ -28,7 +28,9 @@ function readRevision(value: unknown) {
 }
 
 afternoon.get('/afternoon', async c => {
-  return c.html(<AfternoonCatalog work={await afternoonHistory(c.env.DB, c.get('userId'))} />)
+  const year = c.req.query('year') ?? afternoonYears[0]
+  if (!afternoonYears.includes(year)) return c.notFound()
+  return c.html(<AfternoonCatalog year={year} work={await afternoonHistory(c.env.DB, c.get('userId'))} />)
 })
 
 afternoon.get('/afternoon/:paper/:number', async c => {

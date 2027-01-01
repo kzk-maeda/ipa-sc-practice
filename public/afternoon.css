@@ -1,3 +1,23 @@
+/* The same year links work without client-side JavaScript. */
+.pm-years { display: grid; grid-template-columns: repeat(auto-fit, minmax(104px, 1fr)); gap: 8px; }
+.pm-years a {
+  display: grid; justify-items: center; padding: 8px 4px; text-decoration: none; font-weight: 700;
+  color: var(--navy); background: var(--paper); border: 1px solid var(--border); border-radius: 10px;
+}
+.pm-years small { color: var(--muted); font-size: .75rem; font-weight: 500; font-variant-numeric: tabular-nums; }
+.pm-years a:hover { border-color: var(--blue); background: var(--blue-soft); }
+.pm-years a[aria-current] { background: var(--blue); color: white; border-color: var(--blue); }
+.pm-years a[aria-current] small { color: inherit; }
+.pm-paper .catalog-row { flex-wrap: nowrap; }
+.pm-paper .button { flex-shrink: 0; }
+.pm-notice { margin-bottom: 12px; padding: 10px 12px; border-radius: 8px; background: var(--blue-soft); font-size: .875rem; }
+@media (max-width: 700px) {
+  .pm-years { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
+  .pm-years a { font-size: .9rem; padding-block: 5px; }
+  .pm-paper .catalog-row h3 { font-size: 1rem; }
+  .pm-paper .button { padding-inline: 10px; }
+}
+
 /* Keep the booklet in view while working through long sets of answers. */
 .pm-jump { display: none; }
 .pm-layout [hidden] { display: none; }

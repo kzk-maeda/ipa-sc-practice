@@ -1,7 +1,16 @@
-import papers from './afternoon-sources.json'
+import sources from './afternoon-sources.json'
+import { archive } from './afternoon-fields'
 
-export const afternoonPapers = papers
-export type AfternoonPaper = typeof papers[number]
+export const afternoonPapers = sources.map(source => ({
+  ...source,
+  year: source.id.slice(0, 4),
+  cases: archive[source.id].map(({ sections, notes: _notes, ...item }, index) => ({
+    ...item, number: index + 1, sections: sections.length,
+  })),
+}))
+export const afternoonYears = [...new Set(afternoonPapers.map(paper => paper.year))]
+export const afternoonCount = afternoonPapers.reduce((sum, paper) => sum + paper.cases.length, 0)
+export type AfternoonPaper = typeof afternoonPapers[number]
 export type AfternoonCase = AfternoonPaper['cases'][number]
 export type Material = 'questions' | 'answers' | 'commentary'
 
@@ -10,7 +19,7 @@ export function afternoonUrl(paper: AfternoonPaper, item: AfternoonCase) {
 }
 
 export function findAfternoon(paperId: string, number: string) {
-  const paper = papers.find(p => p.id === paperId)
+  const paper = afternoonPapers.find(p => p.id === paperId)
   const item = paper?.cases.find(q => String(q.number) === number)
   return paper && item ? { paper, item } : null
 }
@@ -21,6 +30,6 @@ export function afternoonPdf(paper: AfternoonPaper, material: Material) {
 }
 
 export function afternoonDocument(form: string, version: string) {
-  const paper = papers.find(p => form === `b:${p.id}`)
+  const paper = afternoonPapers.find(p => form === `b:${p.id}`)
   return paper && [paper.questions, paper.answers, paper.commentary].find(doc => doc.sha256 === version)
 }

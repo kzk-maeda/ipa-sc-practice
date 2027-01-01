@@ -1,33 +1,56 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { afternoonPapers } from '../src/corpus/afternoon'
-import { sectionsFor } from '../src/corpus/afternoon-fields'
+import { afternoonCount, afternoonDocument, afternoonPapers, afternoonUrl, findAfternoon } from '../src/corpus/afternoon'
+import { archive, sectionsFor } from '../src/corpus/afternoon-fields'
 import { readAnswers, sectionAnswers } from '../src/study/afternoon-answers'
 import { feedbackInput } from '../src/ai/afternoon'
 
-test('all 36 sections have distinct stable answer slots and question pages inside the case', () => {
-  const counts = [[13, 15, 10, 30], [17, 25, 17, 22]]
+test('all afternoon sections have distinct stable answer slots and question pages inside the case', () => {
+  const counts: Record<string, number[]> = {
+    '2025-autumn': [13, 15, 10, 30], '2025-spring': [17, 25, 17, 22],
+    '2024-autumn': [11, 12, 11, 12], '2024-spring': [13, 11, 13, 11],
+    '2023-autumn': [7, 15, 12, 13],
+  }
+  assert.deepEqual(afternoonPapers.map(p => p.id), Object.keys(counts))
+  assert.deepEqual(Object.keys(archive).sort(), Object.keys(counts).sort())
+  assert.equal(afternoonCount, 20)
   let total = 0
-  for (const [season, paper] of afternoonPapers.entries()) {
+  for (const paper of afternoonPapers) {
+    assert.equal(paper.cases.length, counts[paper.id].length)
+    for (const doc of [paper.questions, paper.answers, paper.commentary]) {
+      assert.equal(new URL(doc.url).origin, 'https://www.ipa.go.jp')
+      assert.match(doc.sha256, /^[0-9a-f]{64}$/)
+      assert.equal(afternoonDocument('b:' + paper.id, doc.sha256), doc)
+    }
     for (const item of paper.cases) {
       const sections = sectionsFor(paper.id, item.number)
+      const [, , id, number] = afternoonUrl(paper, item).split('/')
+      assert.deepEqual(findAfternoon(id, number), { paper, item })
+      assert.ok(item.page >= 2 && item.page <= paper.questions.pages)
+      assert.ok(item.answerPage >= 1 && item.answerPage <= paper.answers.pages)
+      assert.ok(item.commentaryPage >= 1 && item.commentaryPage <= paper.commentary.pages)
       total += sections.length
       assert.equal(sections.length, item.sections)
       const fields = sections.flatMap(section => section.fields)
-      assert.equal(fields.length, counts[season][item.number - 1], paper.id + '/' + item.number)
+      assert.equal(fields.length, counts[paper.id][item.number - 1], paper.id + '/' + item.number)
       assert.equal(new Set(fields.map(field => field.id)).size, fields.length)
       sections.forEach(({ number, fields }, i) => {
         assert.equal(number, i + 1)
         assert.ok(fields.length)
+        assert.equal(new Set(fields.map(f => f.label)).size, fields.length)
         for (const field of fields) {
           assert.ok(field.id.startsWith('s' + number + '-'))
-          assert.ok(field.page >= item.page && field.page < (paper.cases[item.number]?.page ?? 40))
-          if (field.options) assert.ok(field.options.length > 1)
+          assert.ok(field.page >= item.page && field.page < (paper.cases[item.number]?.page ?? paper.questions.pages + 1))
+          if (field.options) {
+            assert.ok(field.options.length > 1)
+            assert.equal(new Set(field.options).size, field.options.length)
+            assert.ok(field.options.every(value => value && !value.includes('、')))
+          }
         }
       })
     }
   }
-  assert.equal(total, 36)
+  assert.equal(total, 75)
 })
 
 function emptyForm(paper: string, number: number) {
@@ -92,4 +115,28 @@ test('word limits, unordered groups and previous answers are passed to feedback 
   assert.deepEqual(readAnswers({ ...form, 's2-f': '', 's2-g': '' }, sections), {
     answers: ['', form.answer2, '', '', '', ''],
   })
+})
+
+test('the full set of fields on each paper can be saved, exported and mapped to feedback', () => {
+  for (const paper of afternoonPapers) for (const item of paper.cases) {
+    const sections = sectionsFor(paper.id, item.number)
+    const fields = sections.flatMap(s => s.fields)
+    const form = emptyForm(paper.id, item.number)
+    for (const field of fields) {
+      form[field.id] = field.options?.at(-1) ?? '字'.repeat(field.limit ?? 1)
+    }
+    const result = readAnswers(form, sections)
+    assert.ok('answers' in result, paper.id + '/' + item.number)
+    const lines = sectionAnswers(result.answers, sections)
+    const feedback = JSON.parse(feedbackInput(paper, item, result.answers)!)
+    for (const [i, section] of sections.entries()) {
+      const entry = feedback.設問別の答案[i]
+      assert.ok(entry.問題の条件とIPA解答例と採点講評の要約.trim())
+      assert.equal(entry.小問別の答案.length, section.fields.length)
+      for (const [j, field] of section.fields.entries()) {
+        assert.ok(lines[i].includes(field.label + '　' + form[field.id]))
+        assert.equal(entry.小問別の答案[j].答案, form[field.id])
+      }
+    }
+  }
 })
