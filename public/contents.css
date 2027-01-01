@@ -2,8 +2,8 @@
 .collection-filter a {
   display: inline-flex;
   align-items: center;
-  gap: 8px;
-  padding: 8px 16px;
+  gap: 6px;
+  padding: 8px 10px;
   border: 1px solid var(--border);
   border-radius: 22px;
   background: var(--paper);
@@ -39,6 +39,8 @@
 .reading section { margin: 22px 0 4px; }
 .reading section p { margin-top: 6px; font-size: .98rem; line-height: 1.9; }
 .lesson-sources { font-size: .86rem; line-height: 1.8; }
+.lesson-sources a span { display: inline-block; }
+.lesson-sources li + li { margin-top: 6px; }
 .lesson-sources ul { padding-left: 1.4em; margin-top: 5px; }
 
 .lesson-layout {
@@ -184,3 +186,39 @@
   .exchange summary { font-size: .78rem; }
   .exchange p { padding: 12px; font-size: .86rem; }
 }
+
+.lesson-compare { margin: 18px 0 0; padding: 0; border: 0; min-inline-size: 0; }
+.lesson-compare legend { padding: 0; font-weight: 700; font-size: .95rem; }
+.compare-options { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+.compare-options label {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex: auto;
+  gap: 5px;
+  min-height: 42px;
+  padding: 5px 9px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  cursor: pointer;
+  font-size: .85rem;
+  font-weight: 650;
+}
+.compare-options input { margin: 0; accent-color: var(--blue); }
+.compare-options label:has(:checked) { color: var(--blue-dark); border-color: var(--blue); background: var(--blue-soft); }
+.compare-options label:has(input:not(:checked)) + .compare-result { display: none; }
+.compare-result { flex-basis: 100%; min-width: 0; order: 1; }
+.compare-result table {
+  width: 100%;
+  margin: 6px 0 12px;
+  border-collapse: collapse;
+  text-align: center;
+  font-size: .87rem;
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+.compare-result caption { text-align: left; padding: 4px 0 7px; font-weight: 700; color: var(--navy); }
+.compare-result :is(th, td) { border: 1px solid var(--border); padding: 6px 3px; }
+.compare-result th { background: var(--blue-soft); color: var(--blue-dark); }
+.compare-result td:has(strong) { background: var(--green-bg); color: var(--green); }
+.compare-result p { background: var(--background); border-radius: 8px; padding: 12px; font-size: .92rem; }

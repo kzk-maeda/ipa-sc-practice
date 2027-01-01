@@ -1,6 +1,7 @@
-import { subjects } from '../corpus/catalog'
+import { afternoonUrl, findAfternoon } from '../corpus/afternoon'
+import { getItemById, subjects } from '../corpus/catalog'
 import { collections, collectionUrl, lessonUrl, relatedLessons } from '../contents/catalog'
-import type { Collection, Lesson, Quiz } from '../contents/types'
+import type { Collection, Comparison, Lesson, Quiz } from '../contents/types'
 import { AttackPlayer } from './attacks'
 import { Icon } from './content-icon'
 import { SequenceDiagram } from './sequence-diagram'
@@ -26,7 +27,7 @@ function Checkpoint({ quiz }: { quiz: Quiz }) {
 }
 
 function LessonCard({ collection, lesson }: { collection: Collection; lesson: Lesson }) {
-  const diagram = lesson.kind === 'attack-diagram' || !!lesson.exchange
+  const diagram = lesson.kind === 'attack-diagram' || !!lesson.exchange || !!lesson.comparison
   return <a class="panel lesson-card" href={lessonUrl(collection, lesson.slug)}>
     <div class="card-meta">
       <span class={diagram ? 'diagram-tag' : 'article-tag'}>
@@ -78,6 +79,52 @@ function TopicList({ collection, lesson }: LessonProps) {
   </nav>
 }
 
+function Compare({ comparison }: { comparison: Comparison }) {
+  return <fieldset class="lesson-compare">
+    <legend>{comparison.title}</legend>
+    <div class="compare-options">
+      {comparison.options.map((option, i) => <>
+        <label><input type="radio" name="comparison" value={option.label} checked={i === 0} />{option.label}</label>
+        <div class="compare-result">
+          {option.tables.map(table => <table>
+            <caption>{table.caption}</caption>
+            <thead><tr>{table.columns.map(column => <th scope="col">{column}</th>)}</tr></thead>
+            <tbody>{table.rows.map(row => <tr>{row.map(cell =>
+              <td>{typeof cell === 'string' ? cell : <strong>{cell.emphasis}</strong>}</td>
+            )}</tr>)}</tbody>
+          </table>)}
+          <p>{option.text}</p>
+        </div>
+      </>)}
+    </div>
+  </fieldset>
+}
+
+function PracticeLinks({ lesson }: { lesson: Lesson }) {
+  if (!lesson.examples?.length && !lesson.questions?.length) return null
+  return <section class="lesson-sources">
+    <h2>過去問で確認</h2>
+    <ul>
+      {lesson.examples?.map(ref => {
+        const entry = findAfternoon(ref.paper, String(ref.number))
+        if (!entry) return null
+        const { paper, item } = entry
+        return <li><a href={afternoonUrl(paper, item)}>
+          {paper.label} {paper.part} 問{item.number} 設問{ref.section} <span>{ref.focus}</span>
+        </a></li>
+      })}
+      {lesson.questions?.map(id => {
+        const entry = getItemById(id)
+        if (!entry) return null
+        const { form, item } = entry
+        return <li><a href={`${form.questions.url}#page=${item.page}`}>
+          {form.year}年 {form.period} {subjects[form.subject].label} 問{item.number}（IPA公式PDF）
+        </a></li>
+      })}
+    </ul>
+  </section>
+}
+
 function Reading({ lesson }: { lesson: Extract<Lesson, { kind: 'article' }> }) {
   return <section class="panel reading">
     <header>
@@ -85,6 +132,7 @@ function Reading({ lesson }: { lesson: Extract<Lesson, { kind: 'article' }> }) {
       <h1>{lesson.name}{lesson.fullName && <small>{lesson.fullName}</small>}</h1>
       <p>{lesson.summary}</p>
     </header>
+    {lesson.comparison && <Compare comparison={lesson.comparison} />}
     {lesson.exchange && <SequenceDiagram exchange={lesson.exchange} />}
     {lesson.sections.map(section => <section>
       <h2>{section.heading}</h2>
@@ -129,6 +177,7 @@ export function LessonPage({ collection, lesson }: LessonProps) {
           {related?.map(link => <a href={link.href}>{link.label}</a>)}
         </section>}
         {lesson.quiz && <Checkpoint quiz={lesson.quiz} />}
+        {!diagram && <PracticeLinks lesson={lesson} />}
         {!!lesson.sources?.length && <section class="lesson-sources">
           <h2>参考資料</h2>
           <ul>{lesson.sources.map(source => <li><a href={source.url}>{source.title}</a></li>)}</ul>
