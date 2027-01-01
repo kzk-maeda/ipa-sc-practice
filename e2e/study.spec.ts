@@ -324,7 +324,7 @@ test('afternoon papers save and resume written answers, compare official materia
   expect(stale.status()).toBe(409)
   expect(await stale.text()).toContain('古い回答')
   await page.goto('/')
-  await expect(page.locator('.stat').nth(2)).toContainText('1 / 20 問')
+  await expect(page.locator('.stat').nth(2)).toContainText('1 / 80 問')
   await expect(page.getByText(/下書き 0問 ・ 理解できた 0問 ・ 要復習 1問/)).toBeVisible()
   const unknown = await page.request.get('/afternoon/2025-autumn/5')
   expect(unknown.status()).toBe(404)

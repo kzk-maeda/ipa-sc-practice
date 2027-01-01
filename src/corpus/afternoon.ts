@@ -4,6 +4,7 @@ import { archive } from './afternoon-fields'
 export const afternoonPapers = sources.map(source => ({
   ...source,
   year: source.id.slice(0, 4),
+  part: source.id.endsWith('-pm1') ? '午後Ⅰ' : source.id.endsWith('-pm2') ? '午後Ⅱ' : '午後',
   cases: archive[source.id].map(({ sections, notes: _notes, ...item }, index) => ({
     ...item, number: index + 1, sections: sections.length,
   })),

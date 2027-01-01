@@ -98,5 +98,485 @@
       "sha256": "730f670b50830276f325cf9db5029771806a084a14b85bc9bf963b400914cd3c",
       "pages": 2
     }
+  },
+  {
+    "id": "2023-spring-pm1",
+    "label": "2023年 春期",
+    "indexUrl": "https://www.ipa.go.jp/shiken/mondai-kaiotu/2023r05.html#haru_sc",
+    "questions": {
+      "url": "https://www.ipa.go.jp/shiken/mondai-kaiotu/ps6vr70000010d6y-att/2023r05h_sc_pm1_qs.pdf",
+      "sha256": "0a1edda918686a5eb082802a7b3b8d2a8fcf3eccfe2cab9bd2aa45fa9cbf12eb",
+      "pages": 21
+    },
+    "answers": {
+      "url": "https://www.ipa.go.jp/shiken/mondai-kaiotu/ps6vr70000010d6y-att/2023r05h_sc_pm1_ans.pdf",
+      "sha256": "89b52ca0c312e1836eafeb78e81d8866ec32520ddbce74d70730be1b1d2205c2",
+      "pages": 2
+    },
+    "commentary": {
+      "url": "https://www.ipa.go.jp/shiken/mondai-kaiotu/ps6vr70000010d6y-att/2023r05h_sc_pm1_cmnt.pdf",
+      "sha256": "e45d074c879bedbc66b05b7c22060b3f0902458191cb9f1c6f37d8ade58cfc4c",
+      "pages": 1
+    }
+  },
+  {
+    "id": "2023-spring-pm2",
+    "label": "2023年 春期",
+    "indexUrl": "https://www.ipa.go.jp/shiken/mondai-kaiotu/2023r05.html#haru_sc",
+    "questions": {
+      "url": "https://www.ipa.go.jp/shiken/mondai-kaiotu/ps6vr70000010d6y-att/2023r05h_sc_pm2_qs.pdf",
+      "sha256": "37b76aa86c5ddf84423ecfd70fe83eedd8dbe35bd16b58ddcc93ac7c7e84b9dd",
+      "pages": 28
+    },
+    "answers": {
+      "url": "https://www.ipa.go.jp/shiken/mondai-kaiotu/ps6vr70000010d6y-att/2023r05h_sc_pm2_ans.pdf",
+      "sha256": "1fc805b7cec955e8235aadc4decd36a949412786009ca058d532360c907c9ee9",
+      "pages": 2
+    },
+    "commentary": {
+      "url": "https://www.ipa.go.jp/shiken/mondai-kaiotu/ps6vr70000010d6y-att/2023r05h_sc_pm2_cmnt.pdf",
+      "sha256": "d3938e510d68e8d875940377e5ce37e684db06d7bf0b2403d187e7d8989df6b1",
+      "pages": 1
+    }
+  },
+  {
+    "id": "2022-autumn-pm1",
+    "label": "2022年 秋期",
+    "indexUrl": "https://www.ipa.go.jp/shiken/mondai-kaiotu/2022r04.html#aki_sc",
+    "questions": {
+      "url": "https://www.ipa.go.jp/shiken/mondai-kaiotu/gmcbt80000008smf-att/2022r04a_sc_pm1_qs.pdf",
+      "sha256": "0412927abff44047e16cbefec36ff9fdc33c8f93ad25821c080e932a61810fa3",
+      "pages": 20
+    },
+    "answers": {
+      "url": "https://www.ipa.go.jp/shiken/mondai-kaiotu/gmcbt80000008smf-att/2022r04a_sc_pm1_ans.pdf",
+      "sha256": "a880a5dc914fbadf686d5a4e66a819f1ae8aaefac622fd43bea79124a458ac60",
+      "pages": 2
+    },
+    "commentary": {
+      "url": "https://www.ipa.go.jp/shiken/mondai-kaiotu/gmcbt80000008smf-att/2022r04a_sc_pm1_cmnt.pdf",
+      "sha256": "d2f9c9ddbb5b51320982a9f2c963ada28a881166397640055776390cd64690f2",
+      "pages": 1
+    }
+  },
+  {
+    "id": "2022-autumn-pm2",
+    "label": "2022年 秋期",
+    "indexUrl": "https://www.ipa.go.jp/shiken/mondai-kaiotu/2022r04.html#aki_sc",
+    "questions": {
+      "url": "https://www.ipa.go.jp/shiken/mondai-kaiotu/gmcbt80000008smf-att/2022r04a_sc_pm2_qs.pdf",
+      "sha256": "f0e9bd38dafa57cecb063e93159dc976ea4e3d6988ac0ec69fc2c25d7bd2d653",
+      "pages": 28
+    },
+    "answers": {
+      "url": "https://www.ipa.go.jp/shiken/mondai-kaiotu/gmcbt80000008smf-att/2022r04a_sc_pm2_ans.pdf",
+      "sha256": "f85eb5609c58d70fbd0e111d1d16e4fed3d21bfdbc4ad0f751c0d53cca2ff6a8",
+      "pages": 2
+    },
+    "commentary": {
+      "url": "https://www.ipa.go.jp/shiken/mondai-kaiotu/gmcbt80000008smf-att/2022r04a_sc_pm2_cmnt.pdf",
+      "sha256": "975c52d7f173cc82aa21340feaf5a995a5fe293d7d167e51959be551a3fe300b",
+      "pages": 1
+    }
+  },
+  {
+    "id": "2022-spring-pm1",
+    "label": "2022年 春期",
+    "indexUrl": "https://www.ipa.go.jp/shiken/mondai-kaiotu/2022r04.html#haru_sc",
+    "questions": {
+      "url": "https://www.ipa.go.jp/shiken/mondai-kaiotu/gmcbt80000009sgk-att/2022r04h_sc_pm1_qs.pdf",
+      "sha256": "62ac38ab919bdcf8b5f5c92546dbaa0ae263e95824cd4d1bc7716a1f314f1128",
+      "pages": 20
+    },
+    "answers": {
+      "url": "https://www.ipa.go.jp/shiken/mondai-kaiotu/gmcbt80000009sgk-att/2022r04h_sc_pm1_ans.pdf",
+      "sha256": "f8b9a4ca3103a2ed6cba9e49b9268d6d23cd523b536408b0a67c2434bcd4ae1c",
+      "pages": 2
+    },
+    "commentary": {
+      "url": "https://www.ipa.go.jp/shiken/mondai-kaiotu/gmcbt80000009sgk-att/2022r04h_sc_pm1_cmnt.pdf",
+      "sha256": "cd43c255b3c44fa15ca7014dbe663b204157fad5e5f5a2af7d420d99c5968ac8",
+      "pages": 1
+    }
+  },
+  {
+    "id": "2022-spring-pm2",
+    "label": "2022年 春期",
+    "indexUrl": "https://www.ipa.go.jp/shiken/mondai-kaiotu/2022r04.html#haru_sc",
+    "questions": {
+      "url": "https://www.ipa.go.jp/shiken/mondai-kaiotu/gmcbt80000009sgk-att/2022r04h_sc_pm2_qs.pdf",
+      "sha256": "6531cc6e9daa887b37091db2d28cbdf26199fa05045e427dca1aa5d1046c90c8",
+      "pages": 28
+    },
+    "answers": {
+      "url": "https://www.ipa.go.jp/shiken/mondai-kaiotu/gmcbt80000009sgk-att/2022r04h_sc_pm2_ans.pdf",
+      "sha256": "b8576e34a370fbfaf189679113cb9beb74f276725b8b9cbc85ede2d10624a7f1",
+      "pages": 2
+    },
+    "commentary": {
+      "url": "https://www.ipa.go.jp/shiken/mondai-kaiotu/gmcbt80000009sgk-att/2022r04h_sc_pm2_cmnt.pdf",
+      "sha256": "822622d1b9f0c67bddba3c9be887dc760867aad58c4343395d64e2b60e9e486b",
+      "pages": 1
+    }
+  },
+  {
+    "id": "2021-autumn-pm1",
+    "label": "2021年 秋期",
+    "indexUrl": "https://www.ipa.go.jp/shiken/mondai-kaiotu/2021r03.html#aki_sc",
+    "questions": {
+      "url": "https://www.ipa.go.jp/shiken/mondai-kaiotu/gmcbt8000000apad-att/2021r03a_sc_pm1_qs.pdf",
+      "sha256": "49f32dca983774caa3a6145c31bdc86b304eb70ed9e55b7090ccd35460b624cd",
+      "pages": 21
+    },
+    "answers": {
+      "url": "https://www.ipa.go.jp/shiken/mondai-kaiotu/gmcbt8000000apad-att/2021r03a_sc_pm1_ans.pdf",
+      "sha256": "1eca65ff2166a14064261153e4b4a77d4328d387ec1a1dac35c06be9a15be2de",
+      "pages": 2
+    },
+    "commentary": {
+      "url": "https://www.ipa.go.jp/shiken/mondai-kaiotu/gmcbt8000000apad-att/2021r03a_sc_pm1_cmnt.pdf",
+      "sha256": "569e1e8e2d39dca2c6ca476177f30ea5cda89d1fb52bec406079cdd0b5919c6b",
+      "pages": 1
+    }
+  },
+  {
+    "id": "2021-autumn-pm2",
+    "label": "2021年 秋期",
+    "indexUrl": "https://www.ipa.go.jp/shiken/mondai-kaiotu/2021r03.html#aki_sc",
+    "questions": {
+      "url": "https://www.ipa.go.jp/shiken/mondai-kaiotu/gmcbt8000000apad-att/2021r03a_sc_pm2_qs.pdf",
+      "sha256": "47bcf4d8be59dc61a8f0743111e567178c0b95fb8a73120c7f9c17363dee5099",
+      "pages": 28
+    },
+    "answers": {
+      "url": "https://www.ipa.go.jp/shiken/mondai-kaiotu/gmcbt8000000apad-att/2021r03a_sc_pm2_ans.pdf",
+      "sha256": "f31653bf7b6ada2dd51fe6fde4a1ca9d9555d4197a9e823fbf3e1d1e54a6a8b2",
+      "pages": 2
+    },
+    "commentary": {
+      "url": "https://www.ipa.go.jp/shiken/mondai-kaiotu/gmcbt8000000apad-att/2021r03a_sc_pm2_cmnt.pdf",
+      "sha256": "6b335d4f303a43e6990d31ddb551aa7db304855d017d7d145f08b43f0058945a",
+      "pages": 1
+    }
+  },
+  {
+    "id": "2021-spring-pm1",
+    "label": "2021年 春期",
+    "indexUrl": "https://www.ipa.go.jp/shiken/mondai-kaiotu/2021r03.html#haru_sc",
+    "questions": {
+      "url": "https://www.ipa.go.jp/shiken/mondai-kaiotu/gmcbt8000000d5ru-att/2021r03h_sc_pm1_qs.pdf",
+      "sha256": "c668c3840e2348df76a3e91763d142525df1ca9f5f438f27139789c66738a89c",
+      "pages": 20
+    },
+    "answers": {
+      "url": "https://www.ipa.go.jp/shiken/mondai-kaiotu/gmcbt8000000d5ru-att/2021r03h_sc_pm1_ans.pdf",
+      "sha256": "287fd2cd36a58f89622a090e1de4691cb9f76b1e0c640cfe0fe37028d7d0616e",
+      "pages": 2
+    },
+    "commentary": {
+      "url": "https://www.ipa.go.jp/shiken/mondai-kaiotu/gmcbt8000000d5ru-att/2021r03h_sc_pm1_cmnt.pdf",
+      "sha256": "c413ea5e178eb6802343d75b12614f5db13866dc1510e364caf9f91692c7a2a8",
+      "pages": 1
+    }
+  },
+  {
+    "id": "2021-spring-pm2",
+    "label": "2021年 春期",
+    "indexUrl": "https://www.ipa.go.jp/shiken/mondai-kaiotu/2021r03.html#haru_sc",
+    "questions": {
+      "url": "https://www.ipa.go.jp/shiken/mondai-kaiotu/gmcbt8000000d5ru-att/2021r03h_sc_pm2_qs.pdf",
+      "sha256": "6c1e15bd787a1d5037f88ba1c5e32aed2ff451690f78b202a4041a28ce5af1a2",
+      "pages": 24
+    },
+    "answers": {
+      "url": "https://www.ipa.go.jp/shiken/mondai-kaiotu/gmcbt8000000d5ru-att/2021r03h_sc_pm2_ans.pdf",
+      "sha256": "0d34580db897b347ee223792f51c5aa709566e3bbdc6d4430cc490eab1950852",
+      "pages": 2
+    },
+    "commentary": {
+      "url": "https://www.ipa.go.jp/shiken/mondai-kaiotu/gmcbt8000000d5ru-att/2021r03h_sc_pm2_cmnt.pdf",
+      "sha256": "23b0a0d29cc096f537e052b2e77dfca2b10ed1b83ab5292de9521f4869f51252",
+      "pages": 1
+    }
+  },
+  {
+    "id": "2020-october-pm1",
+    "label": "2020年 10月",
+    "indexUrl": "https://www.ipa.go.jp/shiken/mondai-kaiotu/2020r02.html#aki_sc",
+    "questions": {
+      "url": "https://www.ipa.go.jp/shiken/mondai-kaiotu/gmcbt8000000d05l-att/2020r02o_sc_pm1_qs.pdf",
+      "sha256": "0514337cd1decc11e3c48e9f11cbfbf889d3b70d0cce2aba4f0bc39b7c994ba2",
+      "pages": 20
+    },
+    "answers": {
+      "url": "https://www.ipa.go.jp/shiken/mondai-kaiotu/gmcbt8000000d05l-att/2020r02o_sc_pm1_ans.pdf",
+      "sha256": "91fa5af4ae95f0a220f45cd3285b1146a986b99f775f81660f4f93f6f391be9a",
+      "pages": 2
+    },
+    "commentary": {
+      "url": "https://www.ipa.go.jp/shiken/mondai-kaiotu/gmcbt8000000d05l-att/2020r02o_sc_pm1_cmnt.pdf",
+      "sha256": "2ef71c0a9eac00c63b3a5795d9d52054779e950ed2812d6eaa8e420f305584a0",
+      "pages": 1
+    }
+  },
+  {
+    "id": "2020-october-pm2",
+    "label": "2020年 10月",
+    "indexUrl": "https://www.ipa.go.jp/shiken/mondai-kaiotu/2020r02.html#aki_sc",
+    "questions": {
+      "url": "https://www.ipa.go.jp/shiken/mondai-kaiotu/gmcbt8000000d05l-att/2020r02o_sc_pm2_qs.pdf",
+      "sha256": "82a9d27ab585dde6b30d4b86f63f2f344ab30fd8a3db2db0ad401f36cffb1cc6",
+      "pages": 28
+    },
+    "answers": {
+      "url": "https://www.ipa.go.jp/shiken/mondai-kaiotu/gmcbt8000000d05l-att/2020r02o_sc_pm2_ans.pdf",
+      "sha256": "402088e0ba459640265f02ccbe7c530a76c9255a4e33cc755e2613e47c0dde15",
+      "pages": 2
+    },
+    "commentary": {
+      "url": "https://www.ipa.go.jp/shiken/mondai-kaiotu/gmcbt8000000d05l-att/2020r02o_sc_pm2_cmnt.pdf",
+      "sha256": "fc7540a834f5d438a1bb569a9b2580a32be00f6c669b820aae8013622014d56b",
+      "pages": 1
+    }
+  },
+  {
+    "id": "2019-autumn-pm1",
+    "label": "2019年 秋期",
+    "indexUrl": "https://www.ipa.go.jp/shiken/mondai-kaiotu/2019h31.html#aki_sc",
+    "questions": {
+      "url": "https://www.ipa.go.jp/shiken/mondai-kaiotu/gmcbt8000000dict-att/2019r01a_sc_pm1_qs.pdf",
+      "sha256": "3351270f0cd5f308b9cda79ab4f59e5b0c2564933a4ab2d0416c70345d6836cb",
+      "pages": 20
+    },
+    "answers": {
+      "url": "https://www.ipa.go.jp/shiken/mondai-kaiotu/gmcbt8000000dict-att/2019r01a_sc_pm1_ans.pdf",
+      "sha256": "1174376c1bcb4601d6a1068bcfed9ab220330484e41991f1a9c97f4559398d92",
+      "pages": 2
+    },
+    "commentary": {
+      "url": "https://www.ipa.go.jp/shiken/mondai-kaiotu/gmcbt8000000dict-att/2019r01a_sc_pm1_cmnt.pdf",
+      "sha256": "7cf1acc9527bb31c678271ee805179066c38ca5e08b52b74ab648f621c80b4d7",
+      "pages": 1
+    }
+  },
+  {
+    "id": "2019-autumn-pm2",
+    "label": "2019年 秋期",
+    "indexUrl": "https://www.ipa.go.jp/shiken/mondai-kaiotu/2019h31.html#aki_sc",
+    "questions": {
+      "url": "https://www.ipa.go.jp/shiken/mondai-kaiotu/gmcbt8000000dict-att/2019r01a_sc_pm2_qs.pdf",
+      "sha256": "232123fa3a89f9b048791323d46373353ce1112f510b4dff421472c6894e2d0a",
+      "pages": 28
+    },
+    "answers": {
+      "url": "https://www.ipa.go.jp/shiken/mondai-kaiotu/gmcbt8000000dict-att/2019r01a_sc_pm2_ans.pdf",
+      "sha256": "3d9aea368ae73320417fc5db99d04870354a55c4fd19f78a9a177b51c41947ec",
+      "pages": 2
+    },
+    "commentary": {
+      "url": "https://www.ipa.go.jp/shiken/mondai-kaiotu/gmcbt8000000dict-att/2019r01a_sc_pm2_cmnt.pdf",
+      "sha256": "4bdec8202562e5eec68cbd8a147a397d12725603edd58e2b03c8011eb5bc23fb",
+      "pages": 1
+    }
+  },
+  {
+    "id": "2019-spring-pm1",
+    "label": "2019年 春期",
+    "indexUrl": "https://www.ipa.go.jp/shiken/mondai-kaiotu/2019h31.html#haru_sc",
+    "questions": {
+      "url": "https://www.ipa.go.jp/shiken/mondai-kaiotu/gmcbt8000000ddiw-att/2019h31h_sc_pm1_qs.pdf",
+      "sha256": "1669f7b7c8d17efa8357f4eb1dba312048b127c7bee072ff0f7775a4249c837c",
+      "pages": 24
+    },
+    "answers": {
+      "url": "https://www.ipa.go.jp/shiken/mondai-kaiotu/gmcbt8000000ddiw-att/2019h31h_sc_pm1_ans.pdf",
+      "sha256": "3db5a66c3a9166d0feda7d30ead71d8072fede91c59be92eeaecc3fd6c38a3ce",
+      "pages": 2
+    },
+    "commentary": {
+      "url": "https://www.ipa.go.jp/shiken/mondai-kaiotu/gmcbt8000000ddiw-att/2019h31h_sc_pm1_cmnt.pdf",
+      "sha256": "d857f9e217bad6086a913eddde2f6db9eddcba697a032912536a55dac022d82c",
+      "pages": 1
+    }
+  },
+  {
+    "id": "2019-spring-pm2",
+    "label": "2019年 春期",
+    "indexUrl": "https://www.ipa.go.jp/shiken/mondai-kaiotu/2019h31.html#haru_sc",
+    "questions": {
+      "url": "https://www.ipa.go.jp/shiken/mondai-kaiotu/gmcbt8000000ddiw-att/2019h31h_sc_pm2_qs.pdf",
+      "sha256": "6a067d8b00761c52d8f003a5c38a9e9af0312d57c2dffc4a62368fad9d7d9211",
+      "pages": 28
+    },
+    "answers": {
+      "url": "https://www.ipa.go.jp/shiken/mondai-kaiotu/gmcbt8000000ddiw-att/2019h31h_sc_pm2_ans.pdf",
+      "sha256": "eabdfe6245c66e9061ab8b88c5e01763744134461d66d2cf6e81fcc9697b67a7",
+      "pages": 2
+    },
+    "commentary": {
+      "url": "https://www.ipa.go.jp/shiken/mondai-kaiotu/gmcbt8000000ddiw-att/2019h31h_sc_pm2_cmnt.pdf",
+      "sha256": "b934affbd9c43e61eeb3655338225edba80669cef2794b9ffe89825ea96db255",
+      "pages": 1
+    }
+  },
+  {
+    "id": "2018-autumn-pm1",
+    "label": "2018年 秋期",
+    "indexUrl": "https://www.ipa.go.jp/shiken/mondai-kaiotu/2018h30.html#aki_sc",
+    "questions": {
+      "url": "https://www.ipa.go.jp/shiken/mondai-kaiotu/gmcbt8000000f01f-att/2018h30a_sc_pm1_qs.pdf",
+      "sha256": "0749781bce8caeb0a7f03a46c331b6e75bf313b3a6bbf9be59e12c1ef2806cfa",
+      "pages": 20
+    },
+    "answers": {
+      "url": "https://www.ipa.go.jp/shiken/mondai-kaiotu/gmcbt8000000f01f-att/2018h30a_sc_pm1_ans.pdf",
+      "sha256": "1f27649c6180afdc15896483e16a661d1d01168a7fab34429e6b589fac059eb5",
+      "pages": 2
+    },
+    "commentary": {
+      "url": "https://www.ipa.go.jp/shiken/mondai-kaiotu/gmcbt8000000f01f-att/2018h30a_sc_pm1_cmnt.pdf",
+      "sha256": "1b1d755bd5e8c7255bba3b609d26681fbd6de9215715bedc3f558b0878a1fe91",
+      "pages": 1
+    }
+  },
+  {
+    "id": "2018-autumn-pm2",
+    "label": "2018年 秋期",
+    "indexUrl": "https://www.ipa.go.jp/shiken/mondai-kaiotu/2018h30.html#aki_sc",
+    "questions": {
+      "url": "https://www.ipa.go.jp/shiken/mondai-kaiotu/gmcbt8000000f01f-att/2018h30a_sc_pm2_qs.pdf",
+      "sha256": "d1fe43dcbd65f090987a7f73028aa7134fea8f04afbba58c3769ea0036b3bf30",
+      "pages": 28
+    },
+    "answers": {
+      "url": "https://www.ipa.go.jp/shiken/mondai-kaiotu/gmcbt8000000f01f-att/2018h30a_sc_pm2_ans.pdf",
+      "sha256": "0f05056b11eb508d302489355510c65170050638af6e87d2316302152f06924a",
+      "pages": 2
+    },
+    "commentary": {
+      "url": "https://www.ipa.go.jp/shiken/mondai-kaiotu/gmcbt8000000f01f-att/2018h30a_sc_pm2_cmnt.pdf",
+      "sha256": "8ccc6bf4461356e580345a2a9b9f660d08dc1a98bcb1392d8d5bdc9fd0301b06",
+      "pages": 1
+    }
+  },
+  {
+    "id": "2018-spring-pm1",
+    "label": "2018年 春期",
+    "indexUrl": "https://www.ipa.go.jp/shiken/mondai-kaiotu/2018h30.html#haru_sc",
+    "questions": {
+      "url": "https://www.ipa.go.jp/shiken/mondai-kaiotu/gmcbt8000000fabr-att/2018h30h_sc_pm1_qs.pdf",
+      "sha256": "dd8bf69f7bb72e9e7eeaac83900d79a295ac392b94249c60716ccc3d116ec259",
+      "pages": 24
+    },
+    "answers": {
+      "url": "https://www.ipa.go.jp/shiken/mondai-kaiotu/gmcbt8000000fabr-att/2018h30h_sc_pm1_ans.pdf",
+      "sha256": "c05abc7bd398aebb6c1b04a6875d425cba9cd577dc08cbc7a974eb02a044f6de",
+      "pages": 2
+    },
+    "commentary": {
+      "url": "https://www.ipa.go.jp/shiken/mondai-kaiotu/gmcbt8000000fabr-att/2018h30h_sc_pm1_cmnt.pdf",
+      "sha256": "98e4d5c03d67273c7c56b06d9e8249b283cb8d1b747eb77a99dc5c92faa05d12",
+      "pages": 1
+    }
+  },
+  {
+    "id": "2018-spring-pm2",
+    "label": "2018年 春期",
+    "indexUrl": "https://www.ipa.go.jp/shiken/mondai-kaiotu/2018h30.html#haru_sc",
+    "questions": {
+      "url": "https://www.ipa.go.jp/shiken/mondai-kaiotu/gmcbt8000000fabr-att/2018h30h_sc_pm2_qs.pdf",
+      "sha256": "30edf7e5d2260d67835d192e4e804448324e54afe3632c23ee4350effbc7ab6e",
+      "pages": 32
+    },
+    "answers": {
+      "url": "https://www.ipa.go.jp/shiken/mondai-kaiotu/gmcbt8000000fabr-att/2018h30h_sc_pm2_ans.pdf",
+      "sha256": "a9c331041bcd27b1dcb395b34c801fa0698daad0f7a747b96656ef6ef64617a3",
+      "pages": 2
+    },
+    "commentary": {
+      "url": "https://www.ipa.go.jp/shiken/mondai-kaiotu/gmcbt8000000fabr-att/2018h30h_sc_pm2_cmnt.pdf",
+      "sha256": "13d4c9db89cee4d34726de1c56e276a5321777c8b096ea0590b3062e99f09c4f",
+      "pages": 1
+    }
+  },
+  {
+    "id": "2017-autumn-pm1",
+    "label": "2017年 秋期",
+    "indexUrl": "https://www.ipa.go.jp/shiken/mondai-kaiotu/2017h29.html#aki_sc",
+    "questions": {
+      "url": "https://www.ipa.go.jp/shiken/mondai-kaiotu/gmcbt8000000fqpm-att/2017h29a_sc_pm1_qs.pdf",
+      "sha256": "613a7c3b140d8ea8867db8b50401ae47cfbca05b60cba9e330d7b1511cb61e1b",
+      "pages": 24
+    },
+    "answers": {
+      "url": "https://www.ipa.go.jp/shiken/mondai-kaiotu/gmcbt8000000fqpm-att/2017h29a_sc_pm1_ans.pdf",
+      "sha256": "4b28e60a4b0fab21b38d4703f8144b4cd863f39140d3c6043cd0e6109c7131e6",
+      "pages": 2
+    },
+    "commentary": {
+      "url": "https://www.ipa.go.jp/shiken/mondai-kaiotu/gmcbt8000000fqpm-att/2017h29a_sc_pm1_cmnt.pdf",
+      "sha256": "25ae815f0165330878ed87d8bbb7ca1db0b4f14ff835839a3f99d9187dbf0c87",
+      "pages": 1
+    }
+  },
+  {
+    "id": "2017-autumn-pm2",
+    "label": "2017年 秋期",
+    "indexUrl": "https://www.ipa.go.jp/shiken/mondai-kaiotu/2017h29.html#aki_sc",
+    "questions": {
+      "url": "https://www.ipa.go.jp/shiken/mondai-kaiotu/gmcbt8000000fqpm-att/2017h29a_sc_pm2_qs.pdf",
+      "sha256": "57a6a807d6d7359d7e1c993340ff1524d61dd2438dc7a08455ba090813c2c1d2",
+      "pages": 32
+    },
+    "answers": {
+      "url": "https://www.ipa.go.jp/shiken/mondai-kaiotu/gmcbt8000000fqpm-att/2017h29a_sc_pm2_ans.pdf",
+      "sha256": "95419c2a4dd32b57edcfa381418c6664f7e3431c51ec1a9f626584453bdfb55e",
+      "pages": 2
+    },
+    "commentary": {
+      "url": "https://www.ipa.go.jp/shiken/mondai-kaiotu/gmcbt8000000fqpm-att/2017h29a_sc_pm2_cmnt.pdf",
+      "sha256": "fea4a9cfbc6cc1d5ae1c586dc4ee82b98d5cde9b654f1b7197f9d611168052c0",
+      "pages": 1
+    }
+  },
+  {
+    "id": "2017-spring-pm1",
+    "label": "2017年 春期",
+    "indexUrl": "https://www.ipa.go.jp/shiken/mondai-kaiotu/2017h29.html#haru_sc",
+    "questions": {
+      "url": "https://www.ipa.go.jp/shiken/mondai-kaiotu/gmcbt8000000fzx1-att/2017h29h_sc_pm1_qs.pdf",
+      "sha256": "ffe359abd13992fc1055309982b44983e445c93ca0c91dcd93126a86d183b0d2",
+      "pages": 20
+    },
+    "answers": {
+      "url": "https://www.ipa.go.jp/shiken/mondai-kaiotu/gmcbt8000000fzx1-att/2017h29h_sc_pm1_ans.pdf",
+      "sha256": "b7f9886fda006ada4830aebea3289e14302c544423cfacd22668087ef643c8a1",
+      "pages": 2
+    },
+    "commentary": {
+      "url": "https://www.ipa.go.jp/shiken/mondai-kaiotu/gmcbt8000000fzx1-att/2017h29h_sc_pm1_cmnt.pdf",
+      "sha256": "7f1c527bbbca9fad146cdb2ec946b7fa319ca76de2e62dba0e25e819571ea37a",
+      "pages": 1
+    }
+  },
+  {
+    "id": "2017-spring-pm2",
+    "label": "2017年 春期",
+    "indexUrl": "https://www.ipa.go.jp/shiken/mondai-kaiotu/2017h29.html#haru_sc",
+    "questions": {
+      "url": "https://www.ipa.go.jp/shiken/mondai-kaiotu/gmcbt8000000fzx1-att/2017h29h_sc_pm2_qs.pdf",
+      "sha256": "cf229c25e9060ca5303925a6b938cf98685c1ec2c30754e980acce35dcb27a53",
+      "pages": 28
+    },
+    "answers": {
+      "url": "https://www.ipa.go.jp/shiken/mondai-kaiotu/gmcbt8000000fzx1-att/2017h29h_sc_pm2_ans.pdf",
+      "sha256": "64b36d3d498ff5e595a888b4fc0bec78030e4d9a2071b93269c0007b3e03b089",
+      "pages": 2
+    },
+    "commentary": {
+      "url": "https://www.ipa.go.jp/shiken/mondai-kaiotu/gmcbt8000000fzx1-att/2017h29h_sc_pm2_cmnt.pdf",
+      "sha256": "ee2720ad7ef0167856f2d62eb450ad9ab0d8d1d59e7872b0dd20c4c8e6ffdc07",
+      "pages": 1
+    }
   }
 ]

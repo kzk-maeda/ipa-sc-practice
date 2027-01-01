@@ -15,11 +15,17 @@ function catalogUrl(year: string) {
   return '/afternoon?year=' + year
 }
 
+const format: Record<string, string> = {
+  午後: '150分・4問から2問を選択',
+  午後Ⅰ: '90分・3問から2問を選択',
+  午後Ⅱ: '120分・2問から1問を選択',
+}
+
 export function AfternoonCatalog({ year, work }: { year: string; work: WorkSummary[] }) {
   const progress = new Map(work.map(w => [w.paper_id + '/' + w.case_number, w]))
   return <Layout title="午後の記述問題" active="afternoon" stylesheets={['/afternoon.css']}>
     <header class="page-heading"><div><p class="eyebrow">科目B</p><h1>午後の記述問題</h1>
-      <p>全{afternoonCount}問。年度を選び、大問ごとに公式解答例と採点講評で復習できます。</p></div></header>
+      <p>全{afternoonCount}問。2023年春期までの午後Ⅰ・午後Ⅱも、大問ごとに解答例と採点講評で復習できます。</p></div></header>
     <nav class="pm-years" aria-label="午後問題の年度">
       {afternoonYears.map(value => {
         const cases = afternoonPapers.filter(p => p.year === value)
@@ -31,7 +37,8 @@ export function AfternoonCatalog({ year, work }: { year: string; work: WorkSumma
       })}
     </nav>
     {afternoonPapers.filter(p => p.year === year).map(paper => <section class="panel list-panel spaced pm-paper" key={paper.id}>
-      <div class="section-name"><h2>{paper.label}</h2><a href={paper.indexUrl}>IPA掲載資料</a></div>
+      <div class="section-name"><h2>{paper.label} <span class="pill">{paper.part}</span></h2><a href={paper.indexUrl}>IPA掲載資料</a></div>
+      <p class="list-note">{format[paper.part]}</p>
       <ol class="catalog-list">{paper.cases.map(item => {
         const entry = progress.get(paper.id + '/' + item.number)
         return <li class="catalog-row" key={item.number}><div><h3>問{item.number}　{item.title}</h3>
@@ -76,8 +83,8 @@ export function AfternoonExercise({ paper, item, answers, revision, assessment, 
   const reviewing = material !== 'questions'
   const page = material === 'questions' ? item.page : material === 'answers' ? item.answerPage : item.commentaryPage
   const title = `問${item.number}　${item.title}`
-  return <Layout title={`${paper.label} 午後 ${title}`} active="afternoon" stylesheets={['/afternoon.css']}>
-    <header class="page-heading"><div><p class="eyebrow">{paper.label} <span>/</span> 午後</p><h1>{title}</h1></div>
+  return <Layout title={`${paper.label} ${paper.part} ${title}`} active="afternoon" stylesheets={['/afternoon.css']}>
+    <header class="page-heading"><div><p class="eyebrow">{paper.label} <span>/</span> {paper.part}</p><h1>{title}</h1></div>
       <a class="button secondary" href={catalogUrl(paper.year)}>問題一覧</a></header>
     <nav class="pm-jump" aria-label="冊子と答案の移動">
       <a href="#question-booklet">{reviewing ? titles[material] : '問題冊子'}</a>

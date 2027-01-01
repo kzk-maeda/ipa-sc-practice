@@ -12,13 +12,14 @@ function Field({ section, field, value }: { section: number; field: AnswerField;
   const name = '設問' + section + ' ' + label
   const multiple = kind === 'multiple'
   const buttons = options && (multiple || options.length === 2)
+  const wide = options?.some(value => value.length > 5)
   const caption = <span class="pm-caption">
     <span>{label}</span>
     {field.unordered && <span class="pm-note">{field.unordered}は順不同</span>}
     {limit && <Count value={value} limit={limit} />}
   </span>
   const attrs = { id, name: id, 'aria-label': name }
-  return <div data-slot={id} class={'pm-field pm-' + kind}>
+  return <div data-slot={id} data-wide={wide ? 'true' : undefined} class={'pm-field pm-' + kind}>
     {buttons ? <fieldset>
       <legend>{caption}</legend>
       <div class="pm-options">{options.map(option =>

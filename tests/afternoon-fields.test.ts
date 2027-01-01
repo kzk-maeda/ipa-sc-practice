@@ -10,10 +10,22 @@ test('all afternoon sections have distinct stable answer slots and question page
     '2025-autumn': [13, 15, 10, 30], '2025-spring': [17, 25, 17, 22],
     '2024-autumn': [11, 12, 11, 12], '2024-spring': [13, 11, 13, 11],
     '2023-autumn': [7, 15, 12, 13],
+    '2023-spring-pm1': [11, 10, 21], '2023-spring-pm2': [18, 24],
+    '2022-autumn-pm1': [10, 12, 10], '2022-autumn-pm2': [24, 20],
+    '2022-spring-pm1': [8, 12, 11], '2022-spring-pm2': [20, 27],
+    '2021-autumn-pm1': [11, 10, 14], '2021-autumn-pm2': [18, 16],
+    '2021-spring-pm1': [15, 19, 8], '2021-spring-pm2': [16, 17],
+    '2020-october-pm1': [11, 9, 11], '2020-october-pm2': [23, 16],
+    '2019-autumn-pm1': [17, 16, 10], '2019-autumn-pm2': [29, 33],
+    '2019-spring-pm1': [11, 10, 11], '2019-spring-pm2': [18, 18],
+    '2018-autumn-pm1': [13, 13, 9], '2018-autumn-pm2': [34, 33],
+    '2018-spring-pm1': [10, 9, 15], '2018-spring-pm2': [13, 16],
+    '2017-autumn-pm1': [16, 11, 15], '2017-autumn-pm2': [22, 17],
+    '2017-spring-pm1': [12, 11, 15], '2017-spring-pm2': [17, 15],
   }
   assert.deepEqual(afternoonPapers.map(p => p.id), Object.keys(counts))
   assert.deepEqual(Object.keys(archive).sort(), Object.keys(counts).sort())
-  assert.equal(afternoonCount, 20)
+  assert.equal(afternoonCount, 80)
   let total = 0
   for (const paper of afternoonPapers) {
     assert.equal(paper.cases.length, counts[paper.id].length)
@@ -50,7 +62,7 @@ test('all afternoon sections have distinct stable answer slots and question page
       })
     }
   }
-  assert.equal(total, 75)
+  assert.equal(total, 321)
 })
 
 function emptyForm(paper: string, number: number) {

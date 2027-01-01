@@ -20,7 +20,7 @@ export function feedbackInput(paper: AfternoonPaper, item: AfternoonCase, answer
   if (!notes || notes.length !== item.sections || legacy.length !== notes.length) return null
   const sections = sectionsFor(paper.id, item.number)
   return JSON.stringify({
-    出典: `${paper.label} 午後 問${item.number} ${item.title}`,
+    出典: `${paper.label} ${paper.part} 問${item.number} ${item.title}`,
     設問別の答案: notes.map((note, i) => ({
       設問: i + 1, 問題の条件とIPA解答例と採点講評の要約: note,
       ...(Array.isArray(answers) ? { 答案: legacy[i], 欄全体の文字数: [...legacy[i]].length } : {
