@@ -3,6 +3,8 @@ import test from 'node:test'
 import { collections, collectionUrl, lessonUrl, lessonsForQuestion } from '../src/contents/catalog'
 import type { Collection } from '../src/contents/types'
 import { getItemById } from '../src/corpus/catalog'
+import { afternoonUrl, findAfternoon } from '../src/corpus/afternoon'
+import { AfternoonExercise } from '../src/views/afternoon'
 import { app } from '../src/index'
 import { LessonPage } from '../src/views/contents'
 
@@ -79,4 +81,56 @@ test('a new field can contain just one reading with no subject, quiz or diagram'
   assert.match(html, /1バイトは8ビットです。/)
   assert.match(html, /href="\/contents\/basics\/units" aria-current="page"/)
   assert.doesNotMatch(html, /<script|理解度チェック|試験のポイント|参考資料|次のテーマ|最初のテーマ|を演習する/)
+})
+
+test('afternoon topics cite multiple sittings and link the exact exercise back to the lesson only after answering', async () => {
+  const field = collections.find(c => c.slug === 'afternoon')
+  assert.ok(field)
+  for (const lesson of field.lessons) {
+    assert.ok(lesson.group && lesson.quiz && lesson.takeaway, lesson.slug)
+    assert.ok(new Set(lesson.examples?.map(ref => ref.paper)).size >= 2, lesson.slug)
+    const lessonPath = lessonUrl(field, lesson.slug)
+    const page = await (await app.request(lessonPath, {}, local)).text()
+    for (const ref of lesson.examples ?? []) {
+      const entry = findAfternoon(ref.paper, String(ref.number))
+      assert.ok(entry, ref.paper)
+      const { paper, item } = entry
+      assert.equal(paper.part, '午後Ⅰ')
+      assert.ok(Number.isInteger(ref.section) && ref.section >= 1 && ref.section <= item.sections, lesson.slug)
+      assert.ok(page.includes(`href="${afternoonUrl(paper, item)}"`))
+      assert.ok(page.includes(`問${item.number} 設問${ref.section}`))
+      assert.ok(page.includes(ref.focus))
+      const props = { paper, item, answers: [], revision: 1, assessment: null, saved: false, draftKey: 'test' }
+      const link = `href="${lessonPath}"`
+      assert.ok(AfternoonExercise({ ...props, material: 'answers' }).toString().includes(link))
+      assert.ok(!AfternoonExercise({ ...props, material: 'questions' }).toString().includes(link))
+    }
+  }
+})
+
+test('storage and database examples have matching table cells and links to the corresponding IPA pages', async () => {
+  for (const [field, slug, id] of [
+    ['storage', 'raid', 'a1:2012:spring:5'],
+    ['database', 'normalization', 'a1:2025:spring:9'],
+  ]) {
+    const path = `/contents/${field}/${slug}`
+    const entry = getItemById(id)
+    assert.ok(entry)
+    assert.ok(lessonsForQuestion(id).some(l => l.href === path))
+    const page = await (await app.request(path, {}, local)).text()
+    assert.ok(page.includes(`href="${entry.form.questions.url}#page=${entry.item.page}"`))
+  }
+  for (const collection of collections) {
+    for (const lesson of collection.lessons) {
+      if (lesson.kind !== 'article' || !lesson.comparison) continue
+      const options = lesson.comparison.options
+      assert.equal(new Set(options.map(option => option.label)).size, options.length)
+      for (const option of options) {
+        for (const table of option.tables) {
+          assert.ok(table.rows.length > 0, table.caption)
+          for (const row of table.rows) assert.equal(row.length, table.columns.length, table.caption)
+        }
+      }
+    }
+  }
 })

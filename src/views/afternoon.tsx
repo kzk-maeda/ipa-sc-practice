@@ -1,5 +1,6 @@
 import type { Feedback } from '../ai/afternoon'
 import { usd } from '../ai/pricing'
+import { lessonsForAfternoon } from '../contents/catalog'
 import { Answer } from './ai'
 import {
   afternoonCount, afternoonPapers, afternoonPdf, afternoonUrl, afternoonYears,
@@ -81,6 +82,7 @@ export function AfternoonExercise({ paper, item, answers, revision, assessment, 
 }) {
   const url = afternoonUrl(paper, item)
   const reviewing = material !== 'questions'
+  const topics = reviewing ? lessonsForAfternoon(paper.id, item.number) : []
   const page = material === 'questions' ? item.page : material === 'answers' ? item.answerPage : item.commentaryPage
   const title = `問${item.number}　${item.title}`
   return <Layout title={`${paper.label} ${paper.part} ${title}`} active="afternoon" stylesheets={['/afternoon.css']}>
@@ -111,6 +113,10 @@ export function AfternoonExercise({ paper, item, answers, revision, assessment, 
                 <button name="assessment" value="understood">理解できた</button>
                 <button class="secondary" name="assessment" value="revisit">要復習</button></div></fieldset>
             </form>
+            {topics.length > 0 && <nav aria-label="関連するコンテンツ" class="list-note">
+              <h3>関連するコンテンツ</h3>
+              {topics.map(topic => <p><a href={topic.href}>{topic.label}</a></p>)}
+            </nav>}
           </> : <form data-draft method="post" action={url} enctype="multipart/form-data">
             <input type="hidden" name="revision" value={revision} />
             <input type="hidden" name="draftKey" value={draftKey} />

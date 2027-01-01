@@ -1,10 +1,13 @@
+import { afternoon } from './afternoon'
+import { database } from './database'
+import { storage } from './storage'
 import { foundations } from './foundations'
 import { attacks } from './attacks'
 import { cryptoAuth } from './crypto-auth'
 import { law } from './law'
 import type { Collection, Lesson } from './types'
 
-export const collections: Collection[] = [attacks, cryptoAuth, law, foundations]
+export const collections: Collection[] = [attacks, cryptoAuth, law, foundations, afternoon, storage, database]
 
 export function collectionUrl(collection: Collection) {
   return `/contents/${collection.slug}`
@@ -32,4 +35,10 @@ export function lessonsForQuestion(itemId: string) {
       summary: lesson.summary,
       label: lesson.name + (lesson.kind === 'attack-diagram' ? 'の図解' : 'の解説'),
     })))
+}
+
+export function lessonsForAfternoon(paper: string, number: number) {
+  return collections.flatMap(collection => collection.lessons
+    .filter(lesson => lesson.examples?.some(ref => ref.paper === paper && ref.number === number))
+    .map(lesson => ({ href: lessonUrl(collection, lesson.slug), label: lesson.name })))
 }
