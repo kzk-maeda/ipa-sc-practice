@@ -7,6 +7,11 @@ test('mock exam autosaves answers and flags before switching pages or resuming',
   await spring.getByRole('link', { name: /模擬試験/ }).click()
   await page.getByRole('button', { name: '模擬試験を開始' }).click()
   await expect(page.getByRole('timer')).toBeVisible()
+  await page.evaluate('window.scrollTo(0, document.documentElement.scrollHeight)')
+  const header = (await page.getByRole('banner').boundingBox())!
+  expect(header.y).toBe(0)
+  await expect(page.getByRole('timer')).toBeInViewport({ ratio: 1 })
+  expect((await page.getByRole('timer').boundingBox())!.y).toBeGreaterThanOrEqual(header.height)
   await page.getByRole('radio', { name: /^ア/ }).check()
   await page.getByLabel('あとで見直す').check()
   await page.getByRole('button', { name: '次の問題' }).click()

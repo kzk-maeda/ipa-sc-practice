@@ -1,5 +1,11 @@
 :root {
   color-scheme: light;
+  /* Reserve the same rows for sticky controls and anchor navigation without JavaScript. */
+  --brand-row: 0px;
+  --nav-row: 62px;
+  --nav-rows: 1;
+  --topbar-height: calc(var(--brand-row) + var(--nav-row) * var(--nav-rows) + 1px);
+  scroll-padding-top: var(--topbar-height);
   --background: #f2f5f9;
   --paper: #fff;
   --ink: #18283e;
@@ -24,9 +30,9 @@ a:hover { color: var(--navy); }
 button, input, select { font: inherit; }
 button, select, summary { cursor: pointer; }
 :focus-visible { outline: 3px solid #276be0; outline-offset: 3px; }
-.skip { position: absolute; z-index: 2; left: 1rem; top: 1rem; padding: .5rem 1rem; background: white; transform: translateY(-160%); }
+.skip { position: absolute; z-index: 4; left: 1rem; top: 1rem; padding: .5rem 1rem; background: white; transform: translateY(-160%); }
 .skip:focus { transform: none; }
-.topbar { background: var(--paper); border-bottom: 1px solid var(--border); }
+.topbar { position: sticky; top: 0; z-index: 3; background: var(--paper); border-bottom: 1px solid var(--border); }
 .topbar-inner { display: flex; align-items: stretch; justify-content: space-between; max-width: 1168px; margin: auto; padding-inline: 24px; }
 .topbar-brand { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
 .usage-link { display: grid; place-items: center; width: 42px; height: 42px; border-radius: 50%; color: var(--muted); }
@@ -34,7 +40,7 @@ button, select, summary { cursor: pointer; }
 .brand { display: inline-flex; align-items: center; gap: 11px; color: var(--ink); font-weight: 750; text-decoration: none; white-space: nowrap; }
 .brand-icon { display: grid; place-items: center; width: 34px; height: 34px; border-radius: 8px; background: var(--navy); color: white; letter-spacing: .08em; font: 700 .78rem ui-monospace, monospace; }
 .topnav { display: flex; gap: 25px; align-items: stretch; }
-.topnav a { display: flex; align-items: center; padding: 19px 3px 16px; border-bottom: 3px solid transparent; color: var(--muted); font-size: .875rem; font-weight: 650; white-space: nowrap; text-decoration: none; }
+.topnav a { display: flex; align-items: center; min-height: var(--nav-row); padding: 3px 3px 0; border-bottom: 3px solid transparent; color: var(--muted); font-size: .875rem; font-weight: 650; white-space: nowrap; text-decoration: none; }
 .topnav a[aria-current] { border-color: var(--blue); color: var(--blue-dark); }
 .shell { max-width: 1168px; margin: 0 auto; padding: 33px 24px 64px; }
 .page-heading { display: flex; align-items: end; justify-content: space-between; gap: 16px; margin-bottom: 23px; }
@@ -180,7 +186,7 @@ progress::-moz-progress-bar { background: #9abfff; }
   .history li { grid-template-columns: 1fr; gap: 4px; }
 }
 .catalog-filter { display: flex; align-items: center; gap: 8px; margin-top: 13px; }
-.mock-clock { position: sticky; top: 0; z-index: 1; display: flex; align-items: center; flex-wrap: wrap; gap: 2px 8px; margin-bottom: 12px; padding: 8px 14px; border-radius: 8px; background: var(--navy); color: white; font-variant-numeric: tabular-nums; }
+.mock-clock { position: sticky; top: var(--topbar-height); z-index: 1; display: flex; align-items: center; flex-wrap: wrap; gap: 2px 8px; margin-bottom: 12px; padding: 8px 14px; border-radius: 8px; background: var(--navy); color: white; font-variant-numeric: tabular-nums; }
 .mock-clock strong { font-size: 1.25rem; }
 .mock-clock small { margin-left: auto; color: #e0e9f7; }
 .catalog-list { padding: 0; margin-top: 12px; list-style: none; }
@@ -300,15 +306,17 @@ progress::-moz-progress-bar { background: #9abfff; }
 [data-draft] button:disabled { opacity: .6; }
 .question-inner a[aria-current="page"] { font-weight: 700; }
 .save-notice { margin-bottom: 12px; color: var(--green); }
-@media (max-width: 970px) {
+@media (max-width: 64em) {
+  :root { --brand-row: 46px; --nav-row: 42px; }
   .topbar-inner { display: block; }
-  .brand { min-height: 46px; }
+  .brand { min-height: var(--brand-row); }
   .topnav { flex-wrap: wrap; gap: 0 12px; }
-  .topnav a { padding: 6px 0 8px; }
+  .topnav a { padding: 0; }
 }
-@media (max-width: 540px) {
+@media (max-width: 38em) {
+  :root { --nav-rows: 2; }
   .topnav { display: grid; grid-template-columns: repeat(4, 1fr); gap: 0; }
-  .topnav a { font-size: .82rem; justify-content: center; min-height: 42px; }
+  .topnav a { font-size: .82rem; justify-content: center; }
 }
 @media (max-width: 360px) {
   .topbar-inner { padding-inline: 8px; }
